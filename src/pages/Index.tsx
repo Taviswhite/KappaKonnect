@@ -46,6 +46,13 @@ const Index = () => {
 
   const canViewSensitiveStats =
     hasRole("admin") || hasRole("e_board") || hasRole("committee_chairman");
+  // Matches the "E-Board and admins can create events" INSERT policy
+  // (admin, e_board, committee_chairman) — kept distinct from
+  // canViewSensitiveStats in case either definition changes independently.
+  const canCreateEvents = canViewSensitiveStats;
+  // Matches create_announcement's own authorization check (admin/e_board
+  // only — notably not committee_chairman).
+  const canSendAnnouncements = hasRole("admin") || hasRole("e_board");
 
   // Alumni list shared with Alumni page so counts always match
   const {
@@ -129,10 +136,12 @@ const Index = () => {
                   </section>
                 );
               }
-              case "quickActions":
+              case "quickActions": {
+                if (!canCreateEvents && !canSendAnnouncements) return null;
                 return (
                   <section key={key} className="w-full">
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 w-full">
+                      {canCreateEvents && (
                       <CreateEventDialog>
                         <button
                           className="group glass-card rounded-xl p-4 sm:p-5 flex items-center gap-4 card-hover card-press text-left"
@@ -149,6 +158,8 @@ const Index = () => {
                           </div>
                         </button>
                       </CreateEventDialog>
+                      )}
+                      {canCreateEvents && (
                       <CreateEventDialog>
                         <button
                           className="group glass-card rounded-xl p-4 sm:p-5 flex items-center gap-4 card-hover card-press text-left border border-border hover:border-primary/20 transition-colors duration-150"
@@ -165,6 +176,8 @@ const Index = () => {
                           </div>
                         </button>
                       </CreateEventDialog>
+                      )}
+                      {canSendAnnouncements && (
                       <SendAnnouncementDialog>
                         <Button
                           variant="ghost"
@@ -181,9 +194,11 @@ const Index = () => {
                           </div>
                         </Button>
                       </SendAnnouncementDialog>
+                      )}
                     </div>
                   </section>
                 );
+              }
               case "advisors":
               case "eBoard": {
                 const leadershipIndex = dashboardOrder.findIndex(

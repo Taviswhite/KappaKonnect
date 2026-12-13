@@ -32,5 +32,12 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Dependency audit (fails build on new criticals)
-        run: npm audit --omit=dev --audit-level=critical
+      # Fails CI on any new high or critical advisory in a *production*
+      # dependency (--omit=dev excludes build-only tooling like eslint,
+      # @capacitor/cli, vite-plugin-pwa, whose transitive advisories don't
+      # reach the shipped bundle). Moderate-and-below don't block CI; they're
+      # triaged manually (see docs/REMEDIATION_TRACKER.md) since blocking on
+      # every moderate transitive-dependency advisory in a tool like ESLint
+      # would make CI flaky without protecting anything a real user can reach.
+      - name: Dependency audit (fails build on new high/critical in runtime deps)
+        run: npm audit --omit=dev --audit-level=high

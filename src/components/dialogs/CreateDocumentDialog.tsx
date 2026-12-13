@@ -25,6 +25,7 @@ const documentSchema = z.object({
 });
 
 type DocumentFormData = z.infer<typeof documentSchema>;
+type DocumentFormInput = z.input<typeof documentSchema>;
 
 interface CreateDocumentDialogProps {
   children: React.ReactNode;
@@ -49,7 +50,7 @@ export function CreateDocumentDialog({ children, folderId }: CreateDocumentDialo
     formState: { errors, isSubmitting },
     reset,
     setValue,
-  } = useForm<DocumentFormData>({
+  } = useForm<DocumentFormInput, unknown, DocumentFormData>({
     resolver: zodResolver(documentSchema),
     defaultValues: {
       file_type: "PDF",

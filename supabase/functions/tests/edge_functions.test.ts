@@ -178,8 +178,20 @@ describe("login-with-identifier handler", () => {
 describe("CORS allowlist", () => {
   const req = (origin?: string) => new Request("https://fn.test", { headers: origin ? { Origin: origin } : {} });
 
-  it("falls back to * when no allowlist is configured", () => {
-    expect(corsHeadersFor(req("https://evil.test"), undefined)["Access-Control-Allow-Origin"]).toBe("*");
+  it("never falls back to a wildcard when no allowlist is configured", () => {
+    expect(corsHeadersFor(req("https://evil.test"), undefined)["Access-Control-Allow-Origin"]).toBeUndefined();
+  });
+
+  it("falls back to the baked-in default allowlist (prod + Capacitor + local dev) when unconfigured", () => {
+    expect(corsHeadersFor(req("https://kappakonnect.vercel.app"), undefined)["Access-Control-Allow-Origin"]).toBe(
+      "https://kappakonnect.vercel.app",
+    );
+    expect(corsHeadersFor(req("capacitor://localhost"), undefined)["Access-Control-Allow-Origin"]).toBe(
+      "capacitor://localhost",
+    );
+    expect(corsHeadersFor(req("https://localhost"), undefined)["Access-Control-Allow-Origin"]).toBe(
+      "https://localhost",
+    );
   });
 
   it("echoes only allowlisted origins", () => {

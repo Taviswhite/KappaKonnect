@@ -8,6 +8,16 @@
 
 ---
 
+## 2026-12-13 update — the 8 pending migrations were applied, and a new drift was found and fixed
+
+The 8 migrations listed as "pending" below (§2, version `20261025100000`) were applied to the live project on 2026-12-13, in order, via the Supabase management API (no CLI). `supabase_migrations.schema_migrations` was then corrected so each one's recorded version matches its filename exactly (the apply tool initially recorded them under the application timestamp, not the filename's — a new drift that was caught and fixed immediately via `UPDATE supabase_migrations.schema_migrations SET version = ...`, not a schema change).
+
+A second, more interesting drift was found the same day: an emergency hotfix applied directly against live back on 2026-10-25 (`is_channel_member`, a two-argument overload, fixing the `42P17` recursion that was breaking Chat) had never been captured as a migration file. Writing it as one (`20261025173751_fix_channels_rls_infinite_recursion.sql`) and cleaning up its now-dead function in a follow-up (`20261213035228_...`) **broke the PGlite test harness's full-replay rebuild** (47 of 104 tests failed) — because both files' real applied timestamps sorted *after* `20261025100100_channel_membership_access.sql`, which had already fully superseded them, so replaying in filename order corrupted the end state. Both files were moved to `supabase/migrations_archive/superseded_interim_hotfixes/` (see that folder's README) rather than kept active. A subsequent full `npm test` run replayed all 17 CLI-visible migrations against a fresh, empty Postgres instance and passed 104/104 — a genuine, free, repeatable schema-rebuild verification (see `docs/BACKUP_AND_RECOVERY.md`).
+
+**Lesson for next time:** when writing a migration file to capture an emergency hotfix applied directly to live, check whether a *later* migration already supersedes it before adding the file — if so, don't add it at all, or add it with a timestamp that sorts *before* the migration that superseded it, never after.
+
+---
+
 ## 1. Executive summary
 
 1. **The migration chain cannot rebuild the database.** The Supabase CLI only reads files named `<digits>_<name>.sql`. Today that is 16 files (`000_complete_setup.sql` counts, with version `000`). The other ~78 `.sql` files in `supabase/migrations/` are silently skipped. Even the 8 versions that *are* in live history can't build a fresh database on their own: `20261007162911` references `channel_members`, `audit_log`, `get_member_directory()`, `get_active_member_count()`, `create_announcement()`, `create_notification()` and `create_demo_profile()`. Only skipped untimestamped files create those, or nothing in the repo does.

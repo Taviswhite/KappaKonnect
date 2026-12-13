@@ -26,6 +26,7 @@ const alumniSchema = z.object({
 });
 
 type AlumniFormData = z.infer<typeof alumniSchema>;
+type AlumniFormInput = z.input<typeof alumniSchema>;
 
 interface CreateAlumniDialogProps {
   children: React.ReactNode;
@@ -44,7 +45,7 @@ export function CreateAlumniDialog({ children }: CreateAlumniDialogProps) {
     handleSubmit,
     formState: { errors, isSubmitting },
     reset,
-  } = useForm<AlumniFormData>({
+  } = useForm<AlumniFormInput, unknown, AlumniFormData>({
     resolver: zodResolver(alumniSchema),
     defaultValues: {
       willing_to_mentor: false,

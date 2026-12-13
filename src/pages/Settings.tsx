@@ -125,6 +125,10 @@ export default function Settings() {
         setPreferences((prev) => ({ ...prev, ...parsed }));
       }
 
+      // "payments" has no column in notification_preferences (Payments is a
+      // not-yet-built feature — see Payments.tsx); keep that one switch's
+      // state local until the feature itself exists. Everything else below
+      // is overwritten by the real notification_preferences row once it loads.
       const notificationsRaw = window.localStorage.getItem(
         `${USER_NOTIFICATIONS_KEY_PREFIX}${user.id}`,
       );
@@ -136,6 +140,32 @@ export default function Settings() {
     } catch {
       // If anything goes wrong reading stored preferences, fall back to defaults
     }
+  }, [user?.id]);
+
+  // Load the real notification_preferences row (email/push/events/tasks are
+  // backed by actual columns; "payments" stays localStorage-only above since
+  // Payments doesn't exist yet).
+  useEffect(() => {
+    if (!user?.id) return;
+    let cancelled = false;
+    (async () => {
+      const { data, error } = await supabase
+        .from("notification_preferences")
+        .select("email_enabled, push_enabled, events_enabled, tasks_enabled")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (cancelled || error || !data) return;
+      setNotifications((prev) => ({
+        ...prev,
+        email: data.email_enabled ?? prev.email,
+        push: data.push_enabled ?? prev.push,
+        events: data.events_enabled ?? prev.events,
+        tasks: data.tasks_enabled ?? prev.tasks,
+      }));
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [user?.id]);
 
   const handleSavePreferences = () => {
@@ -155,13 +185,37 @@ export default function Settings() {
     });
   };
 
-  const handleSaveNotifications = () => {
+  const handleSaveNotifications = async () => {
     if (typeof window !== "undefined" && user?.id) {
+      // "payments" has no backing column yet (see the loader above); keep it
+      // in localStorage so the switch still remembers its state locally.
       window.localStorage.setItem(
         `${USER_NOTIFICATIONS_KEY_PREFIX}${user.id}`,
         JSON.stringify(notifications),
       );
     }
+
+    if (user?.id) {
+      const { error } = await supabase.from("notification_preferences").upsert(
+        {
+          user_id: user.id,
+          email_enabled: notifications.email,
+          push_enabled: notifications.push,
+          events_enabled: notifications.events,
+          tasks_enabled: notifications.tasks,
+        },
+        { onConflict: "user_id" },
+      );
+      if (error) {
+        toast({
+          title: "Couldn't save notification preferences",
+          description: error.message,
+          variant: "destructive",
+        });
+        return;
+      }
+    }
+
     toast({
       title: "Notification Settings Updated",
       description: "Your notification preferences have been saved.",
