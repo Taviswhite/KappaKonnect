@@ -1,0 +1,5 @@
+-- Placeholder: version 20260716150000 is recorded in the live project's migration history
+-- (supabase_migrations.schema_migrations) with no stored name or statements.
+-- Its original content is not recoverable from the database. This empty file
+-- keeps local and remote history aligned so 'supabase db push' does not
+-- report a remote-only version. Do not add statements here.

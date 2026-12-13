@@ -19,8 +19,9 @@ import {
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import type { TablesInsert } from "@/integrations/supabase/types";
 import { useAuth } from "@/contexts/AuthContext";
-import { format, formatDistanceToNow } from "date-fns";
+import { formatDistanceToNow } from "date-fns";
 import { SendAnnouncementDialog } from "@/components/dialogs/SendAnnouncementDialog";
 
 interface Notification {
@@ -122,11 +123,12 @@ export default function Notifications() {
 
   const markAsReadMutation = useMutation({
     mutationFn: async (id: string) => {
+      if (!user) return;
       const { error } = await supabase
         .from("notifications")
         .update({ read: true })
         .eq("id", id)
-        .eq("user_id", user?.id);
+        .eq("user_id", user.id);
       
       if (error) throw error;
     },
@@ -138,10 +140,11 @@ export default function Notifications() {
 
   const markAllAsReadMutation = useMutation({
     mutationFn: async () => {
+      if (!user) return;
       const { error } = await supabase
         .from("notifications")
         .update({ read: true })
-        .eq("user_id", user?.id)
+        .eq("user_id", user.id)
         .eq("read", false);
       
       if (error) throw error;
@@ -154,11 +157,12 @@ export default function Notifications() {
 
   const deleteNotificationMutation = useMutation({
     mutationFn: async (id: string) => {
+      if (!user) return;
       const { error } = await supabase
         .from("notifications")
         .delete()
         .eq("id", id)
-        .eq("user_id", user?.id);
+        .eq("user_id", user.id);
       
       if (error) throw error;
     },
@@ -169,7 +173,7 @@ export default function Notifications() {
   });
 
   const updatePreferencesMutation = useMutation({
-    mutationFn: async (newPreferences: any) => {
+    mutationFn: async (newPreferences: Omit<TablesInsert<"notification_preferences">, "id" | "user_id">) => {
       if (!user) return;
       
       const { error } = await supabase
@@ -238,7 +242,7 @@ export default function Notifications() {
     <AppLayout>
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h1 className="text-3xl font-display font-bold text-foreground">
               Notifications
@@ -247,7 +251,7 @@ export default function Notifications() {
               Stay updated with chapter activities
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-2 flex-wrap">
             {isAdminOrEBoard && (
               <SendAnnouncementDialog>
                 <Button variant="hero" size="sm">

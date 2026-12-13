@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion";
 import {
   Select,
   SelectContent,
@@ -32,6 +33,9 @@ import { useState, useEffect } from "react";
 import { useTheme } from "next-themes";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
+import { validateNewPassword } from "@/lib/password-policy";
+import { PrivacySettingsCard } from "@/components/settings/PrivacySettingsCard";
 import {
   DashboardPreferences,
   DashboardSectionKey,
@@ -44,8 +48,21 @@ import {
 
 const USER_PREFS_KEY_PREFIX = "kc_user_prefs_";
 const USER_NOTIFICATIONS_KEY_PREFIX = "kc_user_notifications_";
-const USER_PRIVACY_KEY_PREFIX = "kc_user_privacy_";
-const USER_SECURITY_KEY_PREFIX = "kc_user_security_";
+
+const DASHBOARD_SECTION_CONFIG: Record<
+  DashboardSectionKey,
+  { icon: typeof Users; label: string; description: string }
+> = {
+  stats: { icon: Users, label: "Stats", description: "Member, event, and task counts" },
+  quickActions: { icon: CheckSquare, label: "Quick Actions", description: "Shortcuts to common tasks" },
+  advisors: { icon: Shield, label: "Chapter Advisors", description: "Your advisory team at a glance" },
+  upcomingEvents: { icon: Calendar, label: "Upcoming Events", description: "List of upcoming events" },
+  attendanceCheckIn: { icon: CheckSquare, label: "Attendance Check-In", description: "Card to open attendance check-in for the next event" },
+  featuredAlumni: { icon: GraduationCap, label: "Featured Alumni", description: "Highlighted alumni from your chapter" },
+  eBoard: { icon: Users, label: "Executive Board", description: "Highlight chapter E-board members" },
+  taskList: { icon: ListTodo, label: "My Tasks", description: "Your personal task list" },
+  recentActivity: { icon: Activity, label: "Recent Activity", description: "Latest updates from your chapter" },
+};
 
 export default function Settings() {
   const { toast } = useToast();
@@ -79,16 +96,11 @@ export default function Settings() {
     tasks: true,
   });
 
-  const [privacy, setPrivacy] = useState({
-    showEmail: true,
-    showPhone: false,
-    showProfile: true,
-  });
-
-  const [security, setSecurity] = useState({
-    twoFactor: false,
-    sessionAlerts: true,
-  });
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
 
   const [dashboardPreferences, setDashboardPreferences] =
     useState<DashboardPreferences>(() => getDashboardPreferences(user?.id));
@@ -121,21 +133,6 @@ export default function Settings() {
         setNotifications((prev) => ({ ...prev, ...parsed }));
       }
 
-      const privacyRaw = window.localStorage.getItem(
-        `${USER_PRIVACY_KEY_PREFIX}${user.id}`,
-      );
-      if (privacyRaw) {
-        const parsed = JSON.parse(privacyRaw) as Partial<typeof privacy>;
-        setPrivacy((prev) => ({ ...prev, ...parsed }));
-      }
-
-      const securityRaw = window.localStorage.getItem(
-        `${USER_SECURITY_KEY_PREFIX}${user.id}`,
-      );
-      if (securityRaw) {
-        const parsed = JSON.parse(securityRaw) as Partial<typeof security>;
-        setSecurity((prev) => ({ ...prev, ...parsed }));
-      }
     } catch {
       // If anything goes wrong reading stored preferences, fall back to defaults
     }
@@ -171,30 +168,71 @@ export default function Settings() {
     });
   };
 
-  const handleSavePrivacy = () => {
-    if (typeof window !== "undefined" && user?.id) {
-      window.localStorage.setItem(
-        `${USER_PRIVACY_KEY_PREFIX}${user.id}`,
-        JSON.stringify(privacy),
-      );
+  const handleChangePassword = async () => {
+    if (!user?.email) return;
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      toast({ title: "Missing fields", description: "Fill in all three password fields.", variant: "destructive" });
+      return;
     }
-    toast({
-      title: "Privacy Settings Updated",
-      description: "Your privacy settings have been saved.",
-    });
+    const passwordProblem = validateNewPassword(newPassword, confirmPassword);
+    if (passwordProblem) {
+      toast({ title: "Check your new password", description: passwordProblem, variant: "destructive" });
+      return;
+    }
+
+    setIsChangingPassword(true);
+    try {
+      // Re-authenticate with the current password before allowing a change,
+      // so an open session alone can't be used to take over the account.
+      const { error: reauthError } = await supabase.auth.signInWithPassword({
+        email: user.email,
+        password: currentPassword,
+      });
+      if (reauthError) {
+        toast({ title: "Current password incorrect", description: "Please check your current password.", variant: "destructive" });
+        return;
+      }
+
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) {
+        toast({ title: "Failed to update password", description: error.message, variant: "destructive" });
+        return;
+      }
+
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      toast({ title: "Password updated", description: "Your password has been changed." });
+    } finally {
+      setIsChangingPassword(false);
+    }
   };
 
-  const handleSaveSecurity = () => {
-    if (typeof window !== "undefined" && user?.id) {
-      window.localStorage.setItem(
-        `${USER_SECURITY_KEY_PREFIX}${user.id}`,
-        JSON.stringify(security),
-      );
+  const handleDeleteAccount = async () => {
+    if (
+      !window.confirm(
+        "Permanently delete your account? Your profile, roles and channel posts are removed. Direct messages you exchanged and chapter records stay with the other members, without your name. This cannot be undone.",
+      )
+    ) {
+      return;
     }
-    toast({
-      title: "Security Settings Updated",
-      description: "Your security settings have been saved.",
-    });
+    setIsDeletingAccount(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("delete-account", { body: {} });
+      if (error || !data?.ok) {
+        toast({
+          title: "Failed to delete account",
+          description: data?.error || error?.message || "Please try again or contact an admin.",
+          variant: "destructive",
+        });
+        return;
+      }
+      toast({ title: "Account deleted", description: "Your account has been permanently deleted." });
+      await supabase.auth.signOut();
+      window.location.href = "/auth";
+    } finally {
+      setIsDeletingAccount(false);
+    }
   };
 
   const handleDashboardToggle = (key: keyof DashboardPreferences, value: boolean) => {
@@ -357,440 +395,88 @@ export default function Settings() {
                 <Separator />
 
                 <div className="space-y-4">
-                  <div className="flex items-center gap-2">
-                    <LayoutDashboard className="w-4 h-4 text-primary" />
-                    <h3 className="text-sm font-semibold text-foreground">
-                      Dashboard Layout
-                    </h3>
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    Choose which sections appear on your home dashboard.
-                  </p>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {dashboardOrder.map((key) => {
-                      const isFirst = dashboardOrder[0] === key;
-                      const isLast = dashboardOrder[dashboardOrder.length - 1] === key;
-
-                      const commonProps = {
-                        className:
-                          "flex items-center justify-between p-3 rounded-xl bg-secondary/20",
-                      };
-
-                      const contentForKey = () => {
-                        switch (key) {
-                          case "stats":
-                            return (
-                              <>
-                                <div className="flex items-center gap-2">
-                                  <Users className="w-4 h-4 text-primary" />
-                                  <div>
-                                    <Label className="text-sm">Stats</Label>
-                                    <p className="text-xs text-muted-foreground">
-                                      Member, event, and task counts
-                                    </p>
-                                  </div>
-                                </div>
-                                <div className="flex items-center gap-1">
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-7 w-7"
-                                    disabled={isFirst}
-                                    onClick={() => moveDashboardSection("stats", "up")}
-                                  >
-                                    ↑
-                                  </Button>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-7 w-7"
-                                    disabled={isLast}
-                                    onClick={() => moveDashboardSection("stats", "down")}
-                                  >
-                                    ↓
-                                  </Button>
-                                  <Switch
-                                    checked={dashboardPreferences.stats}
-                                    onCheckedChange={(checked) =>
-                                      handleDashboardToggle("stats", checked)
-                                    }
-                                  />
-                                </div>
-                              </>
-                            );
-                          case "quickActions":
-                            return (
-                              <>
-                                <div className="flex items-center gap-2">
-                                  <CheckSquare className="w-4 h-4 text-primary" />
-                                  <div>
-                                    <Label className="text-sm">Quick Actions</Label>
-                                    <p className="text-xs text-muted-foreground">
-                                      Shortcuts to common tasks
-                                    </p>
-                                  </div>
-                                </div>
-                                <div className="flex items-center gap-1">
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-7 w-7"
-                                    disabled={isFirst}
-                                    onClick={() =>
-                                      moveDashboardSection("quickActions", "up")
-                                    }
-                                  >
-                                    ↑
-                                  </Button>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-7 w-7"
-                                    disabled={isLast}
-                                    onClick={() =>
-                                      moveDashboardSection("quickActions", "down")
-                                    }
-                                  >
-                                    ↓
-                                  </Button>
-                                  <Switch
-                                    checked={dashboardPreferences.quickActions}
-                                    onCheckedChange={(checked) =>
-                                      handleDashboardToggle("quickActions", checked)
-                                    }
-                                  />
-                                </div>
-                              </>
-                            );
-                          case "advisors":
-                            return (
-                              <>
-                                <div className="flex items-center gap-2">
-                                  <Shield className="w-4 h-4 text-primary" />
-                                  <div>
-                                    <Label className="text-sm">Chapter Advisors</Label>
-                                    <p className="text-xs text-muted-foreground">
-                                      Your advisory team at a glance
-                                    </p>
-                                  </div>
-                                </div>
-                                <div className="flex items-center gap-1">
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-7 w-7"
-                                    disabled={isFirst}
-                                    onClick={() => moveDashboardSection("advisors", "up")}
-                                  >
-                                    ↑
-                                  </Button>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-7 w-7"
-                                    disabled={isLast}
-                                    onClick={() =>
-                                      moveDashboardSection("advisors", "down")
-                                    }
-                                  >
-                                    ↓
-                                  </Button>
-                                  <Switch
-                                    checked={dashboardPreferences.advisors}
-                                    onCheckedChange={(checked) =>
-                                      handleDashboardToggle("advisors", checked)
-                                    }
-                                  />
-                                </div>
-                              </>
-                            );
-                          case "upcomingEvents":
-                            return (
-                              <>
-                                <div className="flex items-center gap-2">
-                                  <Calendar className="w-4 h-4 text-primary" />
-                                  <div>
-                                    <Label className="text-sm">Upcoming Events</Label>
-                                    <p className="text-xs text-muted-foreground">
-                                      List of upcoming events
-                                    </p>
-                                  </div>
-                                </div>
-                                <div className="flex items-center gap-1">
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-7 w-7"
-                                    disabled={isFirst}
-                                    onClick={() =>
-                                      moveDashboardSection("upcomingEvents", "up")
-                                    }
-                                  >
-                                    ↑
-                                  </Button>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-7 w-7"
-                                    disabled={isLast}
-                                    onClick={() =>
-                                      moveDashboardSection("upcomingEvents", "down")
-                                    }
-                                  >
-                                    ↓
-                                  </Button>
-                                  <Switch
-                                    checked={dashboardPreferences.upcomingEvents}
-                                    onCheckedChange={(checked) =>
-                                      handleDashboardToggle("upcomingEvents", checked)
-                                    }
-                                  />
-                                </div>
-                              </>
-                            );
-                          case "attendanceCheckIn":
-                            return (
-                              <>
-                                <div className="flex items-center gap-2">
-                                  <CheckSquare className="w-4 h-4 text-primary" />
-                                  <div>
-                                    <Label className="text-sm">Attendance Check-In</Label>
-                                    <p className="text-xs text-muted-foreground">
-                                      Card to open attendance check-in for the next event
-                                    </p>
-                                  </div>
-                                </div>
-                                <div className="flex items-center gap-1">
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-7 w-7"
-                                    disabled={isFirst}
-                                    onClick={() =>
-                                      moveDashboardSection("attendanceCheckIn", "up")
-                                    }
-                                  >
-                                    ↑
-                                  </Button>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-7 w-7"
-                                    disabled={isLast}
-                                    onClick={() =>
-                                      moveDashboardSection("attendanceCheckIn", "down")
-                                    }
-                                  >
-                                    ↓
-                                  </Button>
-                                  <Switch
-                                    checked={dashboardPreferences.attendanceCheckIn}
-                                    onCheckedChange={(checked) =>
-                                      handleDashboardToggle(
-                                        "attendanceCheckIn",
-                                        checked,
-                                      )
-                                    }
-                                  />
-                                </div>
-                              </>
-                            );
-                          case "featuredAlumni":
-                            return (
-                              <>
-                                <div className="flex items-center gap-2">
-                                  <GraduationCap className="w-4 h-4 text-primary" />
-                                  <div>
-                                    <Label className="text-sm">Featured Alumni</Label>
-                                    <p className="text-xs text-muted-foreground">
-                                      Highlighted alumni from your chapter
-                                    </p>
-                                  </div>
-                                </div>
-                                <div className="flex items-center gap-1">
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-7 w-7"
-                                    disabled={isFirst}
-                                    onClick={() =>
-                                      moveDashboardSection("featuredAlumni", "up")
-                                    }
-                                  >
-                                    ↑
-                                  </Button>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-7 w-7"
-                                    disabled={isLast}
-                                    onClick={() =>
-                                      moveDashboardSection("featuredAlumni", "down")
-                                    }
-                                  >
-                                    ↓
-                                  </Button>
-                                  <Switch
-                                    checked={dashboardPreferences.featuredAlumni}
-                                    onCheckedChange={(checked) =>
-                                      handleDashboardToggle("featuredAlumni", checked)
-                                    }
-                                  />
-                                </div>
-                              </>
-                            );
-                          case "eBoard":
-                            return (
-                              <>
-                                <div className="flex items-center gap-2">
-                                  <Users className="w-4 h-4 text-primary" />
-                                  <div>
-                                    <Label className="text-sm">Executive Board</Label>
-                                    <p className="text-xs text-muted-foreground">
-                                      Highlight chapter E-board members
-                                    </p>
-                                  </div>
-                                </div>
-                                <div className="flex items-center gap-1">
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-7 w-7"
-                                    disabled={isFirst}
-                                    onClick={() => moveDashboardSection("eBoard", "up")}
-                                  >
-                                    ↑
-                                  </Button>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-7 w-7"
-                                    disabled={isLast}
-                                    onClick={() =>
-                                      moveDashboardSection("eBoard", "down")
-                                    }
-                                  >
-                                    ↓
-                                  </Button>
-                                  <Switch
-                                    checked={dashboardPreferences.eBoard}
-                                    onCheckedChange={(checked) =>
-                                      handleDashboardToggle("eBoard", checked)
-                                    }
-                                  />
-                                </div>
-                              </>
-                            );
-                          case "taskList":
-                            return (
-                              <>
-                                <div className="flex items-center gap-2">
-                                  <ListTodo className="w-4 h-4 text-primary" />
-                                  <div>
-                                    <Label className="text-sm">My Tasks</Label>
-                                    <p className="text-xs text-muted-foreground">
-                                      Your personal task list
-                                    </p>
-                                  </div>
-                                </div>
-                                <div className="flex items-center gap-1">
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-7 w-7"
-                                    disabled={isFirst}
-                                    onClick={() => moveDashboardSection("taskList", "up")}
-                                  >
-                                    ↑
-                                  </Button>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-7 w-7"
-                                    disabled={isLast}
-                                    onClick={() =>
-                                      moveDashboardSection("taskList", "down")
-                                    }
-                                  >
-                                    ↓
-                                  </Button>
-                                  <Switch
-                                    checked={dashboardPreferences.taskList}
-                                    onCheckedChange={(checked) =>
-                                      handleDashboardToggle("taskList", checked)
-                                    }
-                                  />
-                                </div>
-                              </>
-                            );
-                          case "recentActivity":
-                            return (
-                              <>
-                                <div className="flex items-center gap-2">
-                                  <Activity className="w-4 h-4 text-primary" />
-                                  <div>
-                                    <Label className="text-sm">Recent Activity</Label>
-                                    <p className="text-xs text-muted-foreground">
-                                      Latest updates from your chapter
-                                    </p>
-                                  </div>
-                                </div>
-                                <div className="flex items-center gap-1">
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-7 w-7"
-                                    disabled={isFirst}
-                                    onClick={() =>
-                                      moveDashboardSection("recentActivity", "up")
-                                    }
-                                  >
-                                    ↑
-                                  </Button>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-7 w-7"
-                                    disabled={isLast}
-                                    onClick={() =>
-                                      moveDashboardSection("recentActivity", "down")
-                                    }
-                                  >
-                                    ↓
-                                  </Button>
-                                  <Switch
-                                    checked={dashboardPreferences.recentActivity}
-                                    onCheckedChange={(checked) =>
-                                      handleDashboardToggle("recentActivity", checked)
-                                    }
-                                  />
-                                </div>
-                              </>
-                            );
-                          default:
-                            return null;
-                        }
-                      };
-
-                      return (
-                        <div key={key} {...commonProps}>
-                          {contentForKey()}
+                  <Accordion type="single" collapsible defaultValue={undefined}>
+                    <AccordionItem value="dashboard-layout" className="border-none">
+                      <AccordionTrigger className="hover:no-underline py-2">
+                        <div className="flex items-center gap-2">
+                          <LayoutDashboard className="w-4 h-4 text-primary" />
+                          <div className="text-left">
+                            <h3 className="text-sm font-semibold text-foreground">
+                              Dashboard Layout
+                            </h3>
+                            <p className="text-xs text-muted-foreground font-normal">
+                              Choose which sections appear on your home dashboard
+                            </p>
+                          </div>
                         </div>
-                      );
-                    })}
-                  </div>
+                      </AccordionTrigger>
+                      <AccordionContent>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                          {dashboardOrder.map((key) => {
+                            const isFirst = dashboardOrder[0] === key;
+                            const isLast = dashboardOrder[dashboardOrder.length - 1] === key;
+                            const section = DASHBOARD_SECTION_CONFIG[key];
+                            if (!section) return null;
+                            const Icon = section.icon;
 
-                  <div className="flex justify-end">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={handleResetDashboard}
-                      disabled={!user}
-                    >
-                      Reset dashboard to default
-                    </Button>
-                  </div>
+                            return (
+                              <div
+                                key={key}
+                                className="flex items-center justify-between p-3 rounded-xl bg-secondary/20"
+                              >
+                                <div className="flex items-center gap-2">
+                                  <Icon className="w-4 h-4 text-primary" />
+                                  <div>
+                                    <Label className="text-sm">{section.label}</Label>
+                                    <p className="text-xs text-muted-foreground">
+                                      {section.description}
+                                    </p>
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-1">
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-7 w-7"
+                                    disabled={isFirst}
+                                    onClick={() => moveDashboardSection(key, "up")}
+                                  >
+                                    ↑
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-7 w-7"
+                                    disabled={isLast}
+                                    onClick={() => moveDashboardSection(key, "down")}
+                                  >
+                                    ↓
+                                  </Button>
+                                  <Switch
+                                    checked={dashboardPreferences[key]}
+                                    onCheckedChange={(checked) =>
+                                      handleDashboardToggle(key, checked)
+                                    }
+                                  />
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+
+                        <div className="flex justify-end pt-3">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={handleResetDashboard}
+                            disabled={!user}
+                          >
+                            Reset dashboard to default
+                          </Button>
+                        </div>
+                      </AccordionContent>
+                    </AccordionItem>
+                  </Accordion>
                 </div>
 
                 <div className="flex justify-end">
@@ -902,70 +588,7 @@ export default function Settings() {
 
           {/* Privacy Tab */}
           <TabsContent value="privacy" className="space-y-6">
-            <Card className="glass-card border-0">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Shield className="w-5 h-5 text-primary" />
-                  Privacy Settings
-                </CardTitle>
-                <CardDescription>
-                  Control what information others can see
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between p-4 rounded-xl bg-secondary/20">
-                    <div className="space-y-0.5">
-                      <Label>Show Email Address</Label>
-                      <p className="text-sm text-muted-foreground">
-                        Allow other members to see your email
-                      </p>
-                    </div>
-                    <Switch
-                      checked={privacy.showEmail}
-                      onCheckedChange={(checked) =>
-                        setPrivacy((p) => ({ ...p, showEmail: checked }))
-                      }
-                    />
-                  </div>
-                  <div className="flex items-center justify-between p-4 rounded-xl bg-secondary/20">
-                    <div className="space-y-0.5">
-                      <Label>Show Phone Number</Label>
-                      <p className="text-sm text-muted-foreground">
-                        Allow other members to see your phone
-                      </p>
-                    </div>
-                    <Switch
-                      checked={privacy.showPhone}
-                      onCheckedChange={(checked) =>
-                        setPrivacy((p) => ({ ...p, showPhone: checked }))
-                      }
-                    />
-                  </div>
-                  <div className="flex items-center justify-between p-4 rounded-xl bg-secondary/20">
-                    <div className="space-y-0.5">
-                      <Label>Public Profile</Label>
-                      <p className="text-sm text-muted-foreground">
-                        Make your profile visible to all members
-                      </p>
-                    </div>
-                    <Switch
-                      checked={privacy.showProfile}
-                      onCheckedChange={(checked) =>
-                        setPrivacy((p) => ({ ...p, showProfile: checked }))
-                      }
-                    />
-                  </div>
-                </div>
-
-                <div className="flex justify-end">
-                  <Button onClick={handleSavePrivacy}>
-                    <Save className="w-4 h-4 mr-2" />
-                    Save Privacy Settings
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
+            <PrivacySettingsCard />
           </TabsContent>
 
           {/* Security Tab */}
@@ -981,35 +604,11 @@ export default function Settings() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between p-4 rounded-xl bg-secondary/20">
-                    <div className="space-y-0.5">
-                      <Label>Two-Factor Authentication</Label>
-                      <p className="text-sm text-muted-foreground">
-                        Add an extra layer of security to your account
-                      </p>
-                    </div>
-                    <Switch
-                      checked={security.twoFactor}
-                      onCheckedChange={(checked) =>
-                        setSecurity((p) => ({ ...p, twoFactor: checked }))
-                      }
-                    />
-                  </div>
-                  <div className="flex items-center justify-between p-4 rounded-xl bg-secondary/20">
-                    <div className="space-y-0.5">
-                      <Label>Login Alerts</Label>
-                      <p className="text-sm text-muted-foreground">
-                        Get notified of new sign-ins to your account
-                      </p>
-                    </div>
-                    <Switch
-                      checked={security.sessionAlerts}
-                      onCheckedChange={(checked) =>
-                        setSecurity((p) => ({ ...p, sessionAlerts: checked }))
-                      }
-                    />
-                  </div>
+                <div className="p-4 rounded-xl bg-secondary/20 space-y-1" role="note">
+                  <p className="text-sm font-medium">Two-factor authentication</p>
+                  <p className="text-sm text-muted-foreground">
+                    Not available yet. Your account is protected by your password; use a unique password you don&apos;t use anywhere else.
+                  </p>
                 </div>
 
                 <Separator />
@@ -1027,6 +626,8 @@ export default function Settings() {
                         type="password"
                         placeholder="••••••••"
                         className="bg-secondary/30"
+                        value={currentPassword}
+                        onChange={(e) => setCurrentPassword(e.target.value)}
                       />
                     </div>
                     <div className="space-y-2">
@@ -1036,6 +637,8 @@ export default function Settings() {
                         type="password"
                         placeholder="••••••••"
                         className="bg-secondary/30"
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
                       />
                     </div>
                     <div className="space-y-2">
@@ -1045,16 +648,17 @@ export default function Settings() {
                         type="password"
                         placeholder="••••••••"
                         className="bg-secondary/30"
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
                       />
                     </div>
                   </div>
-                </div>
-
-                <div className="flex justify-end">
-                  <Button onClick={handleSaveSecurity}>
-                    <Save className="w-4 h-4 mr-2" />
-                    Save Security Settings
-                  </Button>
+                  <div className="flex justify-end">
+                    <Button onClick={handleChangePassword} disabled={isChangingPassword}>
+                      <Lock className="w-4 h-4 mr-2" />
+                      {isChangingPassword ? "Updating..." : "Update Password"}
+                    </Button>
+                  </div>
                 </div>
               </CardContent>
             </Card>
@@ -1078,8 +682,8 @@ export default function Settings() {
                       Permanently delete your account and all data
                     </p>
                   </div>
-                  <Button variant="destructive" size="sm">
-                    Delete Account
+                  <Button variant="destructive" size="sm" onClick={handleDeleteAccount} disabled={isDeletingAccount}>
+                    {isDeletingAccount ? "Deleting..." : "Delete Account"}
                   </Button>
                 </div>
               </CardContent>

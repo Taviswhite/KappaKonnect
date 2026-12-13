@@ -2,9 +2,7 @@ import { useState, useEffect } from "react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { QrCode, Download, CheckCircle, Clock, RefreshCw } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { QrCode, CheckCircle, Clock, RefreshCw } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -22,7 +20,7 @@ const QR_BASE_URL =
 const Attendance = () => {
   const [showQR, setShowQR] = useState(true);
   const [searchParams, setSearchParams] = useSearchParams();
-  const { user, profile } = useAuth();
+  const { user } = useAuth();
   const queryClient = useQueryClient();
 
   // Check for QR code check-in parameter

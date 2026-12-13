@@ -78,7 +78,7 @@ export function TaskList() {
         </div>
       ) : (
         <div className="space-y-3">
-          {tasks.map((task, index) => {
+          {tasks.map((task) => {
             const status = (task.status || "todo") as keyof typeof statusIcons;
             const priority = (task.priority || "medium") as keyof typeof priorityColors;
             const StatusIcon = statusIcons[status] || Circle;

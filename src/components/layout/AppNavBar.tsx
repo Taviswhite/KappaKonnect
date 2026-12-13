@@ -24,59 +24,36 @@ const mainNavItems: NavItem[] = [
   { name: "Attendance", url: "/attendance", icon: QrCode },
 ];
 
+const baseMoreNavItems: NavItem[] = [
+  { name: "Events", url: "/events", icon: Calendar },
+  { name: "Chat", url: "/chat", icon: MessageSquare },
+  { name: "Tasks", url: "/tasks", icon: CheckSquare },
+  { name: "Meetings", url: "/meetings", icon: CalendarDays },
+  { name: "Documents", url: "/documents", icon: FileText },
+  { name: "Notifications", url: "/notifications", icon: Bell },
+  { name: "Profile", url: "/profile", icon: User },
+  { name: "Settings", url: "/settings", icon: Settings },
+];
+
 export function AppNavBar() {
-  try {
-    const { hasRole } = useAuth();
-    // Admin Panel: only for admin and e_board (not shown in nav as "admin account", just a management link)
-    const canSeeAdminPanel = hasRole ? (hasRole("admin") || hasRole("e_board")) : false;
+  const { hasRole } = useAuth();
+  // Admin Panel: only for admin and e_board (not shown in nav as "admin account", just a management link)
+  const canSeeAdminPanel = hasRole("admin") || hasRole("e_board");
 
-    const moreNavItems = useMemo<NavItem[]>(() => {
-      const items: NavItem[] = [
-        { name: "Events", url: "/events", icon: Calendar },
-        { name: "Chat", url: "/chat", icon: MessageSquare },
-        { name: "Tasks", url: "/tasks", icon: CheckSquare },
-        { name: "Meetings", url: "/meetings", icon: CalendarDays },
-        { name: "Documents", url: "/documents", icon: FileText },
-        { name: "Notifications", url: "/notifications", icon: Bell },
-        { name: "Profile", url: "/profile", icon: User },
-        { name: "Settings", url: "/settings", icon: Settings },
-      ];
-      
-      if (canSeeAdminPanel) {
-        items.push({ name: "Admin Panel", url: "/admin", icon: Shield });
-      }
-      
-      return items;
-    }, [canSeeAdminPanel]);
+  const moreNavItems = useMemo<NavItem[]>(
+    () =>
+      canSeeAdminPanel
+        ? [...baseMoreNavItems, { name: "Admin Panel", url: "/admin", icon: Shield }]
+        : baseMoreNavItems,
+    [canSeeAdminPanel],
+  );
 
-    return (
-      <NavBar
-        items={mainNavItems}
-        moreItems={moreNavItems}
-        showAdmin={canSeeAdminPanel}
-        alwaysBottom
-      />
-    );
-  } catch (error) {
-    console.error("AppNavBar error:", error);
-    // Return a fallback navbar without auth-dependent features
-    const fallbackMoreItems: NavItem[] = [
-      { name: "Events", url: "/events", icon: Calendar },
-      { name: "Chat", url: "/chat", icon: MessageSquare },
-      { name: "Tasks", url: "/tasks", icon: CheckSquare },
-      { name: "Meetings", url: "/meetings", icon: CalendarDays },
-      { name: "Documents", url: "/documents", icon: FileText },
-      { name: "Notifications", url: "/notifications", icon: Bell },
-      { name: "Profile", url: "/profile", icon: User },
-      { name: "Settings", url: "/settings", icon: Settings },
-    ];
-    
-    return (
-      <NavBar
-        items={mainNavItems}
-        moreItems={fallbackMoreItems}
-        alwaysBottom
-      />
-    );
-  }
+  return (
+    <NavBar
+      items={mainNavItems}
+      moreItems={moreNavItems}
+      showAdmin={canSeeAdminPanel}
+      alwaysBottom
+    />
+  );
 }

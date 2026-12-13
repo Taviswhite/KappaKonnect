@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { resolveAvatarUrl } from "@/lib/utils";
 import { AlumniAvatar } from "@/components/AlumniAvatar";
+import { fetchMemberDirectory } from "@/hooks/use-member-directory";
 
 type AdvisorAlumni = {
   id: string;
@@ -109,13 +110,7 @@ export function LeadershipCard() {
   const { data: eboardMembers = [], isLoading: eboardLoading } = useQuery({
     queryKey: ["leadership-eboard"],
     queryFn: async () => {
-      const { data: profiles, error: profilesError } = await supabase
-        .from("profiles")
-        .select("id, user_id, full_name, avatar_url");
-
-      if (profilesError) {
-        throw profilesError;
-      }
+      const profiles = await fetchMemberDirectory();
 
       const { data: roles, error: rolesError } = await supabase
         .from("user_roles")
@@ -136,14 +131,14 @@ export function LeadershipCard() {
 
       const members: EBoardMember[] =
         profiles
-          ?.filter((p) => eboardUserIds.has((p as any).user_id) && !adminUserIds.has((p as any).user_id))
+          .filter((p) => eboardUserIds.has(p.user_id) && !adminUserIds.has(p.user_id))
           .map((p) => ({
-            id: p.id as string,
-            full_name: (p as any).full_name,
-            avatar_url: (p as any).avatar_url,
+            id: p.id,
+            full_name: p.full_name,
+            avatar_url: p.avatar_url,
             position:
-              EBOARD_TITLES[(p as any).full_name as string] ?? "Executive Board",
-          })) || [];
+              EBOARD_TITLES[p.full_name] ?? "Executive Board",
+          }));
 
       const normalize = (s: string | null | undefined) =>
         (s || "").toLowerCase().trim();

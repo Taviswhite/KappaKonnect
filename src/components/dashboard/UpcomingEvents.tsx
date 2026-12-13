@@ -120,7 +120,8 @@ export function UpcomingEvents() {
         ? events.filter((e) =>
             isSameDay(new Date(e.start_time), selectedDate)
           )
-        : events
+        : events,
+    [events, selectedDate]
   );
   const closestEvent = filteredByDate[0] ?? null;
 

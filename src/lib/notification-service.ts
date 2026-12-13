@@ -92,14 +92,21 @@ export class NotificationService {
         ),
       });
 
+      const p256dhKey = subscription.getKey("p256dh");
+      const authKey = subscription.getKey("auth");
+      if (!p256dhKey || !authKey) {
+        console.error("Push subscription is missing encryption keys");
+        return null;
+      }
+
       // Send subscription to server
-      const { data, error } = await supabase
+      const { error } = await supabase
         .from("push_subscriptions")
         .upsert({
           user_id: userId,
           endpoint: subscription.endpoint,
-          p256dh: this.arrayBufferToBase64(subscription.getKey("p256dh")!),
-          auth: this.arrayBufferToBase64(subscription.getKey("auth")!),
+          p256dh: this.arrayBufferToBase64(p256dhKey),
+          auth: this.arrayBufferToBase64(authKey),
         });
 
       if (error) {
@@ -129,7 +136,7 @@ export class NotificationService {
     }
   }
 
-  private urlBase64ToUint8Array(base64String: string): Uint8Array {
+  private urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
     const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
     const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
 

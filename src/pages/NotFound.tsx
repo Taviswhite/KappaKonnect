@@ -12,7 +12,7 @@ const NotFound = () => {
   }, [location.pathname, isAdminRoute]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted">
+    <div className="flex min-h-screen items-center justify-center bg-background">
       <div className="text-center max-w-md px-4">
         <h1 className="mb-4 text-4xl font-bold">404</h1>
         {isAdminRoute ? (

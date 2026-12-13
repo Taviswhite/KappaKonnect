@@ -1,6 +1,5 @@
 import { AppLayout } from "@/components/layout/AppLayout";
-import { Button } from "@/components/ui/button";
-import { CreditCard, DollarSign, TrendingUp } from "lucide-react";
+import { CreditCard } from "lucide-react";
 
 const Payments = () => {
   return (

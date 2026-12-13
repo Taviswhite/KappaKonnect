@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { cn } from "@/lib/utils";
 
 export type PeriodKey = "Last 3 months" | "Last 30 days" | "Last 7 days";
@@ -99,7 +99,6 @@ const LineGraphStatistics = ({
   members = 0,
   attendance = null,
   events = 0,
-  tasks = 0,
   className,
 }: LineGraphStatisticsProps) => {
   const [selectedPeriod, setSelectedPeriod] = useState<PeriodKey>("Last 30 days");
@@ -125,7 +124,6 @@ const LineGraphStatistics = ({
       const attendanceSeries12 = Array.from({ length: 12 }, (_, i) =>
         Math.round(baseAttendance * (0.85 + (i / 11) * 0.15))
       );
-      const peak = Math.max(...membersSeries, ...attendanceSeries, ...membersSeries12, ...attendanceSeries12);
       const avg = Math.round(
         [...membersSeries, ...attendanceSeries].reduce((a, b) => a + b, 0) /
           (membersSeries.length + attendanceSeries.length)

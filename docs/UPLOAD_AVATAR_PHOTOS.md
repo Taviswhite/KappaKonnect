@@ -31,7 +31,7 @@ That migration sets `alumni.avatar_url` to `/avatars/<filename>` for each person
 
 ## 4. If nothing changed – run the diagnostic
 
-In **Supabase → SQL Editor**, run (one at a time) the queries in **`supabase/migrations/diagnose_avatars.sql`**:
+In **Supabase → SQL Editor**, run (one at a time) the queries in **`supabase/scripts/diagnostics/diagnose_avatars.sql`**:
 
 - **Query 1:** Lists files in the `avatars` bucket. If you get 0 rows, uploads went to a different bucket or the bucket name is wrong.
 - **Query 2:** Shows `full_name` and `avatar_url` for sample alumni. If `avatar_url` is still null after the mapping migration, the migration didn’t match.

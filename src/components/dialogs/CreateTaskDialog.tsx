@@ -13,57 +13,54 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ListTodo } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
+import { ListTodo, Pencil } from "lucide-react";
 import { formatCrossingDisplay } from "@/lib/utils";
+import { useMemberDirectory } from "@/hooks/use-member-directory";
+import { localInputToIso } from "@/lib/events";
+
+type TaskRow = Database["public"]["Tables"]["tasks"]["Row"];
+
+const UNASSIGNED = "unassigned";
 
 const taskSchema = z.object({
-  title: z.string().min(1, "Title is required"),
-  description: z.string().optional(),
+  title: z.string().trim().min(1, "Title is required").max(200, "Title must be 200 characters or fewer"),
+  description: z.string().max(4000, "Description must be 4000 characters or fewer").optional(),
   priority: z.enum(["low", "medium", "high"]),
-  due_date: z.string().optional(),
-  committee: z.string().optional(),
+  due_date: z
+    .string()
+    .optional()
+    .refine((v) => !v || !Number.isNaN(Date.parse(v)), "Enter a valid date"),
+  committee: z.string().max(100, "Committee must be 100 characters or fewer").optional(),
   assigned_to: z.string().optional(),
 });
 
 type TaskFormData = z.infer<typeof taskSchema>;
 
-interface CreateTaskDialogProps {
+interface TaskFormDialogProps {
   children: React.ReactNode;
+  /** When provided the dialog edits this task instead of creating one. */
+  task?: TaskRow;
 }
 
-export function CreateTaskDialog({ children }: CreateTaskDialogProps) {
+function toLocalInputValue(iso: string | null): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+const TASK_QUERY_KEYS = ["all-tasks", "open-tasks-count", "my-tasks", "admin-all-tasks", "admin-recent-tasks"];
+
+export function CreateTaskDialog({ children, task }: TaskFormDialogProps) {
+  const isEdit = !!task;
   const [open, setOpen] = useState(false);
   const { user, hasRole } = useAuth();
   const queryClient = useQueryClient();
 
-  // Check if user can assign tasks (only E-Board, admins, and committee chairmen)
+  // Mirrors the check_task_assignment_permission trigger.
   const canAssignTasks = hasRole("admin") || hasRole("e_board") || hasRole("committee_chairman");
 
-  // Fetch members for assignment (exclude admin accounts)
-  const { data: members = [] } = useQuery({
-    queryKey: ["members"],
-    queryFn: async () => {
-      // Get all profiles
-      const { data: profilesData, error: profilesError } = await supabase
-        .from("profiles")
-        .select("id, full_name, user_id, crossing_year, chapter, line_order")
-        .order("full_name");
-      
-      if (profilesError) throw profilesError;
-      
-      // Get admin user IDs to exclude
-      const { data: adminRoles } = await supabase
-        .from("user_roles")
-        .select("user_id")
-        .eq("role", "admin");
-      
-      const adminUserIds = new Set(adminRoles?.map(r => r.user_id) || []);
-      
-      // Filter out admin accounts
-      return (profilesData || []).filter(p => !adminUserIds.has(p.user_id));
-    },
-  });
+  const { data: members = [], isLoading: membersLoading } = useMemberDirectory({ enabled: open && canAssignTasks });
 
   const {
     register,
@@ -74,129 +71,121 @@ export function CreateTaskDialog({ children }: CreateTaskDialogProps) {
     reset,
   } = useForm<TaskFormData>({
     resolver: zodResolver(taskSchema),
-    defaultValues: {
-      priority: "medium",
-    },
+    defaultValues: { priority: "medium" },
   });
 
-  const onSubmit = async (data: TaskFormData) => {
-    if (!user) {
-      toast.error("You must be logged in to create tasks");
-      return;
-    }
-
-    try {
-      // Only allow assignment if user has permission
-      let assignedTo = null;
-      if (canAssignTasks && data.assigned_to && data.assigned_to !== "unassigned") {
-        assignedTo = data.assigned_to;
-      }
-
-      const taskData: Database["public"]["Tables"]["tasks"]["Insert"] = {
-        title: data.title,
-        description: data.description || null,
-        priority: data.priority,
-        due_date: data.due_date ? new Date(data.due_date).toISOString() : null,
-        committee: data.committee || null,
-        assigned_to: assignedTo,
-        created_by: user.id,
-        status: "todo",
-      };
-
-      const { data: insertedTask, error } = await supabase
-        .from("tasks")
-        .insert(taskData)
-        .select()
-        .single();
-
-      if (error) {
-        console.error("Supabase error:", error);
-        // Show more specific error message
-        if (error.code === "42501") {
-          toast.error("Permission denied. Please run the 'fix_task_creation_permissions.sql' migration in Supabase.");
-        } else if (error.code === "42P01") {
-          toast.error("Tasks table doesn't exist. Please run the database migration.");
-        } else if (error.message?.includes("assign tasks")) {
-          toast.error("You don't have permission to assign tasks. The task will be created without assignment.");
-          // Retry without assignment
-          const retryData = { ...taskData, assigned_to: null };
-          const { error: retryError } = await supabase
-            .from("tasks")
-            .insert(retryData)
-            .select()
-            .single();
-          if (retryError) {
-            toast.error(`Failed to create task: ${retryError.message}`);
-            return;
-          }
-          toast.success("Task created successfully (unassigned)!");
-          queryClient.invalidateQueries({ queryKey: ["all-tasks"] });
-          queryClient.invalidateQueries({ queryKey: ["open-tasks-count"] });
-          queryClient.invalidateQueries({ queryKey: ["my-tasks"] });
-          reset();
-          setOpen(false);
-          return;
-        } else if (error.message) {
-          toast.error(`Failed to create task: ${error.message}`);
-        } else {
-          toast.error("Failed to create task. Please check the console for details.");
-        }
-        return;
-      }
-
-      toast.success("Task created successfully!");
-      queryClient.invalidateQueries({ queryKey: ["all-tasks"] });
-      queryClient.invalidateQueries({ queryKey: ["open-tasks-count"] });
-      queryClient.invalidateQueries({ queryKey: ["my-tasks"] });
-      reset();
-      setOpen(false);
-    } catch (error) {
-      console.error("Error creating task:", error);
-      const errorMessage = error instanceof Error ? error.message : "Unknown error";
-      toast.error(`Failed to create task: ${errorMessage}`);
+  const onOpenChange = (next: boolean) => {
+    setOpen(next);
+    if (next) {
+      reset(
+        task
+          ? {
+              title: task.title,
+              description: task.description ?? "",
+              priority: (task.priority as TaskFormData["priority"]) || "medium",
+              due_date: toLocalInputValue(task.due_date),
+              committee: task.committee ?? "",
+              assigned_to: task.assigned_to ?? UNASSIGNED,
+            }
+          : { title: "", description: "", priority: "medium", due_date: "", committee: "", assigned_to: UNASSIGNED },
+      );
     }
   };
 
+  const onSubmit = async (data: TaskFormData) => {
+    if (!user) {
+      toast.error("You must be logged in to manage tasks");
+      return;
+    }
+
+    const requestedAssignee = data.assigned_to && data.assigned_to !== UNASSIGNED ? data.assigned_to : null;
+    const fields = {
+      title: data.title.trim(),
+      description: data.description?.trim() || null,
+      priority: data.priority,
+      due_date: data.due_date ? localInputToIso(data.due_date) : null,
+      committee: data.committee?.trim() || null,
+    };
+
+    let error: { code?: string; message: string } | null;
+    if (isEdit && task) {
+      const update: Database["public"]["Tables"]["tasks"]["Update"] = { ...fields };
+      // Only send assignment when the user is allowed to change it.
+      if (canAssignTasks) update.assigned_to = requestedAssignee;
+      const res = await supabase.from("tasks").update(update).eq("id", task.id).select("id");
+      error = res.error;
+      if (!error && (res.data ?? []).length === 0) {
+        toast.error("You don't have permission to edit this task.");
+        return;
+      }
+    } else {
+      const res = await supabase.from("tasks").insert({
+        ...fields,
+        assigned_to: canAssignTasks ? requestedAssignee : null,
+        created_by: user.id,
+        status: "todo",
+      });
+      error = res.error;
+    }
+
+    if (error) {
+      console.error("Task save failed:", error.message);
+      toast.error(
+        /assign tasks/i.test(error.message)
+          ? "Only E-Board, admins, and committee chairmen can assign tasks."
+          : error.code === "42501"
+            ? "You don't have permission to do that."
+            : "Failed to save the task. Please try again.",
+      );
+      return;
+    }
+
+    toast.success(isEdit ? "Task updated" : "Task created");
+    for (const key of TASK_QUERY_KEYS) queryClient.invalidateQueries({ queryKey: [key] });
+    setOpen(false);
+  };
+
+  const assigned = watch("assigned_to") || UNASSIGNED;
+
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>{children}</DialogTrigger>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <ListTodo className="w-5 h-5" />
-            Create New Task
+            {isEdit ? <Pencil className="w-5 h-5" aria-hidden="true" /> : <ListTodo className="w-5 h-5" aria-hidden="true" />}
+            {isEdit ? "Edit Task" : "Create New Task"}
           </DialogTitle>
         </DialogHeader>
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
           <div className="space-y-2">
-            <Label htmlFor="title">Task Title *</Label>
+            <Label htmlFor="task_title">Task Title *</Label>
             <Input
-              id="title"
+              id="task_title"
               {...register("title")}
               placeholder="Complete budget report"
+              maxLength={200}
+              aria-invalid={!!errors.title}
+              aria-describedby={errors.title ? "task_title_error" : undefined}
               className={errors.title ? "border-destructive" : ""}
             />
-            {errors.title && <p className="text-sm text-destructive">{errors.title.message}</p>}
+            {errors.title && (
+              <p id="task_title_error" className="text-sm text-destructive">
+                {errors.title.message}
+              </p>
+            )}
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="description">Description</Label>
-            <Textarea
-              id="description"
-              {...register("description")}
-              placeholder="Task details..."
-              rows={3}
-            />
+            <Label htmlFor="task_description">Description</Label>
+            <Textarea id="task_description" {...register("description")} placeholder="Task details..." rows={3} maxLength={4000} />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="priority">Priority *</Label>
-              <Select
-                value={watch("priority")}
-                onValueChange={(value) => setValue("priority", value as TaskFormData["priority"])}
-              >
-                <SelectTrigger>
+              <Label htmlFor="task_priority">Priority *</Label>
+              <Select value={watch("priority")} onValueChange={(value) => setValue("priority", value as TaskFormData["priority"])}>
+                <SelectTrigger id="task_priority">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -208,36 +197,26 @@ export function CreateTaskDialog({ children }: CreateTaskDialogProps) {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="due_date">Due Date</Label>
-              <Input
-                id="due_date"
-                type="datetime-local"
-                {...register("due_date")}
-              />
+              <Label htmlFor="task_due">Due Date</Label>
+              <Input id="task_due" type="datetime-local" {...register("due_date")} aria-invalid={!!errors.due_date} />
+              {errors.due_date && <p className="text-sm text-destructive">{errors.due_date.message}</p>}
             </div>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="committee">Committee</Label>
-            <Input
-              id="committee"
-              {...register("committee")}
-              placeholder="Social Committee"
-            />
+            <Label htmlFor="task_committee">Committee</Label>
+            <Input id="task_committee" {...register("committee")} placeholder="Social Committee" maxLength={100} />
           </div>
 
           {canAssignTasks ? (
             <div className="space-y-2">
-              <Label htmlFor="assigned_to">Assign To (Optional)</Label>
-              <Select
-                value={watch("assigned_to") || undefined}
-                onValueChange={(value) => setValue("assigned_to", value === "unassigned" ? undefined : value)}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select member (optional)" />
+              <Label htmlFor="task_assignee">Assign To (Optional)</Label>
+              <Select value={assigned} onValueChange={(value) => setValue("assigned_to", value)}>
+                <SelectTrigger id="task_assignee">
+                  <SelectValue placeholder={membersLoading ? "Loading members..." : "Select member (optional)"} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="unassigned">Unassigned</SelectItem>
+                  <SelectItem value={UNASSIGNED}>Unassigned</SelectItem>
                   {members.map((member) => {
                     const crossing = formatCrossingDisplay({
                       crossing_year: member.crossing_year,
@@ -245,7 +224,7 @@ export function CreateTaskDialog({ children }: CreateTaskDialogProps) {
                       line_order: member.line_order,
                     });
                     return (
-                      <SelectItem key={member.id} value={member.user_id}>
+                      <SelectItem key={member.user_id} value={member.user_id}>
                         {crossing ? `${member.full_name} (${crossing})` : member.full_name}
                       </SelectItem>
                     );
@@ -254,20 +233,19 @@ export function CreateTaskDialog({ children }: CreateTaskDialogProps) {
               </Select>
             </div>
           ) : (
-            <div className="space-y-2">
-              <Label htmlFor="assigned_to">Assignment</Label>
-              <div className="p-3 rounded-lg bg-secondary/50 border border-border text-sm text-muted-foreground">
-                <p>This task will be unassigned. Only E-Board, admins, and committee chairmen can assign tasks to members.</p>
-              </div>
+            <div className="p-3 rounded-lg bg-secondary/50 border border-border text-sm text-muted-foreground">
+              {isEdit
+                ? "Only E-Board, admins, and committee chairmen can change who a task is assigned to."
+                : "This task will be unassigned. Only E-Board, admins, and committee chairmen can assign tasks to members."}
             </div>
           )}
 
-          <div className="flex justify-end gap-3 pt-4">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-4">
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
               Cancel
             </Button>
             <Button type="submit" variant="hero" disabled={isSubmitting}>
-              {isSubmitting ? "Creating..." : "Create Task"}
+              {isSubmitting ? "Saving..." : isEdit ? "Save Changes" : "Create Task"}
             </Button>
           </div>
         </form>

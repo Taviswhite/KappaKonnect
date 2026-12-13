@@ -6,7 +6,7 @@ import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 
 type ScrollAreaProps = React.ComponentPropsWithoutRef<typeof ScrollArea>;
 
-interface XScrollProps extends ScrollAreaProps {}
+type XScrollProps = ScrollAreaProps;
 
 export default function XScroll({
   children,

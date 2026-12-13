@@ -16,7 +16,11 @@ import { useAuth } from "@/contexts/AuthContext";
 const announcementSchema = z.object({
   title: z.string().min(1, "Title is required").max(100, "Title must be less than 100 characters"),
   message: z.string().min(1, "Message is required").max(500, "Message must be less than 500 characters"),
-  link: z.string().url("Invalid URL").optional().or(z.literal("")),
+  link: z
+    .string()
+    .trim()
+    .refine((v) => v === "" || /^https:\/\//i.test(v) || /^\/[^/]/.test(v), "Use an https:// link or an app path like /events")
+    .optional(),
 });
 
 type AnnouncementFormData = z.infer<typeof announcementSchema>;
@@ -46,12 +50,11 @@ export function SendAnnouncementDialog({ children }: SendAnnouncementDialogProps
     }
 
     try {
-      // Call the create_announcement function
-      const { error } = await supabase.rpc('create_announcement', {
+      // The server derives the sender from the session; never send an identity.
+      const { error } = await supabase.rpc("create_announcement", {
         _title: data.title,
         _message: data.message,
-        _link: data.link || null,
-        _created_by: user.id,
+        _link: data.link || undefined,
       });
 
       if (error) {
@@ -114,9 +117,10 @@ export function SendAnnouncementDialog({ children }: SendAnnouncementDialogProps
             <Label htmlFor="link">Optional Link</Label>
             <Input
               id="link"
-              type="url"
+              type="text"
+              inputMode="url"
               {...register("link")}
-              placeholder="https://example.com"
+              placeholder="https://example.com or /events"
               className={errors.link ? "border-destructive" : ""}
             />
             {errors.link && <p className="text-sm text-destructive">{errors.link.message}</p>}

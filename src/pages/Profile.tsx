@@ -1,5 +1,5 @@
 import { AppLayout } from "@/components/layout/AppLayout";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -33,6 +33,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { resolveAvatarUrl } from "@/lib/utils";
+import { formatErrorMessage } from "@/lib/error-handler";
+import { useQuery } from "@tanstack/react-query";
 
 export default function Profile() {
   const { profile, roles, user } = useAuth();
@@ -57,6 +59,21 @@ export default function Profile() {
     location: "",
   });
 
+  const { data: fullProfile } = useQuery({
+    queryKey: ["own-profile", user?.id],
+    queryFn: async () => {
+      if (!user) return null;
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!user,
+  });
+
   useEffect(() => {
     if (profile) {
       setProfileData({
@@ -65,18 +82,18 @@ export default function Profile() {
         phone: profile.phone || "",
         committee: profile.committee || "",
         graduation_year: profile.graduation_year?.toString() || "",
-        linkedin_url: (profile as any).linkedin_url || "",
-        bio: (profile as any).bio || "",
-        crossing_year: (profile as any).crossing_year?.toString() || "",
-        line_name: (profile as any).line_name || "",
-        chapter: (profile as any).chapter || "",
-        current_company: (profile as any).current_company || "",
-        current_position: (profile as any).current_position || "",
-        industry: (profile as any).industry || "",
-        location: (profile as any).location || "",
+        linkedin_url: fullProfile?.linkedin_url || "",
+        bio: fullProfile?.bio || "",
+        crossing_year: fullProfile?.crossing_year?.toString() || "",
+        line_name: fullProfile?.line_name || "",
+        chapter: fullProfile?.chapter || "",
+        current_company: fullProfile?.current_company || "",
+        current_position: fullProfile?.current_position || "",
+        industry: fullProfile?.industry || "",
+        location: fullProfile?.location || "",
       });
     }
-  }, [profile]);
+  }, [profile, fullProfile]);
 
   const getInitials = (name: string) => {
     return name
@@ -117,10 +134,10 @@ export default function Profile() {
         title: "Profile Updated",
         description: "Your profile has been saved successfully.",
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Error",
-        description: error.message || "Failed to update profile",
+        description: formatErrorMessage(error),
         variant: "destructive",
       });
     } finally {

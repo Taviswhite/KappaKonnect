@@ -4,7 +4,6 @@ import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Select,
   SelectContent,
@@ -13,25 +12,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Search, GraduationCap } from "lucide-react";
-import { formatCrossingDisplay, avatarUrlForAlumni } from "@/lib/utils";
 import { AlumniAvatar } from "@/components/AlumniAvatar";
 import { CreateAlumniDialog } from "@/components/dialogs/CreateAlumniDialog";
 import { FeaturedAlumni } from "@/components/dashboard/FeaturedAlumni";
 import { useQuery } from "@tanstack/react-query";
 import { fetchAlumniList } from "@/lib/alumni-data";
 import { useAuth } from "@/contexts/AuthContext";
-
-type AlumniRow = {
-  id: string;
-  full_name: string | null;
-  industry?: string | null;
-  graduation_year?: number | null;
-  crossing_year?: number | null;
-  crossing_display?: string | null;
-  line_label?: string | null;
-  line_order?: number | null;
-  [k: string]: unknown;
-};
 
 // Line filter options: "All lines" plus every line that has at least one member (so filter never shows empty)
 function getLineFilterOptions(alumni: { line_label?: string | null }[]): string[] {
@@ -169,7 +155,7 @@ const Alumni = () => {
 
         {/* Featured Alumni */}
         <section>
-          <FeaturedAlumni variant="Featured Alumni" />
+          <FeaturedAlumni />
         </section>
 
         {!user && (

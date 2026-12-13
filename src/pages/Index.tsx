@@ -6,7 +6,6 @@ import { SendAnnouncementDialog } from "@/components/dialogs/SendAnnouncementDia
 import { CreateEventDialog } from "@/components/dialogs/CreateEventDialog";
 import { Users, Calendar, Megaphone, CalendarDays } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { showErrorToast } from "@/lib/error-handler";
@@ -27,7 +26,6 @@ import { fetchAlumniList } from "@/lib/alumni-data";
 
 const Index = () => {
   const { profile, hasRole, user } = useAuth();
-  const navigate = useNavigate();
 
   const [dashboardPreferences, setDashboardPreferences] = useState<DashboardPreferences>(
     () => getDashboardPreferences(user?.id),
@@ -53,7 +51,6 @@ const Index = () => {
   const {
     data: alumniList = [],
     error: alumniError,
-    isLoading: alumniLoading,
   } = useQuery({
     queryKey: ["alumni"],
     queryFn: () => fetchAlumniList(user),
@@ -70,53 +67,10 @@ const Index = () => {
   const { data: activeMemberCount = 0, error: memberStatsError } = useQuery({
     queryKey: ["member-active-count"],
     queryFn: async () => {
-      // Fetch all profiles (same as Members page)
-      const { data: profilesData, error: profilesError } = await supabase
-        .from("profiles")
-        .select("*")
-        .order("full_name", { ascending: true });
-
-      if (profilesError) {
-        throw profilesError;
-      }
-
-      const { data: rolesData, error: rolesError } = await supabase
-        .from("user_roles")
-        .select("user_id, role");
-
-      if (rolesError) {
-        throw rolesError;
-      }
-
-      const adminUserIds = new Set(
-        rolesData?.filter((r) => r.role === "admin").map((r) => r.user_id) ||
-          [],
-      );
-
-      // Apply same admin exclusion + dedupe by user_id as Members page
-      const seen = new Set<string>();
-      const filteredProfiles =
-        profilesData?.filter((profile: any) => {
-          if (adminUserIds.has(profile.user_id)) {
-            return false;
-          }
-          if (seen.has(profile.user_id)) {
-            return false;
-          }
-          seen.add(profile.user_id);
-          return true;
-        }) ?? [];
-
-      const getRoleForUser = (userId: string) => {
-        const role = rolesData?.find((r) => r.user_id === userId);
-        return role?.role || "member";
-      };
-
-      const activeMembers = filteredProfiles.filter(
-        (m: any) => getRoleForUser(m.user_id) !== "alumni",
-      ).length;
-
-      return activeMembers;
+      // Counted server-side: ordinary members cannot read other profiles directly.
+      const { data, error } = await supabase.rpc("get_active_member_count");
+      if (error) throw error;
+      return data ?? 0;
     },
     enabled: canViewSensitiveStats,
   });
@@ -156,6 +110,7 @@ const Index = () => {
                         <StatCard
                           title="Active Members"
                           value={activeMemberCount}
+                          change="Excludes admins & alumni"
                           icon={Users}
                           iconColor="primary"
                         />
@@ -163,6 +118,7 @@ const Index = () => {
                       <StatCard
                         title="Alumni Network"
                         value={alumniCount}
+                        change="Registered in directory"
                         icon={Calendar}
                         iconColor="accent"
                       />

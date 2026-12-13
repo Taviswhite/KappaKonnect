@@ -45,7 +45,8 @@ npm install
 
 ### 3. Set Up Environment Variables
 
-Create a `.env` file in the root directory:
+Copy `.env.example` to `.env` and fill in the values. Which Supabase project
+each environment uses is documented in [docs/ENVIRONMENTS.md](docs/ENVIRONMENTS.md).
 
 ```env
 VITE_SUPABASE_URL=your_supabase_project_url
@@ -62,9 +63,11 @@ VITE_SUPABASE_PUBLISHABLE_KEY=your_supabase_anon_key
 
 ### 4. Set Up Database
 
-Run the migration file in your Supabase project:
-- Navigate to SQL Editor in Supabase
-- Run the migration from `supabase/migrations/20260113013210_remix_migration_from_pg_dump.sql`
+Do not paste migration files into the SQL editor. Many files in
+`supabase/migrations/` are historical one-off scripts, and some would undo
+security fixes if re-run. Read
+[docs/MIGRATION_RECONCILIATION.md](docs/MIGRATION_RECONCILIATION.md) and
+[docs/ENVIRONMENTS.md](docs/ENVIRONMENTS.md) before touching a database.
 
 ### 5. Start Development Server
 
@@ -81,7 +84,8 @@ The app will be available at `http://localhost:8080`
 - `npm run build:dev` - Build in development mode
 - `npm run preview` - Preview production build locally
 - `npm run lint` - Run ESLint
-- `npm run type-check` - Type check without emitting files
+- `npm run type-check` - Type check the app and Vite config
+- `npm test` - Run unit, edge-function and database security tests (no credentials needed)
 - `npm run format` - Format code with Prettier
 - `npm run format:check` - Check code formatting
 

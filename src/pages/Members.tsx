@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,13 +15,13 @@ import {
   TableHeader, 
   TableRow 
 } from "@/components/ui/table";
-import { Search, Filter, Mail, Phone, Grid, List, UserPlus, Users, X, Linkedin } from "lucide-react";
+import { Search, Filter, Mail, Phone, Grid, List, Users, X, Linkedin } from "lucide-react";
 import { cn, formatCrossingDisplay, resolveAvatarUrl } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { fetchAlumniList } from "@/lib/alumni-data";
-import { toast } from "sonner";
+import { useMemberDirectory, type DirectoryMember } from "@/hooks/use-member-directory";
 import {
   Dialog,
   DialogContent,
@@ -58,58 +58,7 @@ const Members = () => {
     role: "all",
     committee: "all",
   });
-  const [selectedMember, setSelectedMember] = useState<any | null>(null);
-
-  // Fetch profiles from database (exclude admin accounts)
-  const { data: profiles = [], isLoading, error: profilesError } = useQuery({
-    queryKey: ["all-profiles"],
-    queryFn: async () => {
-      // First get all profiles
-      const { data: profilesData, error: profilesError } = await supabase
-        .from("profiles")
-        .select("*")
-        .order("full_name", { ascending: true });
-      
-      if (profilesError) {
-        console.error("Error fetching profiles:", profilesError);
-        throw profilesError;
-      }
-
-      // Get all user roles to identify admin accounts
-      const { data: rolesData, error: rolesError } = await supabase
-        .from("user_roles")
-        .select("user_id, role");
-      
-      if (rolesError) {
-        console.error("Error fetching roles:", rolesError);
-        throw rolesError;
-      }
-
-      // Create a set of admin user IDs
-      const adminUserIds = new Set(
-        rolesData?.filter(r => r.role === "admin").map(r => r.user_id) || []
-      );
-
-      // Filter out admin accounts and deduplicate
-      if (profilesData) {
-        const seen = new Set<string>();
-        return profilesData.filter((profile) => {
-          // Exclude admin accounts
-          if (adminUserIds.has(profile.user_id)) {
-            return false;
-          }
-          // Deduplicate by user_id (keep first occurrence)
-          if (seen.has(profile.user_id)) {
-            return false;
-          }
-          seen.add(profile.user_id);
-          return true;
-        });
-      }
-      
-      return [];
-    },
-  });
+  const [selectedMember, setSelectedMember] = useState<DirectoryMember | null>(null);
 
   // Fetch roles
   const { data: userRoles = [] } = useQuery({
@@ -124,6 +73,25 @@ const Members = () => {
     },
   });
 
+  const { data: directory = [], isLoading, error: profilesError } = useMemberDirectory();
+
+  const profiles = useMemo(() => {
+    const adminUserIds = new Set(
+      userRoles.filter((r) => r.role === "admin").map((r) => r.user_id)
+    );
+    const seen = new Set<string>();
+    return directory.filter((profile) => {
+      if (adminUserIds.has(profile.user_id)) {
+        return false;
+      }
+      if (seen.has(profile.user_id)) {
+        return false;
+      }
+      seen.add(profile.user_id);
+      return true;
+    });
+  }, [directory, userRoles]);
+
   // Use same alumni list as Alumni portal so counts match (195 etc.)
   const { data: alumniList = [] } = useQuery({
     queryKey: ["alumni"],
@@ -131,10 +99,10 @@ const Members = () => {
     enabled: !!user?.id,
   });
 
-  const getRoleForUser = (userId: string) => {
+  const getRoleForUser = useCallback((userId: string) => {
     const role = userRoles.find(r => r.user_id === userId);
     return role?.role || "member";
-  };
+  }, [userRoles]);
 
   // Exclude alumni from Members page (they live in Alumni portal)
   const memberProfiles = profiles.filter(
@@ -147,7 +115,7 @@ const Members = () => {
   const filteredMembers = memberProfiles.filter((m) => {
     const matchesSearch = 
       m.full_name.toLowerCase().includes(search.toLowerCase()) ||
-      m.email.toLowerCase().includes(search.toLowerCase()) ||
+      (m.email?.toLowerCase() || "").includes(search.toLowerCase()) ||
       (m.committee?.toLowerCase() || "").includes(search.toLowerCase());
     
     const role = getRoleForUser(m.user_id);
@@ -179,14 +147,14 @@ const Members = () => {
         return eboardRank(a.full_name ?? "") - eboardRank(b.full_name ?? "");
       }
       // Same tier: by crossing_year desc, then line_order asc
-      const yearA = (a as { crossing_year?: number | null }).crossing_year ?? -1;
-      const yearB = (b as { crossing_year?: number | null }).crossing_year ?? -1;
+      const yearA = a.crossing_year ?? -1;
+      const yearB = b.crossing_year ?? -1;
       if (yearB !== yearA) return yearB - yearA;
-      const lineA = (a as { line_order?: number | null }).line_order ?? 999999;
-      const lineB = (b as { line_order?: number | null }).line_order ?? 999999;
+      const lineA = a.line_order ?? 999999;
+      const lineB = b.line_order ?? 999999;
       return lineA - lineB;
     });
-  }, [filteredMembers, userRoles]);
+  }, [filteredMembers, getRoleForUser]);
 
   const clearFilters = () => {
     setFilters({ role: "all", committee: "all" });
@@ -428,11 +396,13 @@ const Members = () => {
                         <TableCell className="text-sm text-muted-foreground">{member.committee || "-"}</TableCell>
                         <TableCell>
                           <div className="flex items-center gap-2">
-                            <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
-                              <a href={`mailto:${member.email}`}>
-                                <Mail className="w-4 h-4" />
-                              </a>
-                            </Button>
+                            {member.email && (
+                              <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
+                                <a href={`mailto:${member.email}`}>
+                                  <Mail className="w-4 h-4" />
+                                </a>
+                              </Button>
+                            )}
                             {member.phone && (
                               <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
                                 <a href={`tel:${member.phone}`}>

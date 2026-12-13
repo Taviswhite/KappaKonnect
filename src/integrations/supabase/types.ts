@@ -17,6 +17,7 @@ export type Database = {
       alumni: {
         Row: {
           avatar_url: string | null
+          bio: string | null
           chapter: string | null
           created_at: string
           crossing_year: number | null
@@ -29,16 +30,23 @@ export type Database = {
           id: string
           industry: string | null
           is_featured: boolean | null
-          linkedin_url: string | null
           line_label: string | null
+          line_name: string | null
           line_order: number | null
+          linkedin_url: string | null
           location: string | null
+          phone: string | null
+          phone_public: boolean | null
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
+          bio?: string | null
+          chapter?: string | null
           created_at?: string
+          crossing_year?: number | null
           current_company?: string | null
           current_position?: string | null
           degree?: string | null
@@ -48,15 +56,22 @@ export type Database = {
           id?: string
           industry?: string | null
           is_featured?: boolean | null
-          linkedin_url?: string | null
           line_label?: string | null
+          line_name?: string | null
+          line_order?: number | null
+          linkedin_url?: string | null
           location?: string | null
+          phone?: string | null
+          phone_public?: boolean | null
           updated_at?: string
           user_id?: string | null
         }
         Update: {
           avatar_url?: string | null
+          bio?: string | null
+          chapter?: string | null
           created_at?: string
+          crossing_year?: number | null
           current_company?: string | null
           current_position?: string | null
           degree?: string | null
@@ -66,9 +81,13 @@ export type Database = {
           id?: string
           industry?: string | null
           is_featured?: boolean | null
-          linkedin_url?: string | null
           line_label?: string | null
+          line_name?: string | null
+          line_order?: number | null
+          linkedin_url?: string | null
           location?: string | null
+          phone?: string | null
+          phone_public?: boolean | null
           updated_at?: string
           user_id?: string | null
         }
@@ -81,6 +100,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           checked_in_at?: string
           event_id: string
@@ -103,21 +123,91 @@ export type Database = {
           },
         ]
       }
+      audit_log: {
+        Row: {
+          action_type: string
+          created_at: string
+          details: Json | null
+          id: string
+          source: string
+          target_id: string | null
+          target_type: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action_type: string
+          created_at?: string
+          details?: Json | null
+          id?: string
+          source?: string
+          target_id?: string | null
+          target_type?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          action_type?: string
+          created_at?: string
+          details?: Json | null
+          id?: string
+          source?: string
+          target_id?: string | null
+          target_type?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      channel_members: {
+        Row: {
+          channel_id: string | null
+          id: string
+          joined_at: string
+          last_read_at: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          channel_id?: string | null
+          id?: string
+          joined_at?: string
+          last_read_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          channel_id?: string | null
+          id?: string
+          joined_at?: string
+          last_read_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "channel_members_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "channels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       channels: {
         Row: {
           created_at: string
           created_by: string | null
           description: string | null
           id: string
+          is_pinned: boolean
           is_private: boolean | null
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
           description?: string | null
           id?: string
+          is_pinned?: boolean
           is_private?: boolean | null
           name: string
           updated_at?: string
@@ -127,8 +217,40 @@ export type Database = {
           created_by?: string | null
           description?: string | null
           id?: string
+          is_pinned?: boolean
           is_private?: boolean | null
           name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      chapter_settings: {
+        Row: {
+          attendance_threshold_pct: number | null
+          chapter_name: string | null
+          charter_year: number | null
+          dues_amount_cents: number | null
+          id: string
+          semester: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attendance_threshold_pct?: number | null
+          chapter_name?: string | null
+          charter_year?: number | null
+          dues_amount_cents?: number | null
+          id?: string
+          semester?: string | null
+          updated_at?: string
+        }
+        Update: {
+          attendance_threshold_pct?: number | null
+          chapter_name?: string | null
+          charter_year?: number | null
+          dues_amount_cents?: number | null
+          id?: string
+          semester?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -139,24 +261,25 @@ export type Database = {
           created_at: string
           id: string
           read_at: string | null
-          recipient_id: string
-          sender_id: string
+          recipient_id: string | null
+          sender_id: string | null
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string
           id?: string
           read_at?: string | null
-          recipient_id: string
-          sender_id: string
+          recipient_id?: string | null
+          sender_id?: string | null
         }
         Update: {
           content?: string
           created_at?: string
           id?: string
           read_at?: string | null
-          recipient_id?: string
-          sender_id?: string
+          recipient_id?: string | null
+          sender_id?: string | null
         }
         Relationships: []
       }
@@ -167,6 +290,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -188,6 +312,7 @@ export type Database = {
           signed_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           document_id: string
           id?: string
@@ -221,11 +346,14 @@ export type Database = {
           id: string
           name: string
           requires_signature: boolean | null
+          shared_with: string[] | null
+          shared_with_roles: string[] | null
           total_signers: number | null
           updated_at: string
           visibility: string | null
-          shared_with_roles: string[] | null
+          can_view_document: boolean | null
         }
+        ComputedFields: "can_view_document"
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -236,10 +364,11 @@ export type Database = {
           id?: string
           name: string
           requires_signature?: boolean | null
+          shared_with?: string[] | null
+          shared_with_roles?: string[] | null
           total_signers?: number | null
           updated_at?: string
           visibility?: string | null
-          shared_with_roles?: string[] | null
         }
         Update: {
           created_at?: string
@@ -251,10 +380,11 @@ export type Database = {
           id?: string
           name?: string
           requires_signature?: boolean | null
+          shared_with?: string[] | null
+          shared_with_roles?: string[] | null
           total_signers?: number | null
           updated_at?: string
           visibility?: string | null
-          shared_with_roles?: string[] | null
         }
         Relationships: [
           {
@@ -275,10 +405,12 @@ export type Database = {
           event_type: string | null
           id: string
           location: string | null
+          meeting_link: string | null
           start_time: string
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -287,6 +419,7 @@ export type Database = {
           event_type?: string | null
           id?: string
           location?: string | null
+          meeting_link?: string | null
           start_time: string
           title: string
           updated_at?: string
@@ -299,36 +432,78 @@ export type Database = {
           event_type?: string | null
           id?: string
           location?: string | null
+          meeting_link?: string | null
           start_time?: string
           title?: string
           updated_at?: string
         }
         Relationships: []
       }
+      login_attempt_audit: {
+        Row: {
+          created_at: string
+          id: string
+          identifier_hash: string
+          ip_hash: string | null
+          success: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          identifier_hash: string
+          ip_hash?: string | null
+          success?: boolean
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          identifier_hash?: string
+          ip_hash?: string | null
+          success?: boolean
+        }
+        Relationships: []
+      }
       messages: {
         Row: {
+          attachment_name: string | null
+          attachment_path: string | null
+          attachment_size: number | null
+          attachment_type: string | null
           channel_id: string | null
           content: string
           created_at: string
           id: string
-          sender_id: string
+          sender_id: string | null
           updated_at: string
+          user_id: string
         }
+        ComputedFields: never
         Insert: {
+          attachment_name?: string | null
+          attachment_path?: string | null
+          attachment_size?: number | null
+          attachment_type?: string | null
           channel_id?: string | null
           content: string
           created_at?: string
           id?: string
-          sender_id: string
+          sender_id?: string | null
           updated_at?: string
+          user_id: string
         }
         Update: {
+          attachment_name?: string | null
+          attachment_path?: string | null
+          attachment_size?: number | null
+          attachment_type?: string | null
           channel_id?: string | null
           content?: string
           created_at?: string
           id?: string
-          sender_id?: string
+          sender_id?: string | null
           updated_at?: string
+          user_id?: string
         }
         Relationships: [
           {
@@ -340,6 +515,83 @@ export type Database = {
           },
         ]
       }
+      notification_preferences: {
+        Row: {
+          announcements_enabled: boolean | null
+          email_enabled: boolean | null
+          events_enabled: boolean | null
+          id: string
+          members_enabled: boolean | null
+          messages_enabled: boolean | null
+          push_enabled: boolean | null
+          tasks_enabled: boolean | null
+          updated_at: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          announcements_enabled?: boolean | null
+          email_enabled?: boolean | null
+          events_enabled?: boolean | null
+          id?: string
+          members_enabled?: boolean | null
+          messages_enabled?: boolean | null
+          push_enabled?: boolean | null
+          tasks_enabled?: boolean | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          announcements_enabled?: boolean | null
+          email_enabled?: boolean | null
+          events_enabled?: boolean | null
+          id?: string
+          members_enabled?: boolean | null
+          messages_enabled?: boolean | null
+          push_enabled?: boolean | null
+          tasks_enabled?: boolean | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      notifications: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          link: string | null
+          message: string
+          read: boolean | null
+          title: string
+          type: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          link?: string | null
+          message: string
+          read?: boolean | null
+          title: string
+          type?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          link?: string | null
+          message?: string
+          read?: boolean | null
+          title?: string
+          type?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       payments: {
         Row: {
           amount: number
@@ -350,6 +602,7 @@ export type Database = {
           status: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -378,21 +631,23 @@ export type Database = {
           committee: string | null
           created_at: string
           crossing_year: number | null
+          current_company: string | null
+          current_position: string | null
           email: string
           full_name: string
           graduation_year: number | null
           id: string
+          industry: string | null
           line_name: string | null
           line_order: number | null
           linkedin_url: string | null
-          current_company: string | null
-          current_position: string | null
-          industry: string | null
           location: string | null
           phone: string | null
+          phone_public: boolean
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           bio?: string | null
@@ -400,18 +655,19 @@ export type Database = {
           committee?: string | null
           created_at?: string
           crossing_year?: number | null
+          current_company?: string | null
+          current_position?: string | null
           email: string
           full_name: string
           graduation_year?: number | null
           id?: string
+          industry?: string | null
           line_name?: string | null
           line_order?: number | null
           linkedin_url?: string | null
-          current_company?: string | null
-          current_position?: string | null
-          industry?: string | null
           location?: string | null
           phone?: string | null
+          phone_public?: boolean
           updated_at?: string
           user_id: string
         }
@@ -422,19 +678,48 @@ export type Database = {
           committee?: string | null
           created_at?: string
           crossing_year?: number | null
+          current_company?: string | null
+          current_position?: string | null
           email?: string
           full_name?: string
           graduation_year?: number | null
           id?: string
+          industry?: string | null
           line_name?: string | null
           line_order?: number | null
           linkedin_url?: string | null
-          current_company?: string | null
-          current_position?: string | null
-          industry?: string | null
           location?: string | null
           phone?: string | null
+          phone_public?: boolean
           updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          id: string
+          p256dh: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          id?: string
+          p256dh: string
+          user_id: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          id?: string
+          p256dh?: string
           user_id?: string
         }
         Relationships: []
@@ -447,6 +732,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           event_id: string
@@ -485,6 +771,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           assigned_to?: string | null
           committee?: string | null
@@ -519,6 +806,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
@@ -531,11 +819,185 @@ export type Database = {
         }
         Relationships: []
       }
+      violations: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          resolved_at: string | null
+          resolved_by: string | null
+          severity: string
+          user_id: string
+          violation_type: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          severity?: string
+          user_id: string
+          violation_type: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          severity?: string
+          user_id?: string
+          violation_type?: string
+        }
+        Relationships: []
+      }
+      vulnerability_scan_audit: {
+        Row: {
+          created_at: string
+          detail: string | null
+          id: string
+          requested_by: string | null
+          scan_type: string | null
+          success: boolean | null
+          target: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          detail?: string | null
+          id?: string
+          requested_by?: string | null
+          scan_type?: string | null
+          success?: boolean | null
+          target?: string | null
+        }
+        Update: {
+          created_at?: string
+          detail?: string | null
+          id?: string
+          requested_by?: string | null
+          scan_type?: string | null
+          success?: boolean | null
+          target?: string | null
+        }
+        Relationships: []
+      }
+      vulnerability_scan_results: {
+        Row: {
+          created_at: string
+          id: string
+          issues: NonNullable<Json>
+          scan_type: string | null
+          summary: Json | null
+          target: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          issues?: NonNullable<Json>
+          scan_type?: string | null
+          summary?: Json | null
+          target?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          issues?: NonNullable<Json>
+          scan_type?: string | null
+          summary?: Json | null
+          target?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      can_access_channel: { Args: { _channel_id: string }; Returns: boolean }
+      can_access_channel_folder: { Args: { _folder: string }; Returns: boolean }
+      can_manage_channel: { Args: { _channel_id: string }; Returns: boolean }
+      can_read_document_object: {
+        Args: { _object_name: string }
+        Returns: boolean
+      }
+      can_view_document: {
+        Args: {
+          _doc: Omit<
+            Database["public"]["Tables"]["documents"]["Row"],
+            Database["public"]["Tables"]["documents"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
+      }
+      create_announcement: {
+        Args: {
+          _created_by?: string
+          _link?: string
+          _message: string
+          _title: string
+        }
+        Returns: undefined
+      }
+      create_demo_profile: {
+        Args: {
+          p_committee: string
+          p_crossing_year?: number
+          p_email: string
+          p_full_name: string
+          p_graduation_year: number
+          p_phone: string
+          p_role: Database["public"]["Enums"]["app_role"]
+        }
+        Returns: string
+      }
+      create_notification: {
+        Args: {
+          _created_by?: string
+          _link?: string
+          _message: string
+          _title: string
+          _type?: string
+          _user_id: string
+        }
+        Returns: string
+      }
+      get_active_member_count: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      get_member_directory: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          avatar_url: string
+          bio: string
+          chapter: string
+          committee: string
+          created_at: string
+          crossing_year: number
+          current_company: string
+          current_position: string
+          email: string
+          full_name: string
+          graduation_year: number
+          id: string
+          industry: string
+          line_name: string
+          line_order: number
+          linkedin_url: string
+          location: string
+          phone: string
+          phone_public: boolean
+          updated_at: string
+          user_id: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -543,6 +1005,15 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_channel_member:
+        | { Args: { _channel_id: string }; Returns: boolean }
+        | { Args: { _channel_id: string; _user_id: string }; Returns: boolean }
+      is_public_channel: { Args: { _channel_id: string }; Returns: boolean }
+      prune_login_attempt_audit: {
+        Args: { _older_than?: string }
+        Returns: number
+      }
+      resolve_login_email: { Args: { _identifier: string }; Returns: string }
     }
     Enums: {
       app_role: "admin" | "e_board" | "committee_chairman" | "member" | "alumni"
@@ -561,12 +1032,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -590,11 +1061,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -615,11 +1086,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -640,11 +1111,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -657,11 +1128,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }

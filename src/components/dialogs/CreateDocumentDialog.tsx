@@ -12,9 +12,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import { FileText, Globe, Lock, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import type { TablesInsert } from "@/integrations/supabase/types";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
-import { useQuery } from "@tanstack/react-query";
 
 const documentSchema = z.object({
   name: z.string().min(1, "Document name is required"),
@@ -49,7 +49,6 @@ export function CreateDocumentDialog({ children, folderId }: CreateDocumentDialo
     formState: { errors, isSubmitting },
     reset,
     setValue,
-    watch,
   } = useForm<DocumentFormData>({
     resolver: zodResolver(documentSchema),
     defaultValues: {
@@ -77,7 +76,6 @@ export function CreateDocumentDialog({ children, folderId }: CreateDocumentDialo
         
         try {
           // Create a unique filename
-          const fileExt = file.name.split('.').pop();
           const fileName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9.-]/g, '_')}`;
           const filePath = `${user.id}/${fileName}`;
 
@@ -94,19 +92,17 @@ export function CreateDocumentDialog({ children, folderId }: CreateDocumentDialo
           if (uploadError) {
             console.error("Storage upload error:", uploadError);
             // If bucket doesn't exist or permission denied, continue without file
-            if (uploadError.message.includes('Bucket not found') || uploadError.message.includes('new row violates')) {
-              toast.warning("Storage bucket not configured. Document will be saved without file attachment. Please set up the 'documents' bucket in Supabase Storage.");
+            if (uploadError.message.includes('Bucket not found')) {
+              toast.warning("Storage bucket not configured. Document will be saved without file attachment.");
             } else {
               toast.warning(`File upload failed: ${uploadError.message}. Document will be saved without file attachment.`);
             }
             fileUrl = null;
           } else if (uploadData) {
-            // Get public URL for the uploaded file
-            const { data: publicUrlData } = supabase.storage
-              .from('documents')
-              .getPublicUrl(uploadData.path);
-            
-            fileUrl = publicUrlData.publicUrl;
+            // 'documents' is a private bucket; store the storage path, not a
+            // public URL (which would 404/403). Readers generate a short-lived
+            // signed URL on demand (see Documents.tsx).
+            fileUrl = uploadData.path;
             console.log("File uploaded successfully:", fileUrl);
           }
         } catch (storageError) {
@@ -117,7 +113,7 @@ export function CreateDocumentDialog({ children, folderId }: CreateDocumentDialo
       }
 
       // Prepare insert data
-      const insertData: any = {
+      const insertData: TablesInsert<"documents"> = {
         name: data.name,
         file_type: fileType,
         file_size: fileSize,

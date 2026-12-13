@@ -38,6 +38,24 @@ function formatDate(iso: string | null | undefined): string {
   }
 }
 
+// 'documents' is a private bucket; file_url stores the storage path, so we
+// exchange it for a short-lived signed URL right before opening/downloading.
+async function openDocumentFile(path: string, download: boolean) {
+  const { data, error } = await supabase.storage.from("documents").createSignedUrl(path, 60);
+  if (error || !data?.signedUrl) {
+    toast.error("Unable to access this file.");
+    return;
+  }
+  const a = document.createElement("a");
+  a.href = data.signedUrl;
+  a.target = "_blank";
+  a.rel = "noopener noreferrer";
+  if (download) a.download = "";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
 const Documents = () => {
   const { user, hasRole } = useAuth();
   const queryClient = useQueryClient();
@@ -128,8 +146,6 @@ const Documents = () => {
     return "pending";
   };
 
-  const signers = (doc: { total_signers?: number | null }) => doc.total_signers ?? 0;
-
   const signDoc = async (documentId: string) => {
     if (!user) return;
     try {
@@ -157,14 +173,18 @@ const Documents = () => {
   const canDeleteDoc = (doc: { created_by?: string | null }) =>
     !!user && (hasRole("admin") || hasRole("e_board") || doc.created_by === user.id);
 
-  const deleteDoc = async (doc: { id: string; name: string }) => {
+  const deleteDoc = async (doc: { id: string; name: string; created_by?: string | null; file_url?: string | null }) => {
     if (!canDeleteDoc(doc)) return;
     if (!window.confirm(`Delete "${doc.name}"? This cannot be undone.`)) return;
     try {
-      const { error } = await supabase.from("documents").delete().eq("id", doc.id);
-      if (error) {
-        toast.error(error.message || "Failed to delete document.");
+      const { data: deleted, error } = await supabase.from("documents").delete().eq("id", doc.id).select("id");
+      if (error || !deleted?.length) {
+        toast.error("You don't have permission to delete this document.");
         return;
+      }
+      if (doc.file_url) {
+        const { error: storageError } = await supabase.storage.from("documents").remove([doc.file_url]);
+        if (storageError) console.error("Document file cleanup failed:", storageError.message);
       }
       toast.success("Document deleted.");
       queryClient.invalidateQueries({ queryKey: ["documents"] });
@@ -178,7 +198,7 @@ const Documents = () => {
   const canDeleteFolder = (folder: { created_by?: string | null }) =>
     !!user && (hasRole("admin") || hasRole("e_board") || folder.created_by === user.id);
 
-  const deleteFolder = async (folder: { id: string; name: string }) => {
+  const deleteFolder = async (folder: { id: string; name: string; created_by?: string | null }) => {
     if (!canDeleteFolder(folder)) return;
     const count = folderCounts[folder.id] ?? 0;
     const message =
@@ -205,12 +225,12 @@ const Documents = () => {
   return (
     <AppLayout>
       <div className="space-y-6">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground">Documents</h1>
             <p className="text-muted-foreground mt-1">Manage and sign important documents</p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 flex-wrap">
             <CreateFolderDialog>
               <Button variant="outline" size="sm">
                 <FolderPlus className="w-4 h-4 mr-2" />
@@ -337,7 +357,8 @@ const Documents = () => {
                 )}
               </div>
             ) : (
-              <div className="glass-card rounded-xl overflow-hidden">
+              <div className="glass-card rounded-xl overflow-x-auto">
+                <div className="min-w-[640px]">
                 <div className="grid grid-cols-12 gap-4 p-4 bg-secondary/50 text-sm font-semibold text-muted-foreground">
                   <div className="col-span-5">Document</div>
                   <div className="col-span-2">Status</div>
@@ -363,15 +384,14 @@ const Documents = () => {
                         </div>
                         <div className="min-w-0">
                           {doc.file_url ? (
-                            <a
-                              href={doc.file_url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="font-medium text-foreground truncate block hover:text-primary hover:underline"
+                            <button
+                              type="button"
+                              onClick={() => openDocumentFile(doc.file_url!, false)}
+                              className="font-medium text-foreground truncate block hover:text-primary hover:underline text-left"
                               title="View file"
                             >
                               {doc.name}
-                            </a>
+                            </button>
                           ) : (
                             <p className="font-medium text-foreground truncate">{doc.name}</p>
                           )}
@@ -407,23 +427,19 @@ const Documents = () => {
                               variant="ghost"
                               size="icon"
                               className="h-8 w-8"
-                              asChild
                               title="View file"
+                              onClick={() => openDocumentFile(doc.file_url!, false)}
                             >
-                              <a href={doc.file_url} target="_blank" rel="noopener noreferrer">
-                                <ExternalLink className="w-4 h-4" />
-                              </a>
+                              <ExternalLink className="w-4 h-4" />
                             </Button>
                             <Button
                               variant="ghost"
                               size="icon"
                               className="h-8 w-8"
-                              asChild
                               title="Download"
+                              onClick={() => openDocumentFile(doc.file_url!, true)}
                             >
-                              <a href={doc.file_url} target="_blank" rel="noopener noreferrer" download>
-                                <Download className="w-4 h-4" />
-                              </a>
+                              <Download className="w-4 h-4" />
                             </Button>
                           </>
                         )}
@@ -463,6 +479,7 @@ const Documents = () => {
                     </div>
                   );
                 })}
+                </div>
               </div>
             )}
           </div>

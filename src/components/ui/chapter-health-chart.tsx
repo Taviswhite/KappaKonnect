@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import { useMemo, useState } from "react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Cell } from "recharts";
 import { cn } from "@/lib/utils";
@@ -196,7 +195,9 @@ const ChapterHealthChart = ({
               <ChartTooltip
                 content={
                   <ChartTooltipContent
-                    formatter={(value: number, _name: string, item: { color?: string }, _index: number, payload: { key?: MetricKey; name?: string }) => (
+                    formatter={(value, _name, item) => {
+                      const payload: { key?: MetricKey; name?: string } | undefined = item.payload;
+                      return (
                       <>
                         <div
                           className="h-2.5 w-2.5 shrink-0 rounded-[2px]"
@@ -205,11 +206,12 @@ const ChapterHealthChart = ({
                         <div className="flex flex-1 justify-between leading-none items-center gap-2">
                           <span className="text-muted-foreground">{payload?.name ?? "Value"}</span>
                           <span className="font-mono font-medium tabular-nums text-foreground">
-                            {formatValue(payload?.key ?? "members", value)}
+                            {formatValue(payload?.key ?? "members", Number(value))}
                           </span>
                         </div>
                       </>
-                    )}
+                      );
+                    }}
                   />
                 }
               />

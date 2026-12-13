@@ -9,6 +9,7 @@ import { ProtectedRoute } from "@/components/layout/ProtectedRoute";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
+import ResetPassword from "./pages/ResetPassword";
 import Events from "./pages/Events";
 import Members from "./pages/Members";
 import Tasks from "./pages/Tasks";
@@ -39,8 +40,16 @@ const App = () => (
             <AuthProvider>
               <Routes>
                 <Route path="/auth" element={<Auth />} />
+                <Route path="/reset-password" element={<ResetPassword />} />
                 <Route path="/blocked" element={<Blocked />} />
-                <Route path="/admin" element={<ProtectedRoute><AdminPanel /></ProtectedRoute>} />
+                <Route
+                  path="/admin"
+                  element={
+                    <ProtectedRoute requireAnyRole={["admin", "e_board"]}>
+                      <AdminPanel />
+                    </ProtectedRoute>
+                  }
+                />
                 <Route path="/" element={<ProtectedRoute><Index /></ProtectedRoute>} />
                 <Route path="/events" element={<ProtectedRoute><Events /></ProtectedRoute>} />
                 <Route path="/members" element={<ProtectedRoute><Members /></ProtectedRoute>} />

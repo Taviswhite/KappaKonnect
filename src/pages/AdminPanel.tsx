@@ -31,18 +31,14 @@ import {
   Filter,
   Download,
   RefreshCw,
-  Calendar,
-  Megaphone,
   CheckCircle2,
   Activity,
   UserPlus,
   Settings,
   FileBarChart,
-  Database,
   ListTodo,
   TrendingUp,
   ChevronRight,
-  Bell,
   BarChart3,
   FileText,
   Scale,
@@ -51,9 +47,10 @@ import {
 } from "lucide-react";
 import { ChapterHealthChart } from "@/components/ui/chapter-health-chart";
 import { LineGraphStatistics } from "@/components/ui/line-graph-statistics";
-import { cn, formatCrossingDisplay, resolveAvatarUrl } from "@/lib/utils";
+import { cn, resolveAvatarUrl } from "@/lib/utils";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import type { Json } from "@/integrations/supabase/types";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { format, parseISO, formatDistanceToNow } from "date-fns";
@@ -82,7 +79,10 @@ const roleColors: Record<string, string> = {
 
 type AppRole = "admin" | "e_board" | "committee_chairman" | "member" | "alumni";
 
-type SystemIssue = { id: string; title: string; detail: string; severity: "low" | "medium" | "high" };
+type Severity = "low" | "medium" | "high";
+type SystemIssue = { id: string; title: string; detail: string; severity: Severity };
+
+const toSeverity = (value: string): Severity => (value === "low" || value === "high" ? value : "medium");
 
 type AdminActivity = { id: string; message: string; timeAgo: string; icon: "user" | "settings" | "report" | "import"; createdAt: number };
 
@@ -95,8 +95,6 @@ const AdminPanel = () => {
   const [memberTypeFilter, setMemberTypeFilter] = useState<"all" | "undergraduate" | "alumni">("all");
   const [violationDialogOpen, setViolationDialogOpen] = useState(false);
   const [newViolation, setNewViolation] = useState({ user_id: "", violation_type: "", description: "", severity: "medium" as string });
-  const [scanRunning, setScanRunning] = useState(false);
-  const [expandedReportId, setExpandedReportId] = useState<string | null>(null);
   const [autoViolationRunning, setAutoViolationRunning] = useState(false);
   const { hasRole, user } = useAuth();
   const queryClient = useQueryClient();
@@ -284,7 +282,7 @@ const AdminPanel = () => {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("audit_log")
-        .select("id, user_id, action_type, target_type, target_id, details, created_at")
+        .select("id, user_id, action_type, target_type, target_id, details, created_at, source")
         .order("created_at", { ascending: false })
         .limit(100);
       if (error) throw error;
@@ -294,7 +292,10 @@ const AdminPanel = () => {
   });
 
   // Profiles for audit log actors
-  const auditActorIds = useMemo(() => [...new Set(auditLogEntries.map((e: { user_id: string }) => e.user_id))], [auditLogEntries]);
+  const auditActorIds = useMemo(
+    () => [...new Set(auditLogEntries.map((e) => e.user_id).filter((id): id is string => !!id))],
+    [auditLogEntries],
+  );
   const { data: auditActors = [] } = useQuery({
     queryKey: ["profiles-by-ids", auditActorIds],
     queryFn: async () => {
@@ -305,7 +306,8 @@ const AdminPanel = () => {
     },
     enabled: canAccessAdminPanel && auditActorIds.length > 0,
   });
-  const auditActorName = (userId: string) => auditActors.find((p: { user_id: string }) => p.user_id === userId)?.full_name ?? "Unknown";
+  const auditActorName = (userId: string | null) =>
+    userId ? (auditActors.find((p) => p.user_id === userId)?.full_name ?? "Former member") : "System";
 
   // Violations
   const { data: violationsList = [], refetch: refetchViolations } = useQuery({
@@ -333,54 +335,6 @@ const AdminPanel = () => {
     enabled: canAccessAdminPanel && violationUserIds.length > 0,
   });
   const violationMemberName = (userId: string) => violationProfiles.find((p: { user_id: string }) => p.user_id === userId)?.full_name ?? "Unknown";
-
-  // Latest vulnerability scan (from scanner HTTP server → Edge Function → Supabase)
-  const { data: latestVulnScan, refetch: refetchVulnScan } = useQuery({
-    queryKey: ["admin-vulnerability-scan-latest"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("vulnerability_scan_results")
-        .select("id, created_at, target, issues, summary, scan_type")
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      if (error) throw error;
-      return data;
-    },
-    enabled: canAccessAdminPanel,
-  });
-
-  // All scan reports for Security tab (last 30)
-  const { data: scanReports = [], refetch: refetchScanReports } = useQuery({
-    queryKey: ["admin-vulnerability-scan-reports"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("vulnerability_scan_results")
-        .select("id, created_at, target, issues, summary, scan_type")
-        .order("created_at", { ascending: false })
-        .limit(30);
-      if (error) throw error;
-      return data ?? [];
-    },
-    enabled: canAccessAdminPanel,
-  });
-
-  const latestScanIssues = useMemo((): SystemIssue[] => {
-    const raw = latestVulnScan?.issues;
-    if (!Array.isArray(raw)) return [];
-    const order = { high: 0, medium: 1, low: 2 };
-    return raw
-      .map((r: unknown) => {
-        const o = r as Record<string, unknown>;
-        if (!r || typeof o !== "object" || o.id == null || o.title == null || o.detail == null || o.severity == null)
-          return null;
-        const s = String(o.severity);
-        const severity = (s === "high" || s === "medium" || s === "low" ? s : "low") as "low" | "medium" | "high";
-        return { id: String(o.id), title: String(o.title), detail: String(o.detail), severity };
-      })
-      .filter((x): x is SystemIssue => x !== null)
-      .sort((a, b) => order[a.severity] - order[b.severity]);
-  }, [latestVulnScan]);
 
   // System health: API connectivity check (for "System & upcoming issues" card)
   const { isError: apiHealthError, isSuccess: apiHealthOk } = useQuery({
@@ -566,16 +520,31 @@ const AdminPanel = () => {
     return ["", ...Array.from(set)].sort((a, b) => (a || "").localeCompare(b || ""));
   }, [profiles]);
 
-  const logAudit = async (action_type: string, target_type?: string, target_id?: string, details?: Record<string, unknown>) => {
-    if (!user?.id) return;
-    await supabase.from("audit_log").insert({
+  // Client-reported audit entry. The database pins the actor and timestamp and
+  // marks the row source = 'client'; role changes are logged separately by a
+  // trusted trigger. A failed audit write never undoes the action that already
+  // succeeded, but it is surfaced instead of being silently dropped.
+  const logAudit = async (
+    action_type: string,
+    target_type?: string,
+    target_id?: string,
+    details?: { [key: string]: Json | undefined },
+  ): Promise<boolean> => {
+    if (!user?.id) return false;
+    const { error } = await supabase.from("audit_log").insert({
       user_id: user.id,
       action_type,
       target_type: target_type ?? null,
       target_id: target_id ?? null,
       details: details ?? null,
     });
+    if (error) {
+      console.error("Audit log write failed:", error.message);
+      toast.warning("The change was saved, but it could not be recorded in the audit log.");
+      return false;
+    }
     queryClient.invalidateQueries({ queryKey: ["admin-audit-log"] });
+    return true;
   };
 
   const updateMemberCommittee = async (profileId: string, committee: string | null) => {
@@ -589,38 +558,34 @@ const AdminPanel = () => {
     toast.success("Committee updated");
   };
 
+  // Only admins may change roles (enforced by RLS on user_roles); every change
+  // is audited by a database trigger, so no client-side audit write is needed.
   const updateMemberRole = async (userId: string, newRole: AppRole) => {
-    const { data: existing } = await supabase
-      .from("user_roles")
-      .select("id")
-      .eq("user_id", userId)
-      .maybeSingle();
-
-    if (existing) {
-      const { error } = await supabase
-        .from("user_roles")
-        .update({ role: newRole })
-        .eq("user_id", userId);
-      if (error) {
-        toast.error("Failed to update role");
-        return;
-      }
-    } else {
-      const { error } = await supabase
-        .from("user_roles")
-        .insert({ user_id: userId, role: newRole });
-      if (error) {
-        toast.error("Failed to update role");
-        return;
-      }
+    if (userId === user?.id && newRole !== "admin") {
+      const ok = window.confirm("You are removing your own admin access. You will lose access to this panel. Continue?");
+      if (!ok) return;
     }
-    await logAudit("update_role", "user_roles", userId, { role: newRole });
+    // Add the new role first so the member is never left without one, then
+    // remove any others.
+    const { error: upsertError } = await supabase
+      .from("user_roles")
+      .upsert({ user_id: userId, role: newRole }, { onConflict: "user_id,role", ignoreDuplicates: true });
+    if (upsertError) {
+      toast.error(upsertError.code === "42501" ? "Only admins can change roles." : "Failed to update role");
+      return;
+    }
+    const { error: cleanupError } = await supabase.from("user_roles").delete().eq("user_id", userId).neq("role", newRole);
     queryClient.invalidateQueries({ queryKey: ["all-user-roles"] });
     queryClient.invalidateQueries({ queryKey: ["member-count"] });
+    queryClient.invalidateQueries({ queryKey: ["admin-audit-log"] });
+    if (cleanupError) {
+      toast.warning(`Added ${newRole.replace(/_/g, " ")}, but the previous role could not be removed. Refresh and try again.`);
+      return;
+    }
     toast.success(`Role updated to ${newRole.replace(/_/g, " ")}`);
   };
 
-  const canChangeRoles = hasRole("admin") || hasRole("e_board");
+  const canChangeRoles = hasRole("admin");
 
   const addViolation = async () => {
     if (!newViolation.user_id || !newViolation.violation_type.trim()) {
@@ -631,7 +596,7 @@ const AdminPanel = () => {
       user_id: newViolation.user_id,
       violation_type: newViolation.violation_type.trim(),
       description: newViolation.description.trim() || null,
-      severity: (newViolation.severity || "medium") as string,
+      severity: toSeverity(newViolation.severity),
       created_by: user?.id ?? null,
     });
     if (error) {
@@ -643,53 +608,6 @@ const AdminPanel = () => {
     setViolationDialogOpen(false);
     setNewViolation({ user_id: "", violation_type: "", description: "", severity: "medium" });
     toast.success("Violation added");
-  };
-
-  const runVulnerabilityScan = async (scanType: "quick" | "full") => {
-    if (!canAccessAdminPanel) return;
-    setScanRunning(true);
-    try {
-      const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-      if (!anonKey) {
-        toast.error("App config error: missing Supabase key.");
-        return;
-      }
-      const target = "https://kappakonnectdemo.vercel.app/auth";
-      const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/run-vulnerability-scan`;
-      const res = await fetch(url, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${anonKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          target,
-          quick: scanType === "quick",
-          full: scanType === "full",
-        }),
-      });
-      const payload = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        const msg = (payload as { error?: string })?.error ?? (payload as { detail?: string })?.detail ?? (payload as { message?: string })?.message ?? `Request failed (${res.status})`;
-        if (res.status === 401) {
-          toast.error("Session expired or not logged in. Please log in again.");
-          return;
-        }
-        toast.error(typeof msg === "string" ? msg : "Scan failed");
-        return;
-      }
-      queryClient.invalidateQueries({ queryKey: ["admin-vulnerability-scan-latest"] });
-      queryClient.invalidateQueries({ queryKey: ["admin-vulnerability-scan-reports"] });
-      await refetchVulnScan();
-      await refetchScanReports();
-      const issuesCount = (payload as { issues_count?: number })?.issues_count;
-      const label = scanType === "full" ? "Full scan" : "Quick scan";
-      toast.success(issuesCount != null ? `${label} complete: ${issuesCount} issue(s) found — see Security tab` : `${label} complete — see Security tab`);
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Scan failed");
-    } finally {
-      setScanRunning(false);
-    }
   };
 
   const resolveViolation = async (violationId: string) => {
@@ -791,8 +709,8 @@ const AdminPanel = () => {
       },
       {
         id: "security-vulnerabilities",
-        title: "Security & vulnerabilities",
-        detail: "Run periodic vulnerability assessments. Ensure HTTPS and secure auth.",
+        title: "Security",
+        detail: "Ensure HTTPS and secure auth.",
         severity: "low",
       },
       {
@@ -802,22 +720,9 @@ const AdminPanel = () => {
         severity: "low",
       },
     ];
-    // Show latest vulnerability scan summary so results are visible in this card
-    if (latestVulnScan) {
-      const count = Array.isArray(latestVulnScan.issues) ? (latestVulnScan.issues as unknown[]).length : 0;
-      const targetLabel = latestVulnScan.target ? String(latestVulnScan.target) : "scan";
-      const scanSummary: SystemIssue = {
-        id: "vuln-scan-latest",
-        title: "Vulnerability scan (latest)",
-        detail: count === 0 ? `No issues found (target: ${targetLabel}).` : `${count} issue(s) from scan — see rows below.`,
-        severity: count > 0 ? "medium" : "low",
-      };
-      issues.push(scanSummary);
-    }
-    const merged = [...issues, ...latestScanIssues];
     const order = { high: 0, medium: 1, low: 2 };
-    return merged.sort((a, b) => order[a.severity] - order[b.severity]);
-  }, [apiHealthError, apiHealthOk, latestScanIssues, latestVulnScan]);
+    return [...issues].sort((a, b) => order[a.severity] - order[b.severity]);
+  }, [apiHealthError, apiHealthOk]);
 
   const handleExport = async (type: "users" | "attendance") => {
     try {
@@ -849,7 +754,7 @@ const AdminPanel = () => {
         const headers = ["Member Name", "Member Email", "Event Title", "Event Date", "Location", "Checked In At"];
         csvContent = headers.join(",") + "\n";
 
-        attendanceRecords.forEach((record: any) => {
+        attendanceRecords.forEach((record) => {
           const profile = record.profiles;
           const event = record.events;
           const row = [
@@ -1000,29 +905,6 @@ const AdminPanel = () => {
                     </div>
                   </ScrollArea>
                 </div>
-                <div className="rounded-xl border border-border bg-card shadow-sm overflow-hidden">
-                  <div className="px-4 py-3 border-b border-border flex items-center justify-between">
-                    <div>
-                      <h3 className="font-semibold text-sm flex items-center gap-2">
-                        <Shield className="h-4 w-4 text-primary" />
-                        Security
-                      </h3>
-                      <p className="text-xs text-muted-foreground mt-0.5">
-                        {latestVulnScan
-                          ? `Latest scan: ${format(new Date(latestVulnScan.created_at), "MMM d, h:mm a")} · ${Array.isArray(latestVulnScan.issues) ? (latestVulnScan.issues as unknown[]).length : 0} issues`
-                          : "Run a scan in the Security tab."}
-                      </p>
-                    </div>
-                    <Button variant="outline" size="sm" onClick={() => setActiveTab("security")} className="shrink-0">
-                      Open Security
-                    </Button>
-                  </div>
-                  <div className="p-4">
-                    <p className="text-sm text-muted-foreground">
-                      Run quick or full vulnerability scans and view reports in the Security tab.
-                    </p>
-                  </div>
-                </div>
               </section>
 
               {/* Section: Key metrics (line graph) */}
@@ -1065,7 +947,7 @@ const AdminPanel = () => {
                           </TableRow>
                         </TableHeader>
                         <TableBody>
-                          {attendanceRecords.slice(0, 15).map((record: any) => (
+                          {attendanceRecords.slice(0, 15).map((record) => (
                             <TableRow key={record.id} className="border-b border-border/50">
                               <TableCell>
                                 <div className="flex items-center gap-2">
@@ -1362,147 +1244,7 @@ const AdminPanel = () => {
 
           <TabsContent value="security" className="mt-6">
             <div className="space-y-8">
-              {/* Run scan: Quick + Full */}
-              <div className="rounded-xl border border-border bg-card shadow-sm p-6">
-                <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-2">Vulnerability scan</h2>
-                <p className="text-sm text-muted-foreground mb-4">
-                  Run a quick scan for common issues or a full scan for deeper testing. Results are saved as reports below.
-                </p>
-                <div className="flex flex-wrap gap-3">
-                  <Button
-                    variant="outline"
-                    disabled={scanRunning}
-                    onClick={() => runVulnerabilityScan("quick")}
-                    className="gap-2"
-                  >
-                    {scanRunning ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Activity className="h-4 w-4" />}
-                    {scanRunning ? "Scanning…" : "Quick scan"}
-                  </Button>
-                  <Button
-                    variant="default"
-                    disabled={scanRunning}
-                    onClick={() => runVulnerabilityScan("full")}
-                    className="gap-2"
-                  >
-                    {scanRunning ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Shield className="h-4 w-4" />}
-                    {scanRunning ? "Scanning…" : "Full scan"}
-                  </Button>
-                </div>
-              </div>
-
-              {/* Scan reports list */}
-              <div className="rounded-xl border border-border bg-card shadow-sm overflow-hidden">
-                <div className="px-4 py-3 border-b border-border">
-                  <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">Scan reports</h2>
-                  <p className="text-xs text-muted-foreground mt-0.5">Latest 30 scans. Expand a row to see issues.</p>
-                </div>
-                {scanReports.length === 0 ? (
-                  <div className="p-12 text-center">
-                    <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-3 opacity-50" />
-                    <p className="text-sm font-medium">No scan reports yet</p>
-                    <p className="text-xs text-muted-foreground">Run a Quick or Full scan above to create reports.</p>
-                  </div>
-                ) : (
-                  <div className="divide-y divide-border">
-                    {scanReports.map((report: { id: string; created_at: string; target: string | null; issues: unknown; summary: unknown; scan_type: string | null }) => {
-                      const issuesList = Array.isArray(report.issues) ? (report.issues as Record<string, unknown>[]) : [];
-                      const count = issuesList.length;
-                      const isExpanded = expandedReportId === report.id;
-                      return (
-                        <div key={report.id} className="bg-muted/20 hover:bg-muted/30">
-                          <button
-                            type="button"
-                            onClick={() => setExpandedReportId(isExpanded ? null : report.id)}
-                            className="w-full px-4 py-3 flex items-center justify-between gap-4 text-left"
-                          >
-                            <div className="flex items-center gap-4 min-w-0">
-                              <span className="text-sm font-medium whitespace-nowrap">
-                                {format(new Date(report.created_at), "MMM d, yyyy · h:mm a")}
-                              </span>
-                              <Badge variant="secondary" className="shrink-0">
-                                {report.scan_type === "full" ? "Full" : "Quick"}
-                              </Badge>
-                              <span className="text-sm text-muted-foreground truncate">{report.target || "—"}</span>
-                              <span className="text-sm text-muted-foreground shrink-0">{count} issue{count !== 1 ? "s" : ""}</span>
-                            </div>
-                            <ChevronRight className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform", isExpanded && "rotate-90")} />
-                          </button>
-                          {isExpanded && (
-                            <div className="px-4 pb-4 pt-0 border-t border-border/50">
-                              {count === 0 ? (
-                                <p className="text-sm text-muted-foreground py-3">No issues in this scan.</p>
-                              ) : (
-                                <div className="rounded-lg border border-border overflow-hidden mt-2">
-                                  <Table>
-                                    <TableHeader>
-                                      <TableRow className="hover:bg-transparent">
-                                        <TableHead>Issue</TableHead>
-                                        <TableHead>Detail</TableHead>
-                                        <TableHead>Severity</TableHead>
-                                      </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                      {issuesList.map((r: Record<string, unknown>, idx: number) => {
-                                        const severity = (["high", "medium", "low"].includes(String(r.severity ?? "")) ? r.severity : "low") as "low" | "medium" | "high";
-                                        return (
-                                          <TableRow key={idx} className="hover:bg-muted/30">
-                                            <TableCell className="font-medium text-sm">{String(r.title ?? "—")}</TableCell>
-                                            <TableCell className="text-sm text-muted-foreground max-w-md truncate">{String(r.detail ?? "—")}</TableCell>
-                                            <TableCell>
-                                              <Badge
-                                                variant="outline"
-                                                className={cn(
-                                                  "text-xs",
-                                                  severity === "high" && "border-destructive/50 text-destructive",
-                                                  severity === "medium" && "border-amber-500/50 text-amber-600 dark:text-amber-400",
-                                                  severity === "low" && "text-muted-foreground"
-                                                )}
-                                              >
-                                                {String(severity)}
-                                              </Badge>
-                                            </TableCell>
-                                          </TableRow>
-                                        );
-                                      })}
-                                    </TableBody>
-                                  </Table>
-                                </div>
-                              )}
-                              {report.summary && typeof report.summary === "object" && (
-                                <p className="text-xs text-muted-foreground mt-2">{JSON.stringify(report.summary)}</p>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              {/* Latest scan summary + Security status */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div className="rounded-xl border border-border bg-card shadow-sm overflow-hidden">
-                  <div className="px-4 py-3 border-b border-border">
-                    <h3 className="font-semibold text-sm">Latest scan</h3>
-                  </div>
-                  <div className="p-4">
-                    {latestVulnScan ? (
-                      <>
-                        <p className="text-sm">
-                          {format(new Date(latestVulnScan.created_at), "PPp")}
-                          {latestVulnScan.target ? ` · ${String(latestVulnScan.target)}` : ""}
-                        </p>
-                        {latestVulnScan.summary && (
-                          <p className="text-xs text-muted-foreground mt-1">{typeof latestVulnScan.summary === "object" ? JSON.stringify(latestVulnScan.summary) : String(latestVulnScan.summary)}</p>
-                        )}
-                        <p className="text-xs text-muted-foreground mt-2">{latestScanIssues.length} issue(s) in this scan. Expand report above for details.</p>
-                      </>
-                    ) : (
-                      <p className="text-sm text-muted-foreground">No scan run yet. Use Quick or Full scan above.</p>
-                    )}
-                  </div>
-                </div>
                 <div className="rounded-xl border border-border bg-card shadow-sm overflow-hidden">
                   <div className="px-4 py-3 border-b border-border">
                     <h3 className="font-semibold text-sm">Security status</h3>
@@ -1517,7 +1259,7 @@ const AdminPanel = () => {
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {systemIssues.filter((i) => ["api-status", "security-vulnerabilities", "data-protection", "vuln-scan-latest"].includes(i.id)).map((issue) => (
+                        {systemIssues.filter((i) => ["api-status", "security-vulnerabilities", "data-protection"].includes(i.id)).map((issue) => (
                           <TableRow key={issue.id} className="hover:bg-muted/30">
                             <TableCell className="font-medium text-sm">{issue.title}</TableCell>
                             <TableCell className="text-sm text-muted-foreground">{issue.detail}</TableCell>
@@ -1568,7 +1310,7 @@ const AdminPanel = () => {
                   tasks={atAGlance.overdueTasks}
                   alumni={atAGlance.alumniCount}
                 />
-                <div className="flex gap-2 pt-2">
+                <div className="flex gap-2 pt-2 flex-wrap">
                   <Button variant="outline" size="sm" onClick={() => handleExport("users")} className="gap-1">
                     <Download className="w-4 h-4" /> Export users CSV
                   </Button>
@@ -1609,13 +1351,26 @@ const AdminPanel = () => {
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {auditLogEntries.map((entry: { id: string; created_at: string; user_id: string; action_type: string; target_type: string | null; target_id: string | null; details: Record<string, unknown> | null }) => (
+                        {auditLogEntries.map((entry) => (
                           <TableRow key={entry.id}>
                             <TableCell className="text-muted-foreground text-xs whitespace-nowrap">
                               {formatDistanceToNow(new Date(entry.created_at), { addSuffix: true })}
                             </TableCell>
                             <TableCell>{auditActorName(entry.user_id)}</TableCell>
-                            <TableCell className="font-medium">{entry.action_type.replace(/_/g, " ")}</TableCell>
+                            <TableCell className="font-medium">
+                              {entry.action_type.replace(/_/g, " ")}
+                              <Badge
+                                variant="outline"
+                                className="ml-2 text-[10px]"
+                                title={
+                                  entry.source === "system"
+                                    ? "Recorded by the database"
+                                    : "Reported by the app on behalf of the signed-in user"
+                                }
+                              >
+                                {entry.source === "system" ? "system" : "client"}
+                              </Badge>
+                            </TableCell>
                             <TableCell className="text-muted-foreground text-sm">
                               {entry.target_type}{entry.target_id ? ` · ${entry.target_id.slice(0, 8)}` : ""}
                             </TableCell>

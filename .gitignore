@@ -28,3 +28,6 @@ dev-dist
 .env.*.local
 config.json
 .git
+.vercel
+.env*
+!.env.example

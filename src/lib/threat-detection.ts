@@ -108,8 +108,6 @@ export function checkURLForThreats(): boolean {
   const hasThreat = detectThreats();
   
   if (hasThreat) {
-    // Remove query parameters and redirect to blocked page
-    const cleanUrl = window.location.origin + window.location.pathname;
     window.location.replace('/blocked');
     return true;
   }

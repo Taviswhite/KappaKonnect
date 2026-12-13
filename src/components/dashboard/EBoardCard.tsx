@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { cn, resolveAvatarUrl } from "@/lib/utils";
 import XScroll from "@/components/ui/x-scroll";
+import { fetchMemberDirectory } from "@/hooks/use-member-directory";
 
 type EBoardMember = {
   id: string;
@@ -79,14 +80,10 @@ export function EBoardCard() {
   const { data: members = [], isLoading } = useQuery({
     queryKey: ["dashboard-eboard"],
     queryFn: async () => {
-      const { data: profiles, error: profilesError } = await supabase
-        .from("profiles")
-        .select("id, user_id, full_name, avatar_url, crossing_year, chapter, line_order");
-
-      if (profilesError) {
+      const profiles = await fetchMemberDirectory().catch((profilesError: unknown) => {
         console.error("Error loading profiles for E-board:", profilesError);
         throw profilesError;
-      }
+      });
 
       const { data: roles, error: rolesError } = await supabase
         .from("user_roles")
@@ -108,17 +105,17 @@ export function EBoardCard() {
 
       const eboardMembers: EBoardMember[] =
         profiles
-          ?.filter((p) => eboardUserIds.has((p as any).user_id) && !adminUserIds.has((p as any).user_id))
+          .filter((p) => eboardUserIds.has(p.user_id) && !adminUserIds.has(p.user_id))
           .map((p) => ({
-            id: p.id as string,
-            full_name: (p as any).full_name,
-            avatar_url: (p as any).avatar_url,
-            crossing_year: (p as any).crossing_year,
-            chapter: (p as any).chapter,
-            line_order: (p as any).line_order,
+            id: p.id,
+            full_name: p.full_name,
+            avatar_url: p.avatar_url,
+            crossing_year: p.crossing_year,
+            chapter: p.chapter,
+            line_order: p.line_order,
             role: "E-Board",
-            position: EBOARD_TITLES[(p as any).full_name as string] ?? "Executive Board",
-          })) || [];
+            position: EBOARD_TITLES[p.full_name] ?? "Executive Board",
+          }));
 
       const normalize = (s: string | null | undefined) =>
         (s || "").toLowerCase().trim();

@@ -1,1 +1,10 @@
-project_id = "fnadreqdoypkoczysqzt"
+# Local Supabase CLI stack identifier only (names local Docker containers).
+# It is NOT the remote project link. The remote project is chosen with
+# `supabase link --project-ref <ref>`; see docs/ENVIRONMENTS.md.
+project_id = "kappakonnect"
+
+[functions.login-with-identifier]
+verify_jwt = false
+
+[functions.delete-account]
+verify_jwt = true

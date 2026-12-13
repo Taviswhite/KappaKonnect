@@ -47,64 +47,6 @@ function getActivityIcon(type: ActivityItem["type"]) {
   }
 }
 
-const MOCK_ACTIVITIES: ActivityItem[] = (() => {
-  const now = new Date();
-  return [
-    {
-      id: "mock-1",
-      type: "announcement",
-      title: "Chapter meeting this Friday",
-      message: "Reminder: General chapter meeting at 6 PM in the chapter room. Agenda will be shared in Chat.",
-      link: "/notifications",
-      createdAt: new Date(now.getTime() - 2 * 60 * 60 * 1000).toISOString(),
-      read: false,
-    },
-    {
-      id: "mock-2",
-      type: "task_assigned",
-      title: "Task assigned to you",
-      message: "Prepare slides for the recruitment presentation",
-      link: "/tasks",
-      createdAt: new Date(now.getTime() - 5 * 60 * 60 * 1000).toISOString(),
-    },
-    {
-      id: "mock-3",
-      type: "event",
-      title: "Service Day sign-up open",
-      message: "Sign up for Service Day by end of week. Check the Events page for details.",
-      link: "/events",
-      createdAt: new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString(),
-      read: true,
-    },
-    {
-      id: "mock-4",
-      type: "message",
-      title: "New message in General",
-      message: "Jordan: Can someone share the meeting notes from last week?",
-      link: "/chat",
-      createdAt: new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000).toISOString(),
-      read: false,
-    },
-    {
-      id: "mock-5",
-      type: "task_assigned",
-      title: "Task assigned to you",
-      message: "Review and sign the chapter bylaws document",
-      link: "/tasks",
-      createdAt: new Date(now.getTime() - 3 * 24 * 60 * 60 * 1000).toISOString(),
-    },
-    {
-      id: "mock-6",
-      type: "system",
-      title: "Welcome to the chapter portal",
-      message: "Get started by updating your profile and checking upcoming events.",
-      link: "/profile",
-      createdAt: new Date(now.getTime() - 5 * 24 * 60 * 60 * 1000).toISOString(),
-      read: true,
-    },
-  ];
-})();
-
 export function RecentActivity() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -113,7 +55,7 @@ export function RecentActivity() {
     queryKey: ["recent-activity-notifications", user?.id],
     queryFn: async () => {
       if (!user?.id) return [];
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("notifications")
         .select("id, title, message, type, link, read, created_at")
         .eq("user_id", user.id)
@@ -152,6 +94,8 @@ export function RecentActivity() {
 
   const notifications = notificationsQuery.data ?? [];
   const assignedTasks = assignedTasksQuery.data ?? [];
+  const refetchNotifications = notificationsQuery.refetch;
+  const refetchAssignedTasks = assignedTasksQuery.refetch;
 
   useEffect(() => {
     if (!user?.id) return;
@@ -166,7 +110,7 @@ export function RecentActivity() {
           filter: `user_id=eq.${user.id}`,
         },
         () => {
-          notificationsQuery.refetch();
+          refetchNotifications();
         }
       )
       .on(
@@ -178,14 +122,14 @@ export function RecentActivity() {
           filter: `assigned_to=eq.${user.id}`,
         },
         () => {
-          assignedTasksQuery.refetch();
+          refetchAssignedTasks();
         }
       )
       .subscribe();
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [user?.id, notificationsQuery.refetch, assignedTasksQuery.refetch]);
+  }, [user?.id, refetchNotifications, refetchAssignedTasks]);
 
   const realActivities: ActivityItem[] = [
     ...notifications.map((n) => ({
@@ -209,7 +153,7 @@ export function RecentActivity() {
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
     .slice(0, 2);
 
-  const activities = realActivities.length > 0 ? realActivities : MOCK_ACTIVITIES.slice(0, 2);
+  const activities = realActivities;
 
   return (
     <div className="glass-card rounded-xl p-4 sm:p-6 animate-fade-in card-hover">

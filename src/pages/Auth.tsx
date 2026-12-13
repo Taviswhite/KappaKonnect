@@ -8,18 +8,34 @@ import { toast } from "sonner";
 import { Eye, EyeOff, Mail, Lock, User } from "lucide-react";
 import logo from "@/assets/logo.jpeg";
 import { z } from "zod";
+import { emailSchema, newPasswordSchema } from "@/lib/password-policy";
+
+type Mode = "login" | "signup" | "forgot";
 
 const loginSchema = z.object({
-  email: z.string().trim().min(1, "Email, username, or phone number is required"),
-  password: z.string().min(6, "Password must be at least 6 characters"),
+  email: z.string().trim().min(1, "Email, username, or phone number is required").max(254, "Too long"),
+  password: z.string().min(1, "Password is required"),
 });
 
-const signupSchema = loginSchema.extend({
+const signupSchema = z.object({
+  email: emailSchema,
+  password: newPasswordSchema,
   fullName: z.string().trim().min(2, "Name must be at least 2 characters").max(100, "Name is too long"),
 });
 
+const forgotSchema = z.object({ email: emailSchema });
+
+function FieldError({ id, message }: { id: string; message?: string }) {
+  if (!message) return null;
+  return (
+    <p id={id} className="text-sm text-destructive">
+      {message}
+    </p>
+  );
+}
+
 const Auth = () => {
-  const [isLogin, setIsLogin] = useState(true);
+  const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
@@ -27,11 +43,12 @@ const Auth = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [needsConfirmation, setNeedsConfirmation] = useState(false);
+  const [resetSent, setResetSent] = useState(false);
 
-  const { signIn, signUp, user, resendConfirmationEmail } = useAuth();
+  const { signIn, signUp, user, resendConfirmationEmail, sendPasswordReset } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const fromState = (location.state as { from?: Location })?.from;
+  const fromState = (location.state as { from?: { pathname: string; search?: string } } | null)?.from;
   const redirectPath = fromState ? `${fromState.pathname}${fromState.search || ""}` : "/";
 
   useEffect(() => {
@@ -40,52 +57,53 @@ const Auth = () => {
     }
   }, [user, navigate, redirectPath]);
 
-  /**
-   * Validates the form using Zod schemas
-   * Sets error messages for invalid fields
-   * @returns True if validation passes, false otherwise
-   */
-  const validateForm = () => {
+  const switchMode = (next: Mode) => {
+    setMode(next);
     setErrors({});
-    try {
-      if (isLogin) {
-        loginSchema.parse({ email, password });
-      } else {
-        signupSchema.parse({ email, password, fullName });
-      }
+    setNeedsConfirmation(false);
+    setResetSent(false);
+    if (next === "forgot" && !email.includes("@")) setEmail("");
+  };
+
+  const validate = (): boolean => {
+    const schema = mode === "login" ? loginSchema : mode === "signup" ? signupSchema : forgotSchema;
+    const parsed = schema.safeParse({ email, password, fullName });
+    if (parsed.success) {
+      setErrors({});
       return true;
-    } catch (error) {
-      if (error instanceof z.ZodError) {
-        const newErrors: Record<string, string> = {};
-        error.errors.forEach((err) => {
-          if (err.path[0]) {
-            newErrors[err.path[0] as string] = err.message;
-          }
-        });
-        setErrors(newErrors);
-      }
-      return false;
     }
+    const next: Record<string, string> = {};
+    for (const issue of parsed.error.issues) {
+      const key = issue.path[0];
+      if (typeof key === "string" && !next[key]) next[key] = issue.message;
+    }
+    setErrors(next);
+    return false;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    if (!validateForm()) return;
-    
-    setIsLoading(true);
+    if (!validate()) return;
 
+    setIsLoading(true);
     try {
-      if (isLogin) {
+      if (mode === "forgot") {
+        const { error } = await sendPasswordReset(email);
+        if (error) {
+          toast.error("Could not send a reset link. Please try again in a few minutes.");
+        } else {
+          setResetSent(true);
+        }
+      } else if (mode === "login") {
         const { error } = await signIn(email, password);
         if (error) {
-          if (error.message.includes("Invalid login credentials") || error.message.includes("Unable to find user")) {
-            toast.error("Invalid credentials. Please check your email, username, phone number, or password.");
-          } else if (error.message.includes("Email not confirmed") || error.message.includes("email_not_confirmed")) {
+          if (/email not confirmed|email_not_confirmed/i.test(error.message)) {
             setNeedsConfirmation(true);
             toast.error("Please confirm your email before signing in. Check your inbox for the confirmation link.");
-          } else {
+          } else if (/too many/i.test(error.message)) {
             toast.error(error.message);
+          } else {
+            toast.error("Invalid credentials. Please check your email, username, phone number, or password.");
           }
         } else {
           toast.success("Welcome back! You have successfully logged in.");
@@ -104,21 +122,23 @@ const Auth = () => {
           setNeedsConfirmation(true);
         }
       }
-    } catch (error) {
+    } catch {
       toast.error("An unexpected error occurred. Please try again.");
     } finally {
       setIsLoading(false);
     }
   };
 
+  const title = mode === "login" ? "Welcome Back" : mode === "signup" ? "Join the Brotherhood" : "Reset your password";
+  const submitLabel = mode === "login" ? "Sign In" : mode === "signup" ? "Create Account" : "Send reset link";
+
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
       <div className="w-full max-w-md">
-        {/* Logo */}
         <div className="text-center mb-6 sm:mb-8">
-          <img 
-            src={logo} 
-            alt="KappaKonnect Logo" 
+          <img
+            src={logo}
+            alt="KappaKonnect Logo"
             className="w-20 h-20 sm:w-24 sm:h-24 mx-auto rounded-xl object-cover shadow-lg mb-4"
             loading="lazy"
             decoding="async"
@@ -127,86 +147,118 @@ const Auth = () => {
           <p className="text-sm sm:text-base text-muted-foreground mt-1">Fraternity Management Portal</p>
         </div>
 
-        {/* Form Card */}
-        <div className="glass-card rounded-2xl p-8">
-          <h2 className="text-2xl font-display font-bold text-foreground mb-6 text-center">
-            {isLogin ? "Welcome Back" : "Join the Brotherhood"}
-          </h2>
+        <div className="glass-card rounded-2xl p-6 sm:p-8">
+          <h2 className="text-2xl font-display font-bold text-foreground mb-6 text-center">{title}</h2>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {!isLogin && (
+          {mode === "forgot" && resetSent ? (
+            <div className="space-y-4 text-center" role="status">
+              <p className="text-sm text-muted-foreground">
+                If an account exists for <span className="font-medium text-foreground">{email.trim()}</span>, we've sent
+                a link to reset your password. The link expires after a short time.
+              </p>
+              <Button type="button" variant="outline" className="w-full" onClick={() => switchMode("login")}>
+                Back to sign in
+              </Button>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+              {mode === "forgot" && (
+                <p className="text-sm text-muted-foreground">
+                  Enter the email address on your account and we'll send you a reset link.
+                </p>
+              )}
+
+              {mode === "signup" && (
+                <div className="space-y-2">
+                  <Label htmlFor="fullName">Full Name</Label>
+                  <div className="relative">
+                    <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
+                    <Input
+                      id="fullName"
+                      type="text"
+                      autoComplete="name"
+                      placeholder="John Doe"
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      className="pl-10"
+                      aria-invalid={!!errors.fullName}
+                      aria-describedby={errors.fullName ? "fullName_error" : undefined}
+                    />
+                  </div>
+                  <FieldError id="fullName_error" message={errors.fullName} />
+                </div>
+              )}
+
               <div className="space-y-2">
-                <Label htmlFor="fullName">Full Name</Label>
+                <Label htmlFor="email">{mode === "login" ? "Email, Username, or Phone" : "Email"}</Label>
                 <div className="relative">
-                  <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
                   <Input
-                    id="fullName"
-                    type="text"
-                    placeholder="John Doe"
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
+                    id="email"
+                    type={mode === "login" ? "text" : "email"}
+                    autoComplete={mode === "login" ? "username" : "email"}
+                    placeholder={mode === "login" ? "email, username, or phone number" : "you@example.com"}
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
                     className="pl-10"
+                    aria-invalid={!!errors.email}
+                    aria-describedby={errors.email ? "email_error" : undefined}
                   />
                 </div>
-                {errors.fullName && (
-                  <p className="text-sm text-destructive">{errors.fullName}</p>
-                )}
+                <FieldError id="email_error" message={errors.email} />
               </div>
-            )}
 
-            <div className="space-y-2">
-              <Label htmlFor="email">Email, Username, or Phone</Label>
-              <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                  id="email"
-                  type="text"
-                  placeholder="email, username, or phone number"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="pl-10"
-                />
-              </div>
-              {errors.email && (
-                <p className="text-sm text-destructive">{errors.email}</p>
+              {mode !== "forgot" && (
+                <div className="space-y-2">
+                  <Label htmlFor="password">Password</Label>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
+                    <Input
+                      id="password"
+                      type={showPassword ? "text" : "password"}
+                      autoComplete={mode === "login" ? "current-password" : "new-password"}
+                      placeholder="••••••••"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="pl-10 pr-10"
+                      aria-invalid={!!errors.password}
+                      aria-describedby={errors.password ? "password_error" : undefined}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                  <FieldError id="password_error" message={errors.password} />
+                  {mode === "login" && (
+                    <div className="text-right">
+                      <button
+                        type="button"
+                        className="text-xs text-primary hover:underline"
+                        onClick={() => switchMode("forgot")}
+                      >
+                        Forgot password?
+                      </button>
+                    </div>
+                  )}
+                </div>
               )}
-            </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="pl-10 pr-10"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
-              {errors.password && (
-                <p className="text-sm text-destructive">{errors.password}</p>
+              <Button type="submit" variant="hero" className="w-full" size="lg" disabled={isLoading}>
+                {isLoading ? "Please wait..." : submitLabel}
+              </Button>
+
+              {mode === "forgot" && (
+                <Button type="button" variant="ghost" className="w-full" onClick={() => switchMode("login")}>
+                  Back to sign in
+                </Button>
               )}
-            </div>
-
-            <Button
-              type="submit"
-              variant="hero"
-              className="w-full"
-              size="lg"
-              disabled={isLoading}
-            >
-              {isLoading ? "Please wait..." : isLogin ? "Sign In" : "Create Account"}
-            </Button>
-          </form>
+            </form>
+          )}
 
           {needsConfirmation && (
             <div className="mt-4 p-4 rounded-lg bg-yellow-500/10 border border-yellow-500/30">
@@ -222,18 +274,18 @@ const Auth = () => {
                 size="sm"
                 className="w-full"
                 onClick={async () => {
-                  if (!email) {
-                    toast.error("Please enter your email address first.");
+                  if (!email.includes("@")) {
+                    toast.error("Enter the email address you signed up with.");
                     return;
                   }
                   setIsLoading(true);
                   const { error } = await resendConfirmationEmail(email);
+                  setIsLoading(false);
                   if (error) {
                     toast.error(error.message);
                   } else {
                     toast.success("Confirmation email sent! Please check your inbox.");
                   }
-                  setIsLoading(false);
                 }}
                 disabled={isLoading || !email}
               >
@@ -242,22 +294,20 @@ const Auth = () => {
             </div>
           )}
 
-          <div className="mt-6 text-center">
-            <p className="text-muted-foreground">
-              {isLogin ? "Don't have an account?" : "Already a member?"}
-              <button
-                type="button"
-                onClick={() => {
-                  setIsLogin(!isLogin);
-                  setErrors({});
-                  setNeedsConfirmation(false);
-                }}
-                className="ml-1 text-primary hover:underline font-medium"
-              >
-                {isLogin ? "Sign up" : "Sign in"}
-              </button>
-            </p>
-          </div>
+          {mode !== "forgot" && (
+            <div className="mt-6 text-center">
+              <p className="text-muted-foreground">
+                {mode === "login" ? "Don't have an account?" : "Already a member?"}
+                <button
+                  type="button"
+                  onClick={() => switchMode(mode === "login" ? "signup" : "login")}
+                  className="ml-1 text-primary hover:underline font-medium"
+                >
+                  {mode === "login" ? "Sign up" : "Sign in"}
+                </button>
+              </p>
+            </div>
+          )}
         </div>
 
         <p className="text-center text-sm text-muted-foreground mt-6">

@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { formatCrossingDisplay } from "@/lib/utils";
+import { fetchMemberDirectory, type DirectoryMember } from "@/hooks/use-member-directory";
 
 export type AlumniRecord = {
   id: string;
@@ -199,34 +200,24 @@ export async function fetchAlumniList(user: { id: string } | null | undefined) {
     list.push(alum);
   }
 
-  const { data: profiles = [] } = await supabase
-    .from("profiles")
-    .select("user_id, email, crossing_year, chapter, line_order");
+  const profiles: DirectoryMember[] = await fetchMemberDirectory().catch(() => []);
 
-  type P = {
-    user_id?: string;
-    email?: string;
-    crossing_year?: number | null;
-    chapter?: string | null;
-    line_order?: number | null;
-  };
-
-  const byUserId = new Map<string, P>(
-    (profiles as P[]).map((p) => [p.user_id ?? "", p]),
+  const byUserId = new Map<string, DirectoryMember>(
+    profiles.map((p) => [p.user_id, p]),
   );
-  const byEmail = new Map<string, P>(
-    (profiles as P[]).map((p) => [p.email ?? "", p]),
+  const byEmail = new Map<string, DirectoryMember>(
+    profiles.filter((p) => p.email).map((p) => [p.email ?? "", p]),
   );
 
   const enriched = list.map((alum) => {
-    const profile = (alum as { user_id?: string | null }).user_id
-      ? byUserId.get((alum as { user_id: string }).user_id)
-      : byEmail.get((alum as { email?: string }).email ?? "");
+    const profile = alum.user_id
+      ? byUserId.get(alum.user_id)
+      : byEmail.get(alum.email ?? "");
 
     const alumniCrossing = {
-      crossing_year: (alum as { crossing_year?: number | null }).crossing_year,
-      chapter: (alum as { chapter?: string | null }).chapter,
-      line_order: (alum as { line_order?: number | null }).line_order,
+      crossing_year: alum.crossing_year,
+      chapter: alum.chapter,
+      line_order: alum.line_order,
     };
 
     const crossingSource =

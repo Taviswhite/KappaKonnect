@@ -17,10 +17,9 @@ import { useNavigate } from "react-router-dom";
 import { formatCrossingDisplay, resolveAvatarUrl } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { formatDistanceToNow } from "date-fns";
-import { Check, Trash2, Calendar, MessageSquare, CheckSquare, Users, Megaphone, FileText, Hash } from "lucide-react";
-import { toast } from "sonner";
-import { useState } from "react";
+import { Calendar, CheckSquare, Users, FileText } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useMemberDirectory } from "@/hooks/use-member-directory";
 
 export function Header() {
   const { profile, roles, signOut, user } = useAuth();
@@ -46,41 +45,6 @@ export function Header() {
     refetchInterval: 30000, // Refetch every 30 seconds
   });
 
-  // Fetch recent notifications for dropdown
-  const { data: recentNotifications = [] } = useQuery({
-    queryKey: ["recent-notifications", user?.id],
-    queryFn: async () => {
-      if (!user) return [];
-      const { data, error } = await supabase
-        .from("notifications")
-        .select("*")
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: false })
-        .limit(5);
-      
-      if (error) return [];
-      return data || [];
-    },
-    enabled: !!user,
-  });
-
-  const getNotificationIcon = (type: string) => {
-    switch (type) {
-      case "announcement":
-        return <Megaphone className="w-4 h-4 text-primary" />;
-      case "event":
-        return <Calendar className="w-4 h-4 text-primary" />;
-      case "task":
-        return <CheckSquare className="w-4 h-4 text-green-500" />;
-      case "message":
-        return <MessageSquare className="w-4 h-4 text-blue-500" />;
-      case "member":
-        return <Users className="w-4 h-4 text-purple-500" />;
-      default:
-        return <Bell className="w-4 h-4 text-muted-foreground" />;
-    }
-  };
-
   const handleSignOut = async () => {
     await signOut();
     navigate("/auth");
@@ -99,28 +63,17 @@ export function Header() {
   const { data: searchResults, isLoading: searchLoading } = useQuery({
     queryKey: ["global-search", searchQuery],
     queryFn: async () => {
-      if (!searchQuery.trim() || searchQuery.length < 2) return { members: [], events: [], tasks: [], documents: [] };
+      if (!searchQuery.trim() || searchQuery.length < 2) return { adminUserIds: [], events: [], tasks: [], documents: [] };
 
-      // Get admin user IDs to exclude from search
-      const { data: adminRoles } = await supabase
-        .from("user_roles")
-        .select("user_id")
-        .eq("role", "admin");
-      
-      const adminUserIds = new Set(adminRoles?.map(r => r.user_id) || []);
-
-      const [membersResult, eventsResult, tasksResult, documentsResult] = await Promise.all([
-        supabase.from("profiles").select("user_id, full_name, email, crossing_year, chapter, line_order").ilike("full_name", `%${searchQuery}%`).limit(10),
+      const [adminRolesResult, eventsResult, tasksResult, documentsResult] = await Promise.all([
+        supabase.from("user_roles").select("user_id").eq("role", "admin"),
         supabase.from("events").select("id, title, start_time").ilike("title", `%${searchQuery}%`).limit(5),
         supabase.from("tasks").select("id, title, status").ilike("title", `%${searchQuery}%`).limit(5),
         supabase.from("documents").select("id, name, file_type").ilike("name", `%${searchQuery}%`).limit(5),
       ]);
 
-      // Filter out admin accounts from members search results
-      const filteredMembers = (membersResult.data || []).filter(m => !adminUserIds.has(m.user_id)).slice(0, 5);
-
       return {
-        members: filteredMembers,
+        adminUserIds: (adminRolesResult.data || []).map((r) => r.user_id),
         events: eventsResult.data || [],
         tasks: tasksResult.data || [],
         documents: documentsResult.data || [],
@@ -129,7 +82,22 @@ export function Header() {
     enabled: searchOpen && searchQuery.length >= 2,
   });
 
-  const totalResults = (searchResults?.members.length || 0) + 
+  const { data: directory = [], isLoading: directoryLoading } = useMemberDirectory({
+    enabled: searchOpen && searchQuery.length >= 2,
+  });
+
+  const memberResults = useMemo(() => {
+    const term = searchQuery.trim().toLowerCase();
+    if (term.length < 2 || !searchResults) return [];
+    const adminUserIds = new Set(searchResults.adminUserIds);
+    return directory
+      .filter((m) => m.full_name.toLowerCase().includes(term) && !adminUserIds.has(m.user_id))
+      .slice(0, 5);
+  }, [directory, searchQuery, searchResults]);
+
+  const searchResultsLoading = searchLoading || directoryLoading;
+
+  const totalResults = memberResults.length + 
     (searchResults?.events.length || 0) + 
     (searchResults?.tasks.length || 0) + 
     (searchResults?.documents.length || 0);
@@ -137,7 +105,7 @@ export function Header() {
   const primaryRole = roles[0]?.role || "member";
   const roleLabel = primaryRole.replace("_", " ").replace(/\b\w/g, (l) => l.toUpperCase());
 
-  const handleSearchResultClick = (type: string, id: string) => {
+  const handleSearchResultClick = (type: string) => {
     setSearchOpen(false);
     setSearchQuery("");
     switch (type) {
@@ -201,20 +169,20 @@ export function Header() {
                 />
                 {searchQuery.length >= 2 && (
                   <div className="max-h-[400px] overflow-y-auto space-y-4">
-                    {searchLoading ? (
+                    {searchResultsLoading ? (
                       <div className="text-center py-8 text-muted-foreground">Searching...</div>
                     ) : totalResults === 0 ? (
                       <div className="text-center py-8 text-muted-foreground">No results found</div>
                     ) : (
                       <>
-                        {searchResults?.members.length > 0 && (
+                        {memberResults.length > 0 && (
                           <div>
                             <h4 className="text-sm font-semibold mb-2 flex items-center gap-2">
                               <Users className="w-4 h-4" />
-                              Members ({searchResults.members.length})
+                              Members ({memberResults.length})
                             </h4>
                             <div className="space-y-1">
-                              {searchResults.members.map((member: any) => {
+                              {memberResults.map((member) => {
                                 const crossing = formatCrossingDisplay({
                                   crossing_year: member.crossing_year,
                                   chapter: member.chapter,
@@ -225,7 +193,7 @@ export function Header() {
                                     key={member.user_id}
                                     variant="ghost"
                                     className="w-full justify-start"
-                                    onClick={() => handleSearchResultClick("member", member.user_id)}
+                                    onClick={() => handleSearchResultClick("member")}
                                   >
                                     {[crossing ? `${member.full_name} (${crossing})` : member.full_name, member.email].filter(Boolean).join(" – ")}
                                   </Button>
@@ -234,19 +202,19 @@ export function Header() {
                             </div>
                           </div>
                         )}
-                        {searchResults?.events.length > 0 && (
+                        {searchResults && searchResults.events.length > 0 && (
                           <div>
                             <h4 className="text-sm font-semibold mb-2 flex items-center gap-2">
                               <Calendar className="w-4 h-4" />
                               Events ({searchResults.events.length})
                             </h4>
                             <div className="space-y-1">
-                              {searchResults.events.map((event: any) => (
+                              {searchResults.events.map((event) => (
                                 <Button
                                   key={event.id}
                                   variant="ghost"
                                   className="w-full justify-start"
-                                  onClick={() => handleSearchResultClick("event", event.id)}
+                                  onClick={() => handleSearchResultClick("event")}
                                 >
                                   {event.title}
                                 </Button>
@@ -254,19 +222,19 @@ export function Header() {
                             </div>
                           </div>
                         )}
-                        {searchResults?.tasks.length > 0 && (
+                        {searchResults && searchResults.tasks.length > 0 && (
                           <div>
                             <h4 className="text-sm font-semibold mb-2 flex items-center gap-2">
                               <CheckSquare className="w-4 h-4" />
                               Tasks ({searchResults.tasks.length})
                             </h4>
                             <div className="space-y-1">
-                              {searchResults.tasks.map((task: any) => (
+                              {searchResults.tasks.map((task) => (
                                 <Button
                                   key={task.id}
                                   variant="ghost"
                                   className="w-full justify-start"
-                                  onClick={() => handleSearchResultClick("task", task.id)}
+                                  onClick={() => handleSearchResultClick("task")}
                                 >
                                   {task.title}
                                 </Button>
@@ -274,19 +242,19 @@ export function Header() {
                             </div>
                           </div>
                         )}
-                        {searchResults?.documents.length > 0 && (
+                        {searchResults && searchResults.documents.length > 0 && (
                           <div>
                             <h4 className="text-sm font-semibold mb-2 flex items-center gap-2">
                               <FileText className="w-4 h-4" />
                               Documents ({searchResults.documents.length})
                             </h4>
                             <div className="space-y-1">
-                              {searchResults.documents.map((doc: any) => (
+                              {searchResults.documents.map((doc) => (
                                 <Button
                                   key={doc.id}
                                   variant="ghost"
                                   className="w-full justify-start"
-                                  onClick={() => handleSearchResultClick("document", doc.id)}
+                                  onClick={() => handleSearchResultClick("document")}
                                 >
                                   {doc.name} ({doc.file_type})
                                 </Button>

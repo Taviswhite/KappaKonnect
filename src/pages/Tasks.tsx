@@ -2,33 +2,23 @@ import { useState } from "react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { CheckCircle2, Circle, Clock, Plus, Filter, Search, MoreVertical, Calendar, ListTodo, Edit, Trash2, Copy, X } from "lucide-react";
+import { Plus, Filter, Search, ListTodo, X } from "lucide-react";
 import { cn, formatCrossingDisplay } from "@/lib/utils";
-import { toast } from "sonner";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import type { Database } from "@/integrations/supabase/types";
-import { format } from "date-fns";
 import { CreateTaskDialog } from "@/components/dialogs/CreateTaskDialog";
-import { useAuth } from "@/contexts/AuthContext";
+import { TaskCard } from "@/components/tasks/TaskCard";
+import { useMemberDirectory } from "@/hooks/use-member-directory";
 
 const columns = [
   { id: "todo", title: "To Do", color: "border-muted" },
   { id: "in_progress", title: "In Progress", color: "border-accent" },
   { id: "completed", title: "Completed", color: "border-green-500" },
 ];
-
-const priorityColors = {
-  high: "bg-destructive/20 text-destructive border-destructive/30",
-  medium: "bg-accent/20 text-accent border-accent/30",
-  low: "bg-muted text-muted-foreground border-muted",
-};
 
 const Tasks = () => {
   const [search, setSearch] = useState("");
@@ -38,8 +28,6 @@ const Tasks = () => {
     priority: "all",
     assignee: "all",
   });
-  const queryClient = useQueryClient();
-  const { user } = useAuth();
 
   // Fetch tasks from database
   const { data: tasks = [], isLoading } = useQuery({
@@ -55,23 +43,9 @@ const Tasks = () => {
     },
   });
 
-  // Fetch profiles for assignee filter (exclude admin account so it stays in background)
-  const { data: profiles = [] } = useQuery({
-    queryKey: ["profiles-for-filter"],
-    queryFn: async () => {
-      const { data: profilesData, error } = await supabase
-        .from("profiles")
-        .select("user_id, full_name")
-        .order("full_name");
-      if (error) return [];
-      const { data: adminRoles } = await supabase
-        .from("user_roles")
-        .select("user_id")
-        .eq("role", "admin");
-      const adminUserIds = new Set(adminRoles?.map((r) => r.user_id) || []);
-      return (profilesData || []).filter((p) => !adminUserIds.has(p.user_id));
-    },
-  });
+  // Assignee filter options come from the masked member directory; ordinary
+  // members cannot read other rows of `profiles` directly.
+  const { data: profiles = [] } = useMemberDirectory();
 
   const getTasksByStatus = (status: string) => {
     return tasks.filter((t) => {
@@ -245,14 +219,7 @@ const Tasks = () => {
 
                 <div className="space-y-3">
                   {getTasksByStatus(column.id).map((task) => (
-                    <TaskCard
-                      key={task.id}
-                      task={task}
-                      onStatusChange={() => {
-                        queryClient.invalidateQueries({ queryKey: ["all-tasks"] });
-                        queryClient.invalidateQueries({ queryKey: ["open-tasks-count"] });
-                      }}
-                    />
+                    <TaskCard key={task.id} task={task} />
                   ))}
 
                   {/* Add Task Button */}
@@ -274,183 +241,5 @@ const Tasks = () => {
     </AppLayout>
   );
 };
-
-// Task Card Component with Status Cycling
-function TaskCard({ task, onStatusChange }: { task: Database["public"]["Tables"]["tasks"]["Row"]; onStatusChange: () => void }) {
-  const queryClient = useQueryClient();
-  const { user } = useAuth();
-
-  const statusCycle: Record<string, string> = {
-    todo: "in_progress",
-    in_progress: "completed",
-    completed: "todo",
-  };
-
-  const statusMutation = useMutation({
-    mutationFn: async (newStatus: string) => {
-      const { error } = await supabase
-        .from("tasks")
-        .update({ status: newStatus })
-        .eq("id", task.id);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["all-tasks"] });
-      queryClient.invalidateQueries({ queryKey: ["open-tasks-count"] });
-      queryClient.invalidateQueries({ queryKey: ["my-tasks"] });
-      onStatusChange();
-    },
-    onError: () => {
-      toast.error("Failed to update task status");
-    },
-  });
-
-  const deleteMutation = useMutation({
-    mutationFn: async () => {
-      const { error } = await supabase
-        .from("tasks")
-        .delete()
-        .eq("id", task.id);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["all-tasks"] });
-      queryClient.invalidateQueries({ queryKey: ["open-tasks-count"] });
-      toast.success("Task deleted");
-    },
-    onError: () => {
-      toast.error("Failed to delete task");
-    },
-  });
-
-  const duplicateMutation = useMutation({
-    mutationFn: async () => {
-      const { data, error } = await supabase
-        .from("tasks")
-        .insert({
-          title: `${task.title} (Copy)`,
-          description: task.description,
-          status: "todo",
-          priority: task.priority,
-          assigned_to: task.assigned_to,
-          committee: task.committee,
-          due_date: task.due_date,
-          created_by: user?.id,
-        })
-        .select()
-        .single();
-      if (error) throw error;
-      return data;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["all-tasks"] });
-      toast.success("Task duplicated");
-    },
-    onError: () => {
-      toast.error("Failed to duplicate task");
-    },
-  });
-
-  const handleClick = () => {
-    const currentStatus = task.status || "todo";
-    const newStatus = statusCycle[currentStatus] || "todo";
-    statusMutation.mutate(newStatus);
-  };
-
-  const handleDelete = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (window.confirm("Are you sure you want to delete this task?")) {
-      deleteMutation.mutate();
-    }
-  };
-
-  const handleDuplicate = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    duplicateMutation.mutate();
-  };
-
-  const priority = task.priority || "medium";
-  const StatusIcon = task.status === "completed" ? CheckCircle2 : task.status === "in_progress" ? Clock : Circle;
-
-  return (
-    <div
-      onClick={handleClick}
-      className="glass-card rounded-xl p-4 hover:scale-[1.02] transition-transform cursor-pointer group"
-    >
-      <div className="flex items-start justify-between mb-3">
-        <Badge
-          variant="outline"
-          className={cn("text-xs capitalize", priorityColors[priority as keyof typeof priorityColors] || priorityColors.medium)}
-        >
-          {priority}
-        </Badge>
-        <div className="flex items-center gap-2">
-          <StatusIcon className={cn(
-            "w-4 h-4",
-            task.status === "completed" ? "text-green-500" : task.status === "in_progress" ? "text-accent" : "text-muted-foreground"
-          )} />
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button 
-                variant="ghost" 
-                size="icon" 
-                className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <MoreVertical className="w-4 h-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={(e) => { e.stopPropagation(); toast.info("Edit task coming soon!"); }}>
-                <Edit className="w-4 h-4 mr-2" />
-                Edit
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={handleDuplicate}>
-                <Copy className="w-4 h-4 mr-2" />
-                Duplicate
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={handleDelete} className="text-destructive">
-                <Trash2 className="w-4 h-4 mr-2" />
-                Delete
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      </div>
-
-      <h4 className={cn("font-semibold mb-2", task.status === "completed" && "line-through text-muted-foreground")}>
-        {task.title}
-      </h4>
-      {task.description && (
-        <p className="text-sm text-muted-foreground line-clamp-2 mb-4">{task.description}</p>
-      )}
-
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Avatar className="w-6 h-6 border border-border">
-            <AvatarFallback className="text-xs bg-primary text-primary-foreground">
-              {task.committee?.[0] || "T"}
-            </AvatarFallback>
-          </Avatar>
-          <span className="text-xs text-muted-foreground">{task.committee || "General"}</span>
-        </div>
-        {task.due_date && (
-          <span className="flex items-center gap-1 text-xs text-muted-foreground">
-            <Calendar className="w-3 h-3" />
-            {format(new Date(task.due_date), "MMM d")}
-          </span>
-        )}
-      </div>
-
-      {task.committee && (
-        <div className="mt-3 pt-3 border-t border-border">
-          <Badge variant="outline" className="text-xs bg-secondary/50">
-            {task.committee}
-          </Badge>
-        </div>
-      )}
-    </div>
-  );
-}
 
 export default Tasks;

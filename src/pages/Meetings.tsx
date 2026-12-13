@@ -1,7 +1,7 @@
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Calendar, Clock, MapPin, Users, Plus, FileText, Video, ExternalLink } from "lucide-react";
+import { Calendar, Clock, MapPin, Plus, Video, ExternalLink } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CreateEventDialog } from "@/components/dialogs/CreateEventDialog";
 import { useQuery } from "@tanstack/react-query";
@@ -32,7 +32,6 @@ const Meetings = () => {
   });
 
   // Separate upcoming and past meetings
-  const now = new Date();
   const upcomingMeetings = meetings.filter((e) => !isPast(parseISO(e.start_time)));
   const pastMeetings = meetings.filter((e) => isPast(parseISO(e.start_time))).slice(0, 5);
 
@@ -94,11 +93,11 @@ const Meetings = () => {
                       </div>
                       <h3 className="text-xl font-display font-bold text-foreground">{meeting.title}</h3>
                     </div>
-                    {meeting.meeting_link && (
+                    {meeting.meeting_link && /^https:\/\//i.test(meeting.meeting_link) && (
                       <Button 
                         variant="hero" 
                         size="sm"
-                        onClick={() => window.open(meeting.meeting_link, "_blank")}
+                        onClick={() => window.open(meeting.meeting_link ?? undefined, "_blank", "noopener,noreferrer")}
                       >
                         <ExternalLink className="w-4 h-4 mr-2" />
                         Join
