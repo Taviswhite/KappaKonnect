@@ -14,176 +14,6 @@ export type Database = {
   }
   public: {
     Tables: {
-      task_activity: {
-        Row: {
-          actor: string | null
-          created_at: string
-          detail: string | null
-          id: number
-          kind: string
-          task_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          actor?: string | null
-          created_at?: string
-          detail?: string | null
-          id?: number
-          kind: string
-          task_id: string
-        }
-        Update: {
-          actor?: string | null
-          created_at?: string
-          detail?: string | null
-          id?: number
-          kind?: string
-          task_id?: string
-        }
-        Relationships: []
-      }
-      task_files: {
-        Row: {
-          created_at: string
-          id: string
-          name: string
-          path: string
-          task_id: string
-          uploaded_by: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          created_at?: string
-          id?: string
-          name: string
-          path: string
-          task_id: string
-          uploaded_by?: string | null
-        }
-        Update: {
-          created_at?: string
-          id?: string
-          name?: string
-          path?: string
-          task_id?: string
-          uploaded_by?: string | null
-        }
-        Relationships: []
-      }
-      requirements: {
-        Row: {
-          archived_at: string | null
-          audience: string
-          chapter_id: string
-          committee_id: string | null
-          created_at: string
-          created_by: string | null
-          description: string | null
-          document_id: string | null
-          due_at: string
-          event_kind: string | null
-          id: string
-          kind: string
-          starts_at: string
-          target: number
-          term: string | null
-          title: string
-          unit: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          archived_at?: string | null
-          audience?: string
-          chapter_id: string
-          committee_id?: string | null
-          created_at?: string
-          created_by?: string | null
-          description?: string | null
-          document_id?: string | null
-          due_at: string
-          event_kind?: string | null
-          id?: string
-          kind: string
-          starts_at: string
-          target: number
-          term?: string | null
-          title: string
-          unit?: string | null
-        }
-        Update: {
-          archived_at?: string | null
-          audience?: string
-          chapter_id?: string
-          committee_id?: string | null
-          created_at?: string
-          created_by?: string | null
-          description?: string | null
-          document_id?: string | null
-          due_at?: string
-          event_kind?: string | null
-          id?: string
-          kind?: string
-          starts_at?: string
-          target?: number
-          term?: string | null
-          title?: string
-          unit?: string | null
-        }
-        Relationships: []
-      }
-      requirement_people: {
-        Row: {
-          requirement_id: string
-          user_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          requirement_id: string
-          user_id: string
-        }
-        Update: {
-          requirement_id?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
-      requirement_records: {
-        Row: {
-          amount: number | null
-          created_at: string
-          created_by: string | null
-          id: string
-          kind: string
-          new_due_at: string | null
-          note: string
-          requirement_id: string
-          user_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          amount?: number | null
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          kind: string
-          new_due_at?: string | null
-          note: string
-          requirement_id: string
-          user_id: string
-        }
-        Update: {
-          amount?: number | null
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          kind?: string
-          new_due_at?: string | null
-          note?: string
-          requirement_id?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
       alumni: {
         Row: {
           avatar_url: string | null
@@ -835,18 +665,20 @@ export type Database = {
       document_folders: {
         Row: {
           access: string
-          committee_id: string | null
           chapter_id: string
+          committee_id: string | null
           created_at: string
           created_by: string | null
           id: string
           name: string
+          can_open_folder: boolean | null
+          can_run_folder: boolean | null
         }
-        ComputedFields: never
+        ComputedFields: "can_open_folder" | "can_run_folder"
         Insert: {
           access?: string
-          committee_id?: string | null
           chapter_id?: string
+          committee_id?: string | null
           created_at?: string
           created_by?: string | null
           id?: string
@@ -854,8 +686,8 @@ export type Database = {
         }
         Update: {
           access?: string
-          committee_id?: string | null
           chapter_id?: string
+          committee_id?: string | null
           created_at?: string
           created_by?: string | null
           id?: string
@@ -867,6 +699,13 @@ export type Database = {
             columns: ["chapter_id"]
             isOneToOne: false
             referencedRelation: "chapters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "document_folders_committee_id_fkey"
+            columns: ["committee_id"]
+            isOneToOne: false
+            referencedRelation: "committees"
             referencedColumns: ["id"]
           },
         ]
@@ -1417,11 +1256,11 @@ export type Database = {
       posts: {
         Row: {
           achievement: boolean
-          event_id: string | null
           author_id: string | null
           caption: string | null
           chapter_id: string
           created_at: string
+          event_id: string | null
           featured: boolean
           id: string
           reject_reason: string | null
@@ -1432,11 +1271,11 @@ export type Database = {
         ComputedFields: never
         Insert: {
           achievement?: boolean
-          event_id?: string | null
           author_id?: string | null
           caption?: string | null
           chapter_id: string
           created_at?: string
+          event_id?: string | null
           featured?: boolean
           id?: string
           reject_reason?: string | null
@@ -1446,11 +1285,11 @@ export type Database = {
         }
         Update: {
           achievement?: boolean
-          event_id?: string | null
           author_id?: string | null
           caption?: string | null
           chapter_id?: string
           created_at?: string
+          event_id?: string | null
           featured?: boolean
           id?: string
           reject_reason?: string | null
@@ -1464,6 +1303,13 @@ export type Database = {
             columns: ["chapter_id"]
             isOneToOne: false
             referencedRelation: "chapters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "posts_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
             referencedColumns: ["id"]
           },
         ]
@@ -1594,6 +1440,183 @@ export type Database = {
         }
         Relationships: []
       }
+      reminders_sent: {
+        Row: {
+          due_at: string
+          kind: string
+          ref: string
+          sent_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          due_at: string
+          kind: string
+          ref: string
+          sent_at?: string
+          user_id: string
+        }
+        Update: {
+          due_at?: string
+          kind?: string
+          ref?: string
+          sent_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      requirement_people: {
+        Row: {
+          requirement_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          requirement_id: string
+          user_id: string
+        }
+        Update: {
+          requirement_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "requirement_people_requirement_id_fkey"
+            columns: ["requirement_id"]
+            isOneToOne: false
+            referencedRelation: "requirements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      requirement_records: {
+        Row: {
+          amount: number | null
+          created_at: string
+          created_by: string | null
+          id: string
+          kind: string
+          new_due_at: string | null
+          note: string
+          requirement_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount?: number | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind: string
+          new_due_at?: string | null
+          note: string
+          requirement_id: string
+          user_id: string
+        }
+        Update: {
+          amount?: number | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind?: string
+          new_due_at?: string | null
+          note?: string
+          requirement_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "requirement_records_requirement_id_fkey"
+            columns: ["requirement_id"]
+            isOneToOne: false
+            referencedRelation: "requirements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      requirements: {
+        Row: {
+          archived_at: string | null
+          audience: string
+          chapter_id: string
+          committee_id: string | null
+          created_at: string
+          created_by: string | null
+          description: string | null
+          document_id: string | null
+          due_at: string
+          event_kind: string | null
+          id: string
+          kind: string
+          starts_at: string
+          target: number
+          term: string | null
+          title: string
+          unit: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          audience?: string
+          chapter_id: string
+          committee_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          document_id?: string | null
+          due_at: string
+          event_kind?: string | null
+          id?: string
+          kind: string
+          starts_at: string
+          target: number
+          term?: string | null
+          title: string
+          unit?: string | null
+        }
+        Update: {
+          archived_at?: string | null
+          audience?: string
+          chapter_id?: string
+          committee_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          document_id?: string | null
+          due_at?: string
+          event_kind?: string | null
+          id?: string
+          kind?: string
+          starts_at?: string
+          target?: number
+          term?: string | null
+          title?: string
+          unit?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "requirements_chapter_id_fkey"
+            columns: ["chapter_id"]
+            isOneToOne: false
+            referencedRelation: "chapters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "requirements_committee_id_fkey"
+            columns: ["committee_id"]
+            isOneToOne: false
+            referencedRelation: "committees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "requirements_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       rsvps: {
         Row: {
           created_at: string
@@ -1627,74 +1650,174 @@ export type Database = {
           },
         ]
       }
+      task_activity: {
+        Row: {
+          actor: string | null
+          created_at: string
+          detail: string | null
+          id: number
+          kind: string
+          task_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor?: string | null
+          created_at?: string
+          detail?: string | null
+          id?: never
+          kind: string
+          task_id: string
+        }
+        Update: {
+          actor?: string | null
+          created_at?: string
+          detail?: string | null
+          id?: never
+          kind?: string
+          task_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_activity_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      task_files: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          path: string
+          task_id: string
+          uploaded_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          path: string
+          task_id: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          path?: string
+          task_id?: string
+          uploaded_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_files_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tasks: {
         Row: {
-          blocked_by: string | null
-          committee_id: string | null
-          completed_at: string | null
-          event_id: string | null
-          parent_id: string | null
-          repeats: string | null
           assigned_to: string | null
+          blocked_by: string | null
           chapter_id: string
           committee: string | null
+          committee_id: string | null
+          completed_at: string | null
           created_at: string
           created_by: string | null
           description: string | null
           due_date: string | null
+          event_id: string | null
           id: string
+          parent_id: string | null
           priority: string | null
+          repeats: string | null
           status: string | null
           title: string
           updated_at: string
         }
         ComputedFields: never
         Insert: {
-          blocked_by?: string | null
-          committee_id?: string | null
-          completed_at?: string | null
-          event_id?: string | null
-          parent_id?: string | null
-          repeats?: string | null
           assigned_to?: string | null
+          blocked_by?: string | null
           chapter_id?: string
           committee?: string | null
+          committee_id?: string | null
+          completed_at?: string | null
           created_at?: string
           created_by?: string | null
           description?: string | null
           due_date?: string | null
+          event_id?: string | null
           id?: string
+          parent_id?: string | null
           priority?: string | null
+          repeats?: string | null
           status?: string | null
           title: string
           updated_at?: string
         }
         Update: {
-          blocked_by?: string | null
-          committee_id?: string | null
-          completed_at?: string | null
-          event_id?: string | null
-          parent_id?: string | null
-          repeats?: string | null
           assigned_to?: string | null
+          blocked_by?: string | null
           chapter_id?: string
           committee?: string | null
+          committee_id?: string | null
+          completed_at?: string | null
           created_at?: string
           created_by?: string | null
           description?: string | null
           due_date?: string | null
+          event_id?: string | null
           id?: string
+          parent_id?: string | null
           priority?: string | null
+          repeats?: string | null
           status?: string | null
           title?: string
           updated_at?: string
         }
         Relationships: [
           {
+            foreignKeyName: "tasks_blocked_by_fkey"
+            columns: ["blocked_by"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "tasks_chapter_id_fkey"
             columns: ["chapter_id"]
             isOneToOne: false
             referencedRelation: "chapters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_committee_id_fkey"
+            columns: ["committee_id"]
+            isOneToOne: false
+            referencedRelation: "committees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
             referencedColumns: ["id"]
           },
         ]
@@ -1830,13 +1953,6 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      chapter_analytics: { Args: { _chapter_id: string; _from: string; _to: string }; Returns: Json }
-      flag_violations: { Args: { _chapter_id: string }; Returns: number }
-      submit_post: { Args: { _achievement?: boolean; _caption: string; _chapter_id: string; _event_id?: string; _paths: string[] }; Returns: string }
-      manages_task: { Args: { _task_id: string }; Returns: boolean }
-      requirement_progress: { Args: { _chapter_id: string; _requirement_id?: string }; Returns: { due_at: string; requirement_id: string; status: string; user_id: string; value: number }[] }
-      save_requirement: { Args: { _chapter_id: string; _fields: Json; _id: string; _people?: string[] }; Returns: string }
-      works_on_task: { Args: { _task_id: string }; Returns: boolean }
       add_chapter_alias: {
         Args: { _alias: string; _chapter_id: string }
         Returns: undefined
@@ -1891,12 +2007,35 @@ export type Database = {
       can_delete_media: { Args: { _name: string }; Returns: boolean }
       can_manage_channel: { Args: { _channel_id: string }; Returns: boolean }
       can_manage_event: { Args: { _event_id: string }; Returns: boolean }
+      can_open_folder: {
+        Args: {
+          _f: Omit<
+            Database["public"]["Tables"]["document_folders"]["Row"],
+            Database["public"]["Tables"]["document_folders"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
+      }
+      can_publish_in: {
+        Args: { _chapter_id: string; _folder_id: string }
+        Returns: boolean
+      }
       can_read_document_object: {
         Args: { _object_name: string }
         Returns: boolean
       }
+      can_run_folder: {
+        Args: {
+          _f: Omit<
+            Database["public"]["Tables"]["document_folders"]["Row"],
+            Database["public"]["Tables"]["document_folders"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
+      }
       can_upload_feed: { Args: { _name: string }; Returns: boolean }
       can_upload_media: { Args: { _name: string }; Returns: boolean }
+      can_upload_task_file: { Args: { _name: string }; Returns: boolean }
       can_view_document: {
         Args: {
           _doc: Omit<
@@ -1905,6 +2044,10 @@ export type Database = {
           >
         }
         Returns: boolean
+      }
+      chapter_analytics: {
+        Args: { _chapter_id: string; _from: string; _to: string }
+        Returns: Json
       }
       chapter_identity_key: { Args: { _value: string }; Returns: string }
       check_in: {
@@ -2011,6 +2154,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      flag_violations: { Args: { _chapter_id: string }; Returns: number }
       generate_chapter_join_code: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -2154,6 +2298,7 @@ export type Database = {
           university: string
         }[]
       }
+      manages_task: { Args: { _task_id: string }; Returns: boolean }
       member_has_permission: {
         Args: { _chapter_id: string; _permission: string; _user_id: string }
         Returns: boolean
@@ -2196,6 +2341,37 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      requirement_applies: {
+        Args: {
+          _r: Omit<
+            Database["public"]["Tables"]["requirements"]["Row"],
+            Database["public"]["Tables"]["requirements"]["ComputedFields"]
+          >
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      requirement_chapter: { Args: { _id: string }; Returns: string }
+      requirement_progress: {
+        Args: { _chapter_id: string; _requirement_id?: string }
+        Returns: {
+          due_at: string
+          requirement_id: string
+          status: string
+          user_id: string
+          value: number
+        }[]
+      }
+      requirement_standing: {
+        Args: { _chapter_id: string; _requirement_id?: string }
+        Returns: {
+          due_at: string
+          requirement_id: string
+          status: string
+          user_id: string
+          value: number
+        }[]
+      }
       resolve_login_email: { Args: { _identifier: string }; Returns: string }
       rotate_chapter_join_code: {
         Args: { _chapter_id: string }
@@ -2205,6 +2381,16 @@ export type Database = {
         Args: { _auth: string; _endpoint: string; _p256dh: string }
         Returns: undefined
       }
+      save_requirement: {
+        Args: {
+          _chapter_id: string
+          _fields: Json
+          _id: string
+          _people?: string[]
+        }
+        Returns: string
+      }
+      send_reminders: { Args: Record<PropertyKey, never>; Returns: number }
       set_attendance: {
         Args: {
           _event_id: string
@@ -2249,6 +2435,16 @@ export type Database = {
         Returns: undefined
       }
       shares_chapter_with: { Args: { _user_id: string }; Returns: boolean }
+      submit_post: {
+        Args: {
+          _achievement?: boolean
+          _caption: string
+          _chapter_id: string
+          _event_id?: string
+          _paths: string[]
+        }
+        Returns: string
+      }
       update_chapter_identity: {
         Args: {
           _chapter_id: string
@@ -2259,6 +2455,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      works_on_task: { Args: { _task_id: string }; Returns: boolean }
     }
     Enums: {
       app_role: "admin" | "e_board" | "committee_chairman" | "member" | "alumni"
