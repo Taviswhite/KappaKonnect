@@ -36,11 +36,11 @@ export function PersonRole({ person, onRemoved }: { person: Person; onRemoved: (
     onRemoved();
   };
   return (
-    <div className="space-y-3 border-t border-border pt-4">
+    <div className="space-y-3">
       <div className="space-y-1.5"><Label htmlFor="person-role">Role</Label>
         <div className="flex gap-2">
-          <select id="person-role" value={role} onChange={(e) => setRole(e.target.value as AppRole)} className="h-11 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm">{Object.entries(ROLES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-          {role !== person.role && <Button className="h-11" disabled={saving} onClick={save}>Change</Button>}
+          <select id="person-role" value={role} onChange={(e) => setRole(e.target.value as AppRole)} className="field min-w-0 flex-1">{Object.entries(ROLES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+          {role !== person.role && <Button className="h-12" disabled={saving} onClick={save}>Change</Button>}
         </div>
         {mine && role !== "admin" && <p className="text-sm text-destructive">You will lose admin access.</p>}</div>
       {!mine && (

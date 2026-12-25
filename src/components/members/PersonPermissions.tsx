@@ -30,14 +30,14 @@ export function PersonPermissions({ userId }: { userId: string }) {
   };
   if (!data) return null;
   return (
-    <details className="rounded-md border border-border">
+    <details className="rounded-xl border border-border">
       <summary className="flex min-h-11 cursor-pointer items-center px-3 font-medium">Permissions</summary>
       <ul className="divide-y divide-border border-t border-border px-3">
         {data.filter((p) => LABELS[p.permission as Permission]).map((p) => (
-          <li key={p.permission} className="flex min-h-12 items-center justify-between gap-3">
+          <li key={p.permission} className="flex min-h-16 items-center justify-between gap-3">
             <label htmlFor={`permission-${p.permission}`} className="text-sm">{LABELS[p.permission as Permission]}</label>
             <select id={`permission-${p.permission}`} value={!p.overridden ? "default" : p.allowed ? "allow" : "block"} onChange={(e) => change(p.permission, e.target.value)}
-              className="h-10 rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              className="field !w-auto max-w-[55%] !text-sm">
               <option value="default">{p.overridden ? "Role default" : p.allowed ? "Allowed by role" : "Not allowed by role"}</option>
               <option value="allow">Allow</option>
               <option value="block">Block</option>

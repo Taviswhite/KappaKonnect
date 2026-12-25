@@ -79,6 +79,8 @@ export function lineName(p: Person): string {
 }
 const year = (label: string) => Number(label.match(/\b(19|20)\d{2}\b/)?.[0] ?? 0);
 
+export const workOf = (p: Person) => [p.current_position, p.current_company].filter(Boolean).join(", ") || p.industry;
+
 const office = (p: Person) => {
   const i = OFFICES.findIndex((o) => o.toLowerCase() === p.title?.toLowerCase());
   return i === -1 ? OFFICES.length : i;

@@ -2,7 +2,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { type Leaders, type Person } from "@/lib/directory";
 import { cn, resolveAvatarUrl } from "@/lib/utils";
 
-function Picture({ person, className }: { person?: Person; className: string }) {
+/** Fills its box with the photo, or with initials when there is none. */
+export function Picture({ person, className }: { person?: Person; className: string }) {
   const initials = (person?.full_name ?? "").split(/\s+/).filter(Boolean).map((n) => n[0]).join("").slice(0, 2).toUpperCase();
   return (
     <Avatar className={cn("rounded-none", className)}>
