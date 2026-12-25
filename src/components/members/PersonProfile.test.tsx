@@ -3,12 +3,13 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, expect, it, vi } from "vitest";
+vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
 let role = "member";
-let can = false;
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "me" }, activeChapter: { id: "c1" }, hasRole: (r: string) => r === role }) }));
-vi.mock("@/lib/permissions", () => ({ useCan: () => can }));
+vi.mock("@/lib/permissions", () => ({ useCan: () => true }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {}, SUPABASE_URL: "" }));
 import type { Person } from "@/lib/directory";
+import { ManagePerson } from "./ManagePerson";
 import { PersonProfile } from "./PersonProfile";
 afterEach(cleanup);
 
@@ -21,11 +22,12 @@ it("offers only the ways to reach someone that they share", () => {
   expect(screen.getByRole("heading", { name: "Test Person" })).toBeTruthy();
 });
 
-it("shows role controls only to admins and people who may manage members", () => {
-  for (const [r, c, seen] of [["member", false, false], ["e_board", false, false], ["admin", false, true], ["member", true, true]] as const) {
-    [role, can] = [r, c];
-    show();
-    expect(!!screen.queryByRole("button", { name: "Role and access" })).toBe(seen);
-    cleanup();
-  }
+it("never offers role or permission controls, not even to an admin", () => {
+  role = "admin";
+  show(person({ alumni_id: "a1" }));
+  expect(screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Close"]);
+  expect(screen.queryByRole("combobox")).toBeNull();
+  cleanup();
+  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><ManagePerson person={person()} onClose={() => undefined} /></MemoryRouter></QueryClientProvider>);
+  expect(screen.getByRole("combobox", { name: "Role" })).toBeTruthy();
 });

@@ -20,6 +20,7 @@ import ChapterSettings from "./pages/ChapterSettings";
 import AdminObjective from "./pages/AdminObjective";
 import AdminObjectives from "./pages/AdminObjectives";
 import TaskDetail from "./pages/TaskDetail";
+import AdminMembers from "./pages/AdminMembers";
 import AdminPosts from "./pages/AdminPosts";
 import EventDetail from "./pages/EventDetail";
 import CheckIn from "./pages/CheckIn";
@@ -77,6 +78,7 @@ const App = () => (
                 <Route path="/admin/objectives" element={<ProtectedRoute requireAnyPermission={["manage_requirements"]}><AdminObjectives /></ProtectedRoute>} />
                 <Route path="/admin/objectives/:id" element={<ProtectedRoute requireAnyPermission={["manage_requirements"]}><AdminObjective /></ProtectedRoute>} />
                 <Route path="/feed" element={<Navigate to="/" replace />} />
+                <Route path="/admin/members" element={<ProtectedRoute requireAnyRole={["admin"]} requireAnyPermission={["manage_members"]}><AdminMembers /></ProtectedRoute>} />
                 <Route path="/admin/posts" element={<ProtectedRoute requireAnyPermission={["moderate_feed"]}><AdminPosts /></ProtectedRoute>} />
                 <Route path="/scan" element={<ProtectedRoute><Scan /></ProtectedRoute>} />
                 <Route path="/c/:code" element={<CheckIn />} />

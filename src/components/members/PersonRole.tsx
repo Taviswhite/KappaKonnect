@@ -9,9 +9,7 @@ import { Label } from "@/components/ui/label";
 import { useAuth, type AppRole } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { activeChapterId } from "@/lib/active-chapter";
-import type { Person } from "@/lib/directory";
-
-const ROLES: Record<AppRole, string> = { member: "Member", committee_chairman: "Committee chair", e_board: "E-Board", admin: "Admin", alumni: "Alumni" };
+import { ROLES, type Person } from "@/lib/directory";
 
 /** Role and removal. Chapter admins only, and never on oneself for removal. */
 export function PersonRole({ person, onRemoved }: { person: Person; onRemoved: () => void }) {

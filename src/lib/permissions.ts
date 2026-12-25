@@ -8,7 +8,7 @@ export type Permission =
   | "manage_documents" | "manage_members" | "view_analytics" | "use_tasks";
 
 /** Any of these opens Administration, which then lists only what the person may do. */
-export const ADMIN_PERMISSIONS: Permission[] = ["manage_announcements", "moderate_feed", "manage_requirements"];
+export const ADMIN_PERMISSIONS: Permission[] = ["manage_members", "manage_announcements", "moderate_feed", "manage_requirements"];
 
 /** Undefined until they are known. */
 export function usePermissions() {

@@ -34,7 +34,7 @@ const Administration = () => {
   const groups: [string, Row[]][] = [
     ["Chapter", [
       ["Chapter settings", "/admin/chapter", Building2, isOfficer, !!waiting?.joining && `${waiting.joining} asking to join`],
-      ["Members and roles", "/members", Users, isOfficer],
+      ["Members and roles", "/admin/members", Users, isAdmin || permissions.includes("manage_members")],
     ]],
     ["Home", [
       ["Posts", "/admin/posts", Images, permissions.includes("moderate_feed"), !!waiting?.posts && `${waiting.posts} to review`],

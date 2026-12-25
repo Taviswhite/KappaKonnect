@@ -51,6 +51,8 @@ export function useDirectory(enabled = true) {
 /** Alumni without an account have no user id, so a missing id must match nobody. */
 export const personById = (people: Person[], id: string | null | undefined) => (id ? people.find((p) => p.user_id === id) : undefined);
 
+export const ROLES: Record<AppRole, string> = { member: "Member", committee_chairman: "Committee chair", e_board: "E-Board", admin: "Admin", alumni: "Alumni" };
+
 /** Offices in order of precedence; also the suggestions when setting a title. */
 export const OFFICES = [
   "Polemarch", "Vice Polemarch", "Keeper of Records", "Keeper of Exchequer", "Historian", "Strategist", "Lt. Strategist",
