@@ -12,6 +12,7 @@ import {
   type LoginDeps,
 } from "../login-with-identifier/handler";
 import { corsHeadersFor } from "../_shared/cors";
+import { handlePush, type PushDeps } from "../send-push/handler";
 
 const post = (body: unknown, headers: Record<string, string> = {}) =>
   new Request("https://fn.test", {
@@ -198,5 +199,47 @@ describe("CORS allowlist", () => {
     const env = "https://kappakonnect.example, capacitor://localhost/";
     expect(corsHeadersFor(req("capacitor://localhost"), env)["Access-Control-Allow-Origin"]).toBe("capacitor://localhost");
     expect(corsHeadersFor(req("https://evil.test"), env)["Access-Control-Allow-Origin"]).toBeUndefined();
+  });
+});
+
+describe("send-push handler", () => {
+  const id = "11111111-1111-1111-1111-111111111111";
+  const delivery = (n: string) => ({ subscription: { id: n, endpoint: "e", p256dh: "p", auth: "a" }, payload: { id, title: "t", body: "b", link: null } });
+  const deps = (over: Partial<PushDeps> = {}): PushDeps => ({
+    getConfig: vi.fn(async () => ({ hook_secret: "s3cret", vapid_public: "pub", vapid_private: "priv" })),
+    createKeys: vi.fn(() => ({ publicKey: "new", privateKey: "new" })),
+    saveKeys: vi.fn(async () => undefined),
+    load: vi.fn(async () => [delivery("ok"), delivery("gone"), delivery("down")]),
+    send: vi.fn(async (d) => { if (d.subscription.id === "down") throw new Error("x"); return d.subscription.id === "gone" ? 410 : 201; }),
+    forget: vi.fn(async () => undefined),
+    log: vi.fn(),
+    ...over,
+  });
+  const key = { "x-push-secret": "s3cret" };
+
+  it("does nothing without the database's secret", async () => {
+    for (const headers of [{}, { "x-push-secret": "" }, { "x-push-secret": "s3creT" }, { "x-push-secret": "s3cret1" }]) {
+      const d = deps();
+      expect((await handlePush(post({ ids: [id] }, headers), d)).status).toBe(401);
+      expect(d.load).not.toHaveBeenCalled();
+    }
+    expect((await handlePush(post({ ids: [id] }, { "x-push-secret": "" }), deps({ getConfig: async () => ({ hook_secret: "", vapid_public: "p", vapid_private: "p" }) }))).status).toBe(401);
+  });
+
+  it("delivers, forgets dead devices and survives one failing", async () => {
+    const d = deps();
+    const res = await handlePush(post({ ids: [id, "junk"] }, key), d);
+    expect(await res.json()).toEqual({ sent: 1, removed: 1 });
+    expect(d.load).toHaveBeenCalledWith([id]);
+    expect(d.forget).toHaveBeenCalledWith(["gone"]);
+  });
+
+  it("creates keys once and never replaces them", async () => {
+    const d = deps();
+    await handlePush(post({ setup: true }, key), d);
+    expect(d.saveKeys).not.toHaveBeenCalled();
+    const fresh = deps({ getConfig: async () => ({ hook_secret: "s3cret", vapid_public: null, vapid_private: null }) });
+    expect(await (await handlePush(post({ setup: true }, key), fresh)).json()).toEqual({ ready: true });
+    expect(fresh.saveKeys).toHaveBeenCalledOnce();
   });
 });

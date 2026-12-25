@@ -1605,6 +1605,8 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_push_public_key: { Args: never; Returns: string }
+      save_push_subscription: { Args: { _auth: string; _endpoint: string; _p256dh: string }; Returns: undefined }
       add_chapter_alias: {
         Args: { _alias: string; _chapter_id: string }
         Returns: undefined

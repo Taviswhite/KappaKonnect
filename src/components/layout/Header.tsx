@@ -14,7 +14,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/contexts/AuthContext";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useUnreadCount } from "@/lib/navigation";
 import { formatCrossingDisplay, resolveAvatarUrl } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
@@ -92,28 +92,13 @@ export function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-border bg-background/95 pt-[env(safe-area-inset-top)] backdrop-blur-md">
-      <div className="flex h-14 items-center justify-between gap-3 px-3 sm:h-16 sm:px-6">
-        <span className="truncate font-display text-lg font-bold text-foreground">
-          {activeChapter ? activeChapter.name.replace(/( chapter)?$/i, " Chapter") : "KappaKonnect"}
-        </span>
-
-        {/* Right Section */}
-        <div className="ml-auto flex shrink-0 items-center sm:gap-2">
-          <Button variant="ghost" size="icon" className="h-11 w-11" aria-label="Search" onClick={() => setSearchOpen(true)}>
-            <Search className="h-5 w-5" />
-          </Button>
-          <Button variant="ghost" size="icon" className="relative h-11 w-11" asChild>
-            <Link to="/notifications" aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : "Notifications"}>
-              <Bell className="h-5 w-5" />
-              {unreadCount > 0 && (
-                <span aria-hidden="true" className="absolute right-0.5 top-0.5 min-w-[18px] rounded-full bg-accent px-1 text-center text-[10px] font-semibold leading-[18px] text-accent-foreground">
-                  {unreadCount > 99 ? "99+" : unreadCount}
-                </span>
-              )}
-            </Link>
-          </Button>
-
+    <header className="sticky top-0 z-30 bg-background/95 pt-[env(safe-area-inset-top)] backdrop-blur-md">
+      <div className="flex h-16 items-center gap-2 px-3 sm:px-6">
+        <button type="button" onClick={() => setSearchOpen(true)}
+          className="flex h-11 min-w-0 flex-1 items-center gap-3 rounded-full border border-border bg-card px-4 text-left text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:max-w-xl">
+          <Search className="h-5 w-5 shrink-0" aria-hidden="true" />Search
+        </button>
+        <div className="ml-auto flex shrink-0 items-center">
           {/* Global Search Dialog */}
           <Dialog open={searchOpen} onOpenChange={setSearchOpen}>
             <DialogContent className="sm:max-w-[600px]">

@@ -1,15 +1,10 @@
-export type DashboardSectionKey = "featuredPosts" | "announcements" | "taskList" | "recentActivity";
+export type DashboardSectionKey = "announcements" | "taskList";
 
 export type DashboardPreferences = Record<DashboardSectionKey, boolean>;
 
-export const DASHBOARD_SECTIONS: DashboardSectionKey[] = ["featuredPosts", "announcements", "taskList", "recentActivity"];
+export const DASHBOARD_SECTIONS: DashboardSectionKey[] = ["announcements", "taskList"];
 
-export const defaultDashboardPreferences: DashboardPreferences = {
-  announcements: true,
-  featuredPosts: true,
-  taskList: true,
-  recentActivity: true,
-};
+export const defaultDashboardPreferences: DashboardPreferences = { announcements: true, taskList: true };
 
 const STORAGE_KEY_PREFIX = "kc_dashboard_prefs_";
 const STORAGE_ORDER_PREFIX = "kc_dashboard_order_";

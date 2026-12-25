@@ -48,13 +48,13 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       VitePWA({
-        registerType: "prompt",
+        registerType: "autoUpdate",
         injectRegister: "auto",
         strategies: "injectManifest",
         srcDir: "src",
         filename: "sw.ts",
         injectManifest: {
-          globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2,webmanifest}"],
+          globPatterns: ["**/*.{js,css,ico,png,svg,woff2,webmanifest}"],
           maximumFileSizeToCacheInBytes: 5000000,
         },
         manifest: {
@@ -62,8 +62,8 @@ export default defineConfig(({ mode }) => {
           short_name: "KappaKonnect",
           display: "standalone",
           start_url: "/",
-          theme_color: "#0f172a",
-          background_color: "#0f172a",
+          theme_color: "#121212",
+          background_color: "#121212",
           icons: [
             {
               src: "/web-app-manifest-192x192.png",

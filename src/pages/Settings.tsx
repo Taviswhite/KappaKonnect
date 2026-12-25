@@ -1,3 +1,4 @@
+import { NotificationSettings } from "@/components/notifications/NotificationSettings";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -22,9 +23,7 @@ import {
   Save,
   AlertTriangle,
   LayoutDashboard,
-  Images,
   Megaphone,
-  Activity,
   ListTodo,
 } from "lucide-react";
 import { useState, useEffect } from "react";
@@ -48,9 +47,7 @@ const USER_PREFS_KEY_PREFIX = "kc_user_prefs_";
 
 const DASHBOARD_SECTION_CONFIG: Record<DashboardSectionKey, { icon: typeof Bell; label: string }> = {
   announcements: { icon: Megaphone, label: "Announcements" },
-  featuredPosts: { icon: Images, label: "From the chapter" },
   taskList: { icon: ListTodo, label: "My tasks" },
-  recentActivity: { icon: Activity, label: "Activity" },
 };
 
 export default function Settings() {
@@ -77,12 +74,6 @@ export default function Settings() {
     }
   }, [theme, mounted]);
 
-  const [notifications, setNotifications] = useState({
-    email: true,
-    push: true,
-    events: true,
-    tasks: true,
-  });
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -117,30 +108,6 @@ export default function Settings() {
     }
   }, [user?.id]);
 
-  // Load the notification_preferences row.
-  useEffect(() => {
-    if (!user?.id) return;
-    let cancelled = false;
-    (async () => {
-      const { data, error } = await supabase
-        .from("notification_preferences")
-        .select("email_enabled, push_enabled, events_enabled, tasks_enabled")
-        .eq("user_id", user.id)
-        .maybeSingle();
-      if (cancelled || error || !data) return;
-      setNotifications((prev) => ({
-        ...prev,
-        email: data.email_enabled ?? prev.email,
-        push: data.push_enabled ?? prev.push,
-        events: data.events_enabled ?? prev.events,
-        tasks: data.tasks_enabled ?? prev.tasks,
-      }));
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [user?.id]);
-
   const handleSavePreferences = () => {
     // Update theme immediately when changed
     if (preferences.theme && setTheme) {
@@ -155,34 +122,6 @@ export default function Settings() {
     toast({
       title: "Preferences Updated",
       description: "Your preferences have been saved.",
-    });
-  };
-
-  const handleSaveNotifications = async () => {
-    if (user?.id) {
-      const { error } = await supabase.from("notification_preferences").upsert(
-        {
-          user_id: user.id,
-          email_enabled: notifications.email,
-          push_enabled: notifications.push,
-          events_enabled: notifications.events,
-          tasks_enabled: notifications.tasks,
-        },
-        { onConflict: "user_id" },
-      );
-      if (error) {
-        toast({
-          title: "Couldn't save notification preferences",
-          description: error.message,
-          variant: "destructive",
-        });
-        return;
-      }
-    }
-
-    toast({
-      title: "Notification Settings Updated",
-      description: "Your notification preferences have been saved.",
     });
   };
 
@@ -496,72 +435,7 @@ export default function Settings() {
           </TabsContent>
 
           {/* Notifications Tab */}
-          <TabsContent value="notifications" className="space-y-6">
-            <Card className="glass-card border-0">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Bell className="w-5 h-5 text-primary" />
-                  Notification Preferences
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between p-4 rounded-xl bg-secondary/20">
-                    <div className="space-y-0.5">
-                      <Label>Email Notifications</Label>
-                    </div>
-                    <Switch
-                      checked={notifications.email}
-                      onCheckedChange={(checked) =>
-                        setNotifications((p) => ({ ...p, email: checked }))
-                      }
-                    />
-                  </div>
-                  <div className="flex items-center justify-between p-4 rounded-xl bg-secondary/20">
-                    <div className="space-y-0.5">
-                      <Label>Push Notifications</Label>
-                    </div>
-                    <Switch
-                      checked={notifications.push}
-                      onCheckedChange={(checked) =>
-                        setNotifications((p) => ({ ...p, push: checked }))
-                      }
-                    />
-                  </div>
-                  <Separator />
-                  <div className="flex items-center justify-between p-4 rounded-xl bg-secondary/20">
-                    <div className="space-y-0.5">
-                      <Label>Event Reminders</Label>
-                    </div>
-                    <Switch
-                      checked={notifications.events}
-                      onCheckedChange={(checked) =>
-                        setNotifications((p) => ({ ...p, events: checked }))
-                      }
-                    />
-                  </div>
-                  <div className="flex items-center justify-between p-4 rounded-xl bg-secondary/20">
-                    <div className="space-y-0.5">
-                      <Label>Task Assignments</Label>
-                    </div>
-                    <Switch
-                      checked={notifications.tasks}
-                      onCheckedChange={(checked) =>
-                        setNotifications((p) => ({ ...p, tasks: checked }))
-                      }
-                    />
-                  </div>
-                </div>
-
-                <div className="flex justify-end">
-                  <Button onClick={handleSaveNotifications}>
-                    <Save className="w-4 h-4 mr-2" />
-                    Save Notifications
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
+          <TabsContent value="notifications"><NotificationSettings /></TabsContent>
 
           {/* Privacy Tab */}
           <TabsContent value="privacy" className="space-y-6">

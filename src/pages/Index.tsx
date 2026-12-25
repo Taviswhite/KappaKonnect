@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { FeaturedPosts } from "@/components/dashboard/FeaturedPosts";
-import { HomeActivity, HomeAnnouncements } from "@/components/dashboard/HomeNotices";
+import { HomeAnnouncements } from "@/components/dashboard/HomeNotices";
+import { NotificationPrompt } from "@/components/dashboard/NotificationPrompt";
 import { PendingActions } from "@/components/dashboard/PendingActions";
 import { TaskList } from "@/components/dashboard/TaskList";
 import { AppLayout } from "@/components/layout/AppLayout";
@@ -20,18 +21,18 @@ const Index = () => {
 
   const sections: Record<DashboardSectionKey, React.ReactNode> = {
     announcements: <HomeAnnouncements />,
-    featuredPosts: <FeaturedPosts />,
     taskList: usesTasks ? <TaskList /> : null,
-    recentActivity: <HomeActivity />,
   };
 
   return (
     <AppLayout>
       <h1 className="sr-only">Home</h1>
       <div className="mx-auto max-w-5xl space-y-6">
+        <FeaturedPosts />
+        <NotificationPrompt />
         <PendingActions />
         <div className="grid items-start gap-x-10 gap-y-6 lg:grid-cols-2">
-          {shown.map((key) => sections[key] && <div key={key} className="empty:hidden">{sections[key]}</div>)}
+          {shown.map((key) => sections[key] && <div key={key}>{sections[key]}</div>)}
         </div>
       </div>
     </AppLayout>

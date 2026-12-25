@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 export function HomeSection({ title, to, action, children }: { title: string; to?: string; action?: ReactNode; children: ReactNode }) {
   return (
     <section>
-      <div className="flex min-h-11 items-center justify-between border-b-2 border-crimson">
+      <div className="flex min-h-11 items-center justify-between">
         <h2 className="text-base font-semibold text-foreground">{title}</h2>
         <div className="flex items-center">
         {action}

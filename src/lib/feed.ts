@@ -30,11 +30,13 @@ export function usePosts(view: FeedView | "featured") {
       const filtered = view === "mine" ? query.eq("author_id", user!.id)
         : view === "review" ? query.eq("status", "pending")
         : view === "archived" ? query.eq("status", "archived")
-        : view === "featured" ? query.eq("status", "approved").eq("featured", true)
+        : view === "featured" ? query.eq("status", "approved").order("featured", { ascending: false })
         : query.eq("status", "approved");
       const { data, error } = await filtered.order("created_at", { ascending: view === "review" }).limit(view === "featured" ? 6 : 50);
       if (error) throw error;
-      return data.map((p) => ({ ...p, post_media: [...p.post_media].sort((a, b) => a.position - b.position) })) as Post[];
+      // Home shows what leaders featured, or the latest approved posts until they do.
+      const chosen = view === "featured" && data.some((p) => p.featured) ? data.filter((p) => p.featured) : data;
+      return chosen.map((p) => ({ ...p, post_media: [...p.post_media].sort((a, b) => a.position - b.position) })) as Post[];
     },
   });
 }

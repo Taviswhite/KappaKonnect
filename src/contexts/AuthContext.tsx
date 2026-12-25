@@ -244,6 +244,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signOut = async () => {
+    // Loaded on demand; a failure here must not keep someone signed in.
+    await import("@/lib/push").then((m) => m.turnOffPush()).catch(() => undefined);
     await supabase.auth.signOut();
     setProfile(null);
     applyChapters([]);
