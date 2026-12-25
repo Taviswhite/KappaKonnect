@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { useDirectory } from "@/lib/directory";
+import { personById, useDirectory } from "@/lib/directory";
 import { FEED_VIEWS, removeFeedFiles, useFeedUrls, usePosts, type FeedView, type Post } from "@/lib/feed";
 import { useCan } from "@/lib/permissions";
 import { formatIn } from "@/lib/time";
@@ -86,7 +86,7 @@ const Feed = () => {
                     <article className="space-y-2">
                       <div className="flex min-h-11 items-center justify-between gap-2">
                         <div className="min-w-0">
-                          <h2 className="flex items-center gap-1.5 font-body text-base font-semibold"><span className="truncate">{people.find((x) => x.user_id === p.author_id)?.full_name ?? "Former member"}</span>
+                          <h2 className="flex items-center gap-1.5 font-body text-base font-semibold"><span className="truncate">{personById(people, p.author_id)?.full_name ?? "Former member"}</span>
                             {p.featured && <Star className="h-4 w-4 shrink-0 fill-current text-gold" aria-label="Featured" />}</h2>
                           <p className="text-sm text-muted-foreground">{[formatIn(p.created_at, activeChapter!.timezone, { month: "short", day: "numeric" }), STATUS[p.status]].filter(Boolean).join(" · ")}</p>
                         </div>

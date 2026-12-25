@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { CheckInCode } from "@/components/events/CheckInCode";
 import { EventDialog } from "@/components/events/EventDialog";
 import { Guests, Roster } from "@/components/events/EventPeople";
+import { EventTasks } from "@/components/tasks/EventTasks";
 import { AppLayout } from "@/components/layout/AppLayout";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -184,6 +185,8 @@ const EventDetail = () => {
             </div>
           </section>
         )}
+
+        <EventTasks eventId={event.id} canAdd={canManage && !cancelled} />
 
         {canManage && (
           <section className="space-y-4 border-t-2 border-crimson pt-4">

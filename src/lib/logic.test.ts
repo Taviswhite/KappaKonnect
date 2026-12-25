@@ -2,7 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 import { combinedRate } from "./attendance";
 import { codeFromScan } from "./checkin";
 import { toCsv } from "./csv";
-import { groupPeople, type Person } from "./directory";
+import { groupPeople, personById, type Person } from "./directory";
+import { amountLabel, statusLabel } from "./requirements";
+import { progressOf, tasksInView, type Task } from "./tasks";
 import { eventsInView } from "./events";
 import { detectThreats } from "./threat-detection";
 import { formatRange, toZonedInput, zonedInputToIso } from "./time";
@@ -94,6 +96,41 @@ describe("member groups", () => {
   it("searches everyone whatever the tab, and filters by committee", () => {
     expect(names("eboard", "law")).toEqual([[null, ["Old"]]]);
     expect(names("officers", "", "Service")).toEqual([[null, ["Chair"]]]);
+  });
+});
+
+it("finds nobody for a missing id, even when someone has no account", () => {
+  const people = [{ user_id: null, full_name: "No Account" }, { user_id: "u1", full_name: "One" }] as Person[];
+  expect([personById(people, null), personById(people, undefined), personById(people, "u1")?.full_name]).toEqual([undefined, undefined, "One"]);
+});
+
+describe("tasks", () => {
+  const now = Date.parse("2026-12-25T12:00:00Z");
+  const t = (id: string, extra: Partial<Task> = {}) => ({ id, title: id, status: "todo", parent_id: null, assigned_to: null, committee_id: null, created_by: null, due_date: null, completed_at: null, ...extra }) as Task;
+  const tasks = [
+    t("parent", { created_by: "me" }), t("a", { parent_id: "parent", status: "completed" }), t("b", { parent_id: "parent", assigned_to: "me" }),
+    t("b1", { parent_id: "b", status: "completed" }), t("b2", { parent_id: "b" }),
+    t("late", { due_date: "2026-12-24T12:00:00Z", committee_id: "c1" }), t("soon", { due_date: "2026-12-28T12:00:00Z" }), t("done", { status: "completed", due_date: "2026-12-01T12:00:00Z" }),
+  ];
+  const ids = (view: Parameters<typeof tasksInView>[1]) => tasksInView(tasks, view, "me", ["c1"], now).map((x) => x.id);
+  it("counts progress from the lowest steps", () => {
+    expect(progressOf(tasks, "parent")).toEqual({ done: 2, total: 3 });
+    expect(progressOf(tasks, "late")).toEqual({ done: 0, total: 0 });
+  });
+  it("sorts tasks into views", () => {
+    expect([ids("mine"), ids("overdue"), ids("upcoming"), ids("committee"), ids("created"), ids("done")]).toEqual([["b"], ["late"], ["soon"], ["late"], ["parent"], ["done"]]);
+    expect(ids("all")).toEqual(["parent", "late", "soon"]);
+  });
+});
+
+describe("requirement wording", () => {
+  it("says what was done and never claims a rate is final early", () => {
+    expect(amountLabel({ kind: "events", target: 3, unit: null }, 2)).toBe("2 of 3 events");
+    expect(amountLabel({ kind: "manual", target: 10, unit: "hours" }, 4.5)).toBe("4.5 of 10 hours");
+    expect(amountLabel({ kind: "attendance", target: 75, unit: null }, null)).toBe("No events yet, goal 75%");
+    const s = { status: "met" as const, due_at: "2026-12-31T00:00:00Z" };
+    expect(statusLabel({ kind: "attendance" }, s, Date.parse("2026-12-25"))).toBe("On track");
+    expect(statusLabel({ kind: "attendance" }, s, Date.parse("2027-01-02"))).toBe("Done");
   });
 });
 

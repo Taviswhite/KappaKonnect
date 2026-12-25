@@ -6,7 +6,7 @@ import type { Permission } from "@/lib/permissions";
 
 // Permissions for features that are not in the app yet are left out.
 const LABELS: Partial<Record<Permission, string>> = {
-  manage_events: "Manage events", manage_announcements: "Post announcements", moderate_feed: "Moderate the feed", manage_tasks: "Manage all tasks",
+  manage_events: "Manage events", manage_announcements: "Post announcements", moderate_feed: "Moderate the feed", manage_tasks: "Manage all tasks", manage_requirements: "Manage requirements",
   manage_documents: "Manage documents", manage_members: "Manage members", view_analytics: "View analytics", use_tasks: "Use tasks",
 };
 

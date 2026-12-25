@@ -1,242 +1,60 @@
-import { activeChapterId } from "@/lib/active-chapter";
 import { useState } from "react";
+import { Plus, Search } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
+import { HomeList } from "@/components/dashboard/HomeSection";
 import { AppLayout } from "@/components/layout/AppLayout";
+import { TaskDialog } from "@/components/tasks/TaskDialog";
+import { TaskItem } from "@/components/tasks/TaskItem";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Filter, Search, ListTodo, X } from "lucide-react";
-import { cn, formatCrossingDisplay } from "@/lib/utils";
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { CreateTaskDialog } from "@/components/dialogs/CreateTaskDialog";
-import { TaskCard } from "@/components/tasks/TaskCard";
-import { useMemberDirectory } from "@/hooks/use-member-directory";
+import { useAuth } from "@/contexts/AuthContext";
+import { useCommittees } from "@/lib/committees";
+import { TASK_VIEWS, tasksInView, useTasks, type TaskView } from "@/lib/tasks";
+import { cn } from "@/lib/utils";
 
-const columns = [
-  { id: "todo", title: "To Do", color: "border-muted" },
-  { id: "in_progress", title: "In Progress", color: "border-accent" },
-  { id: "completed", title: "Completed", color: "border-green-500" },
-];
+const EMPTY: Record<TaskView, string> = {
+  mine: "Nothing assigned to you", overdue: "Nothing overdue", upcoming: "Nothing due this week", committee: "No committee tasks", created: "You have not created any open tasks", all: "No open tasks", done: "Nothing finished yet",
+};
 
 const Tasks = () => {
+  const { user } = useAuth();
+  const [params, setParams] = useSearchParams();
+  const view = (params.get("view") ?? "") in TASK_VIEWS ? (params.get("view") as TaskView) : "mine";
   const [search, setSearch] = useState("");
-  const [filterOpen, setFilterOpen] = useState(false);
-  const [filters, setFilters] = useState({
-    status: "all",
-    priority: "all",
-    assignee: "all",
-  });
-
-  // Fetch tasks from database
-  const { data: tasks = [], isLoading } = useQuery({
-    queryKey: ["all-tasks"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("tasks")
-        .select("*")
-        .eq("chapter_id", activeChapterId())
-        .order("due_date", { ascending: true, nullsFirst: false });
-      
-      if (error) throw error;
-      return data;
-    },
-  });
-
-  // Assignee filter options come from the masked member directory; ordinary
-  // members cannot read other rows of `profiles` directly.
-  const { data: profiles = [] } = useMemberDirectory();
-
-  const getTasksByStatus = (status: string) => {
-    return tasks.filter((t) => {
-      const matchesStatus = filters.status === "all" || (t.status || "todo") === status;
-      const matchesSearch = t.title.toLowerCase().includes(search.toLowerCase()) ||
-        t.description?.toLowerCase().includes(search.toLowerCase());
-      const matchesPriority = filters.priority === "all" || (t.priority || "medium") === filters.priority;
-      const matchesAssignee = filters.assignee === "all" || t.assigned_to === filters.assignee;
-      
-      return matchesStatus && matchesSearch && matchesPriority && matchesAssignee && (t.status || "todo") === status;
-    });
-  };
-
-  const activeFiltersCount = 
-    (filters.status !== "all" ? 1 : 0) +
-    (filters.priority !== "all" ? 1 : 0) +
-    (filters.assignee !== "all" ? 1 : 0);
-
-  const clearFilters = () => {
-    setFilters({ status: "all", priority: "all", assignee: "all" });
-  };
+  const { data: tasks, isLoading, isError, refetch } = useTasks();
+  const { data: committees = [] } = useCommittees();
+  const mine = committees.filter((c) => c.committee_members.some((m) => m.user_id === user?.id)).map((c) => c.id);
+  const count = (v: TaskView) => tasksInView(tasks ?? [], v, user!.id, mine).length;
+  const term = search.trim().toLowerCase();
+  // Searching looks at every task, whatever the tab.
+  const shown = term ? (tasks ?? []).filter((t) => `${t.title} ${t.description ?? ""}`.toLowerCase().includes(term)) : tasksInView(tasks ?? [], view, user!.id, mine);
+  const views = (Object.keys(TASK_VIEWS) as TaskView[]).filter((v) => v !== "committee" || mine.length > 0);
 
   return (
     <AppLayout>
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground">Tasks</h1>
-          </div>
-          <CreateTaskDialog>
-            <Button variant="hero" size="sm">
-              <Plus className="w-4 h-4 mr-2" />
-              New Task
-            </Button>
-          </CreateTaskDialog>
+      <div className="mx-auto max-w-3xl space-y-4">
+        <div className="flex min-h-11 items-center justify-between gap-2">
+          <h1 className="text-2xl font-bold">Tasks</h1>
+          <TaskDialog><Button className="h-11 bg-crimson text-crimson-foreground hover:bg-crimson/90"><Plus className="mr-1 h-5 w-5" />New</Button></TaskDialog>
         </div>
-
-        {/* Search and Filters */}
-        <div className="flex items-center gap-4">
-          <div className="relative flex-1 max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input
-              placeholder="Search tasks..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-10 bg-secondary/50"
-            />
-          </div>
-          <Popover open={filterOpen} onOpenChange={setFilterOpen}>
-            <PopoverTrigger asChild>
-              <Button variant="outline" size="sm" className="relative">
-                <Filter className="w-4 h-4 mr-2" />
-                Filter
-                {activeFiltersCount > 0 && (
-                  <Badge className="ml-2 h-5 w-5 p-0 flex items-center justify-center bg-primary text-primary-foreground">
-                    {activeFiltersCount}
-                  </Badge>
-                )}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-80" align="end">
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <h4 className="font-semibold">Filters</h4>
-                  {activeFiltersCount > 0 && (
-                    <Button variant="ghost" size="sm" onClick={clearFilters} className="h-7 text-xs">
-                      <X className="w-3 h-3 mr-1" />
-                      Clear
-                    </Button>
-                  )}
-                </div>
-
-                <div className="space-y-2">
-                  <Label>Status</Label>
-                  <Select value={filters.status} onValueChange={(value) => setFilters({ ...filters, status: value })}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Statuses</SelectItem>
-                      <SelectItem value="todo">To Do</SelectItem>
-                      <SelectItem value="in_progress">In Progress</SelectItem>
-                      <SelectItem value="completed">Completed</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-2">
-                  <Label>Priority</Label>
-                  <Select value={filters.priority} onValueChange={(value) => setFilters({ ...filters, priority: value })}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Priorities</SelectItem>
-                      <SelectItem value="high">High</SelectItem>
-                      <SelectItem value="medium">Medium</SelectItem>
-                      <SelectItem value="low">Low</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-2">
-                  <Label>Assignee</Label>
-                  <Select value={filters.assignee} onValueChange={(value) => setFilters({ ...filters, assignee: value })}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Assignees</SelectItem>
-                      {profiles.map((profile) => {
-                        const crossing = formatCrossingDisplay({
-                          crossing_year: profile.crossing_year,
-                          chapter: profile.chapter,
-                          line_order: profile.line_order,
-                        });
-                        return (
-                          <SelectItem key={profile.user_id} value={profile.user_id}>
-                            {crossing ? `${profile.full_name} (${crossing})` : profile.full_name}
-                          </SelectItem>
-                        );
-                      })}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-            </PopoverContent>
-          </Popover>
+        <nav aria-label="Tasks shown" className="-mx-3 flex gap-5 overflow-x-auto border-b border-border px-3 [scrollbar-width:none]">
+          {views.map((v) => {
+            const n = v === "mine" || v === "overdue" ? count(v) : 0;
+            return (
+              <button key={v} type="button" aria-pressed={view === v} onClick={() => { setSearch(""); setParams(v === "mine" ? {} : { view: v }, { replace: true }); }}
+                className={cn("min-h-11 shrink-0 whitespace-nowrap border-b-2 text-sm font-medium transition-colors", view === v ? "border-crimson text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>
+                {TASK_VIEWS[v]}{n > 0 && <span className="ml-1.5 tabular-nums text-gold">{n}</span>}
+              </button>
+            );
+          })}
+        </nav>
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <Input type="search" aria-label="Search tasks" placeholder="Search tasks" className="h-11 pl-10" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
-
-        {/* Kanban Board */}
-        {isLoading ? (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {columns.map((column) => (
-              <div key={column.id} className="space-y-4">
-                <div className={cn("flex items-center gap-3 pb-3 border-b-2", column.color)}>
-                  <h3 className="font-display font-bold text-foreground">{column.title}</h3>
-                  <Badge variant="outline" className="text-xs">0</Badge>
-                </div>
-                <div className="space-y-3">
-                  {[1, 2].map((i) => (
-                    <div key={i} className="h-32 bg-secondary/30 rounded-xl animate-pulse" />
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : tasks.length === 0 ? (
-          <div className="glass-card rounded-xl p-12 text-center">
-            <ListTodo className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
-            <h3 className="text-xl font-display font-bold text-foreground mb-2">No tasks yet</h3>
-            <CreateTaskDialog>
-              <Button variant="hero">
-                <Plus className="w-4 h-4 mr-2" />
-                Create Task
-              </Button>
-            </CreateTaskDialog>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {columns.map((column) => (
-              <div key={column.id} className="space-y-4">
-                <div className={cn("flex items-center gap-3 pb-3 border-b-2", column.color)}>
-                  <h3 className="font-display font-bold text-foreground">{column.title}</h3>
-                  <Badge variant="outline" className="text-xs">
-                    {getTasksByStatus(column.id).length}
-                  </Badge>
-                </div>
-
-                <div className="space-y-3">
-                  {getTasksByStatus(column.id).map((task) => (
-                    <TaskCard key={task.id} task={task} />
-                  ))}
-
-                  {/* Add Task Button */}
-                  <CreateTaskDialog>
-                    <Button
-                      variant="ghost"
-                      className="w-full p-4 rounded-xl border-2 border-dashed border-border hover:border-primary/50 hover:bg-primary/5 transition-all text-muted-foreground hover:text-primary"
-                    >
-                      <Plus className="w-4 h-4 mr-2" />
-                      Add Task
-                    </Button>
-                  </CreateTaskDialog>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+        <HomeList items={tasks && shown} isLoading={isLoading} isError={isError} onRetry={refetch} empty={term ? "No matches" : EMPTY[view]}>
+          {(t) => <TaskItem task={t} all={tasks ?? []} />}
+        </HomeList>
       </div>
     </AppLayout>
   );

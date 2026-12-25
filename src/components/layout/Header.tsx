@@ -186,7 +186,7 @@ export function Header() {
                                   key={task.id}
                                   variant="ghost"
                                   className="w-full justify-start"
-                                  onClick={() => goTo("/tasks")}
+                                  onClick={() => goTo(`/tasks/${task.id}`)}
                                 >
                                   {task.title}
                                 </Button>

@@ -6,7 +6,7 @@ import { EventCard } from "@/components/ui/card-24";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { activeChapterId } from "@/lib/active-chapter";
-import { useDirectory } from "@/lib/directory";
+import { personById, useDirectory } from "@/lib/directory";
 import { hasEnded, kindLabel, useMyRsvps, type ChapterEvent } from "@/lib/events";
 import { useImageUrls } from "@/lib/media";
 import { formatIn, zoneLabel } from "@/lib/time";
@@ -64,7 +64,7 @@ export function EventCards({ events, zone }: { events: ChapterEvent[]; zone: str
               day={formatIn(e.start_time, zone, { day: "numeric" })}
               time={`${formatIn(e.start_time, zone, { weekday: "short", hour: "numeric", minute: "2-digit" })}${e.end_time ? ` – ${formatIn(e.end_time, zone, { hour: "numeric", minute: "2-digit" })}` : ""} ${zoneLabel(e.start_time, zone)}`}
               location={e.location}
-              attendees={ids.flatMap((id) => people.find((p) => p.user_id === id) ?? []).map((p) => ({ name: p.full_name, avatar: p.avatar_url }))}
+              attendees={ids.flatMap((id) => personById(people, id) ?? []).map((p) => ({ name: p.full_name, avatar: p.avatar_url }))}
               attendeeLabel={ids.length ? `${ids.length} going` : undefined}
               action={!cancelled && !hasEnded(e) && (
                 <Button aria-pressed={isGoing} aria-label={`${isGoing ? "Cancel RSVP to" : "RSVP to"} ${e.title}`} disabled={rsvp.isPending && rsvp.variables?.id === e.id}

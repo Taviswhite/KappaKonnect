@@ -200,7 +200,7 @@ describe("tasks, events and violations authorization", () => {
     await db.asUser(member);
     await expectDenied(
       db.query("INSERT INTO public.tasks (title, created_by, assigned_to) VALUES ('t', $1, $2)", [member, other]),
-      /Only E-Board/,
+      /cannot assign tasks/,
     );
     await db.asUser(chair);
     await db.query("INSERT INTO public.tasks (title, created_by, assigned_to) VALUES ('t', $1, $2)", [chair, other]);

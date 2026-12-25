@@ -48,6 +48,9 @@ export function useDirectory(enabled = true) {
   });
 }
 
+/** Alumni without an account have no user id, so a missing id must match nobody. */
+export const personById = (people: Person[], id: string | null | undefined) => (id ? people.find((p) => p.user_id === id) : undefined);
+
 /** Offices in order of precedence; also the suggestions when setting a title. */
 export const OFFICES = [
   "Polemarch", "Vice Polemarch", "Keeper of Records", "Keeper of Exchequer", "Historian", "Strategist", "Lt. Strategist",

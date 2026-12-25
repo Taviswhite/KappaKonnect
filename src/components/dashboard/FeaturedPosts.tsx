@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { Reels } from "@/components/feed/Reels";
 import { EventCard } from "@/components/ui/card-24";
 import { useAuth } from "@/contexts/AuthContext";
-import { useDirectory } from "@/lib/directory";
+import { personById, useDirectory } from "@/lib/directory";
 import { useFeedUrls, usePosts } from "@/lib/feed";
 import { formatIn } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -38,7 +38,7 @@ export function FeaturedPosts() {
   const post = posts![index % count];
   const cover = post.post_media[0];
   const src = cover && url(cover.path);
-  const author = people.find((p) => p.user_id === post.author_id);
+  const author = personById(people, post.author_id);
   const zone = activeChapter!.timezone;
   const move = (by: number) => { setPlaying(false); setIndex((i) => (i + by + count) % count); };
 

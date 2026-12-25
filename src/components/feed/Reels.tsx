@@ -4,7 +4,7 @@ import { AlumniAvatar } from "@/components/AlumniAvatar";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/contexts/AuthContext";
-import { useDirectory } from "@/lib/directory";
+import { personById, useDirectory } from "@/lib/directory";
 import { useFeedUrls, type Post } from "@/lib/feed";
 import { formatIn } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -33,7 +33,7 @@ function Reel({ post, url, start, active, near, muted }: {
 }) {
   const { activeChapter } = useAuth();
   const { data: people = [] } = useDirectory();
-  const author = people.find((p) => p.user_id === post.author_id);
+  const author = personById(people, post.author_id);
   const track = useRef<HTMLDivElement | null>(null);
   const [index, setIndex] = useState(start);
   const [expanded, setExpanded] = useState(false);

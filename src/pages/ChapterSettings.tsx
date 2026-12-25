@@ -14,7 +14,8 @@ import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { activeChapterId } from "@/lib/active-chapter";
-import { useDirectory } from "@/lib/directory";
+import { useCommittees } from "@/lib/committees";
+import { personById, useDirectory } from "@/lib/directory";
 import { useCan } from "@/lib/permissions";
 import { timeZones } from "@/lib/time";
 
@@ -72,15 +73,8 @@ function Committees() {
   const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
   const { data: people = [] } = useDirectory();
   const members = people.filter((p) => p.key.startsWith("m:") && p.role !== "alumni");
-  const nameOf = (id: string) => people.find((p) => p.user_id === id)?.full_name ?? "Member";
-  const { data: committees, isError, refetch } = useQuery({
-    queryKey: ["committees", "with-members"],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("committees").select("id, name, committee_members(user_id, is_chair)").eq("chapter_id", activeChapterId()).order("name");
-      if (error) throw error;
-      return data;
-    },
-  });
+  const nameOf = (id: string) => personById(people, id)?.full_name ?? "Member";
+  const { data: committees, isError, refetch } = useCommittees();
   const run = async (action: PromiseLike<{ error: { code?: string } | null }>, failure = "Could not save") => {
     const { error } = await action;
     if (error) toast.error(error.code === "23505" ? "That name is already used" : failure);

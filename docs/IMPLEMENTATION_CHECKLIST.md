@@ -26,17 +26,18 @@
 - [x] Event page, flyers and covers, RSVP, cancel, delete
 - [x] Rotating QR codes, scanner, optional location check, guest check-in, corrections, exports
 - [x] One attendance calculation
-- [ ] Event galleries and associated tasks
+- [x] Tasks linked to an event (not yet live)
+- [ ] Event galleries
 - [ ] Physical-device camera test (owner)
 
 ## Outstanding features
 - [x] Announcements: edit, pin, archive
 - [x] Moderated activity feed with photos and video
-- [ ] Requirements with deadlines, progress and exceptions
-- [ ] Subtasks, committee assignment, task history and attachments
+- [x] Requirements with deadlines, progress and exceptions (not yet live)
+- [x] Subtasks, committee assignment, task history and files (not yet live)
 - [ ] Document category permissions
 - [x] Phone notifications for announcements, events, tasks and post reviews
-- [ ] Scheduled reminders
+- [x] Scheduled reminders (not yet live)
 - [ ] Notifications in the native iPhone/Android app (needs Apple and Google push credentials)
 - [ ] Leadership analytics
 - [ ] Simplified Administration

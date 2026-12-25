@@ -14,6 +14,176 @@ export type Database = {
   }
   public: {
     Tables: {
+      task_activity: {
+        Row: {
+          actor: string | null
+          created_at: string
+          detail: string | null
+          id: number
+          kind: string
+          task_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor?: string | null
+          created_at?: string
+          detail?: string | null
+          id?: number
+          kind: string
+          task_id: string
+        }
+        Update: {
+          actor?: string | null
+          created_at?: string
+          detail?: string | null
+          id?: number
+          kind?: string
+          task_id?: string
+        }
+        Relationships: []
+      }
+      task_files: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          path: string
+          task_id: string
+          uploaded_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          path: string
+          task_id: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          path?: string
+          task_id?: string
+          uploaded_by?: string | null
+        }
+        Relationships: []
+      }
+      requirements: {
+        Row: {
+          archived_at: string | null
+          audience: string
+          chapter_id: string
+          committee_id: string | null
+          created_at: string
+          created_by: string | null
+          description: string | null
+          document_id: string | null
+          due_at: string
+          event_kind: string | null
+          id: string
+          kind: string
+          starts_at: string
+          target: number
+          term: string | null
+          title: string
+          unit: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          audience?: string
+          chapter_id: string
+          committee_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          document_id?: string | null
+          due_at: string
+          event_kind?: string | null
+          id?: string
+          kind: string
+          starts_at: string
+          target: number
+          term?: string | null
+          title: string
+          unit?: string | null
+        }
+        Update: {
+          archived_at?: string | null
+          audience?: string
+          chapter_id?: string
+          committee_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          document_id?: string | null
+          due_at?: string
+          event_kind?: string | null
+          id?: string
+          kind?: string
+          starts_at?: string
+          target?: number
+          term?: string | null
+          title?: string
+          unit?: string | null
+        }
+        Relationships: []
+      }
+      requirement_people: {
+        Row: {
+          requirement_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          requirement_id: string
+          user_id: string
+        }
+        Update: {
+          requirement_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      requirement_records: {
+        Row: {
+          amount: number | null
+          created_at: string
+          created_by: string | null
+          id: string
+          kind: string
+          new_due_at: string | null
+          note: string
+          requirement_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount?: number | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind: string
+          new_due_at?: string | null
+          note: string
+          requirement_id: string
+          user_id: string
+        }
+        Update: {
+          amount?: number | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind?: string
+          new_due_at?: string | null
+          note?: string
+          requirement_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       alumni: {
         Row: {
           avatar_url: string | null
@@ -1447,6 +1617,12 @@ export type Database = {
       }
       tasks: {
         Row: {
+          blocked_by: string | null
+          committee_id: string | null
+          completed_at: string | null
+          event_id: string | null
+          parent_id: string | null
+          repeats: string | null
           assigned_to: string | null
           chapter_id: string
           committee: string | null
@@ -1462,6 +1638,12 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          blocked_by?: string | null
+          committee_id?: string | null
+          completed_at?: string | null
+          event_id?: string | null
+          parent_id?: string | null
+          repeats?: string | null
           assigned_to?: string | null
           chapter_id?: string
           committee?: string | null
@@ -1476,6 +1658,12 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          blocked_by?: string | null
+          committee_id?: string | null
+          completed_at?: string | null
+          event_id?: string | null
+          parent_id?: string | null
+          repeats?: string | null
           assigned_to?: string | null
           chapter_id?: string
           committee?: string | null
@@ -1630,6 +1818,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      manages_task: { Args: { _task_id: string }; Returns: boolean }
+      requirement_progress: { Args: { _chapter_id: string; _requirement_id?: string }; Returns: { due_at: string; requirement_id: string; status: string; user_id: string; value: number }[] }
+      save_requirement: { Args: { _chapter_id: string; _fields: Json; _id: string; _people?: string[] }; Returns: string }
+      works_on_task: { Args: { _task_id: string }; Returns: boolean }
       add_chapter_alias: {
         Args: { _alias: string; _chapter_id: string }
         Returns: undefined

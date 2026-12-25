@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { ImagePlus, MapPin, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -16,6 +16,7 @@ import { activeChapterId } from "@/lib/active-chapter";
 import { currentPosition } from "@/lib/checkin";
 import { CATEGORIES, MEETING_TYPES, isMeeting, useCanCreateEvents, type ChapterEvent } from "@/lib/events";
 import { removeImages, uploadImage, useImageUrls } from "@/lib/media";
+import { useCommittees } from "@/lib/committees";
 import { deviceTimeZone, timeZones, toZonedInput, zonedInputToIso } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
@@ -112,14 +113,7 @@ function EventForm({ event, defaultStart, onDone }: { event?: ChapterEvent; defa
   const { register, handleSubmit, watch, setValue, setError, formState: { errors, isSubmitting } } = useForm<FormValues>({
     defaultValues: initialValues(event, zone, defaultStart),
   });
-  const { data: committees = [] } = useQuery({
-    queryKey: ["committees"],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("committees").select("id, name").eq("chapter_id", activeChapterId()).order("name");
-      if (error) throw error;
-      return data;
-    },
-  });
+  const { data: committees = [] } = useCommittees();
   const kind = watch("kind");
   const audience = watch("audience");
   const guests = watch("guest_access");
