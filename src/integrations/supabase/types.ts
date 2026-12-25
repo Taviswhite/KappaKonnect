@@ -14,46 +14,6 @@ export type Database = {
   }
   public: {
     Tables: {
-      announcements: {
-        Row: {
-          archived_at: string | null
-          chapter_id: string
-          created_at: string
-          created_by: string | null
-          id: string
-          link: string | null
-          message: string
-          pinned: boolean
-          title: string
-          updated_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          archived_at?: string | null
-          chapter_id: string
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          link?: string | null
-          message: string
-          pinned?: boolean
-          title: string
-          updated_at?: string
-        }
-        Update: {
-          archived_at?: string | null
-          chapter_id?: string
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          link?: string | null
-          message?: string
-          pinned?: boolean
-          title?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
       alumni: {
         Row: {
           avatar_url: string | null
@@ -140,6 +100,54 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "alumni_chapter_id_fkey"
+            columns: ["chapter_id"]
+            isOneToOne: false
+            referencedRelation: "chapters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      announcements: {
+        Row: {
+          archived_at: string | null
+          chapter_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          link: string | null
+          message: string
+          pinned: boolean
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          chapter_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          link?: string | null
+          message: string
+          pinned?: boolean
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          archived_at?: string | null
+          chapter_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          link?: string | null
+          message?: string
+          pinned?: boolean
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "announcements_chapter_id_fkey"
             columns: ["chapter_id"]
             isOneToOne: false
             referencedRelation: "chapters"
@@ -1516,7 +1524,6 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      get_member_permissions: { Args: { _chapter_id: string; _user_id: string }; Returns: { allowed: boolean; overridden: boolean; permission: string }[] }
       add_chapter_alias: {
         Args: { _alias: string; _chapter_id: string }
         Returns: undefined
@@ -1753,6 +1760,14 @@ export type Database = {
           phone_public: boolean
           updated_at: string
           user_id: string
+        }[]
+      }
+      get_member_permissions: {
+        Args: { _chapter_id: string; _user_id: string }
+        Returns: {
+          allowed: boolean
+          overridden: boolean
+          permission: string
         }[]
       }
       guest_check_in: {

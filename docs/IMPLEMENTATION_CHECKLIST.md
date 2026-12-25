@@ -30,7 +30,7 @@
 - [ ] Physical-device camera test (owner)
 
 ## Outstanding features
-- [x] Announcements: edit, pin, archive (migration `announcements` not yet applied live)
+- [x] Announcements: edit, pin, archive
 - [ ] Moderated activity feed with photos and video
 - [ ] Requirements with deadlines, progress and exceptions
 - [ ] Subtasks, committee assignment, task history and attachments
