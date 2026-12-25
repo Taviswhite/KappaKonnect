@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarPlus, Check } from "lucide-react";
+import { useLocation } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { EventCard } from "@/components/ui/card-24";
@@ -30,6 +31,8 @@ function useGoing() {
 export function EventCards({ events, zone }: { events: ChapterEvent[]; zone: string }) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  // Keeps the filter for when the event is closed again.
+  const { search } = useLocation();
   const { data: mine } = useMyRsvps();
   const { data: going } = useGoing();
   const { data: people = [] } = useDirectory();
@@ -54,7 +57,7 @@ export function EventCards({ events, zone }: { events: ChapterEvent[]; zone: str
         return (
           <li key={e.id}>
             <EventCard
-              to={`/events/${e.id}`}
+              to={`/events/${e.id}${search}`}
               title={e.title}
               category={cancelled ? "Cancelled" : kindLabel(e)}
               muted={cancelled}

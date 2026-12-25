@@ -22,7 +22,6 @@ import AdminObjectives from "./pages/AdminObjectives";
 import TaskDetail from "./pages/TaskDetail";
 import AdminMembers from "./pages/AdminMembers";
 import AdminPosts from "./pages/AdminPosts";
-import EventDetail from "./pages/EventDetail";
 import CheckIn from "./pages/CheckIn";
 import Scan from "./pages/Scan";
 import AlumniProfile from "./pages/AlumniProfile";
@@ -65,8 +64,7 @@ const App = () => (
                   }
                 />
                 <Route path="/" element={<ProtectedRoute><Index /></ProtectedRoute>} />
-                <Route path="/events" element={<ProtectedRoute><Events /></ProtectedRoute>} />
-                <Route path="/events/:id" element={<ProtectedRoute><EventDetail /></ProtectedRoute>} />
+                <Route path="/events/:id?" element={<ProtectedRoute><Events /></ProtectedRoute>} />
                 <Route path="/announcements" element={<Navigate to="/" replace />} />
                 <Route path="/admin/announcements" element={<ProtectedRoute requireAnyPermission={["manage_announcements"]}><AdminAnnouncements /></ProtectedRoute>} />
                 <Route path="/analytics" element={<ProtectedRoute><Analytics /></ProtectedRoute>} />

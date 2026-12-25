@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, List, Plus } from "lucide-react";
 import { EventCalendar } from "@/components/events/EventCalendar";
 import { EventCards } from "@/components/events/EventCards";
+import { EventSheet } from "@/components/events/EventSheet";
 import { EventDialog } from "@/components/events/EventDialog";
 import { HomeList } from "@/components/dashboard/HomeSection";
 import { AppLayout } from "@/components/layout/AppLayout";
@@ -22,6 +23,8 @@ const EMPTY: Record<EventView, string> = {
 const Events = () => {
   const { activeChapter } = useAuth();
   const zone = activeChapter!.timezone;
+  const { id } = useParams();
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const view = (params.get("view") ?? "") in EVENT_VIEWS ? (params.get("view") as EventView) : "upcoming";
   const type = params.get("type") ?? "";
@@ -85,6 +88,7 @@ const Events = () => {
           </>
         )}
       </div>
+      {id && <EventSheet key={id} id={id} onClose={() => navigate({ pathname: "/events", search: params.toString() }, { replace: true })} />}
     </AppLayout>
   );
 };

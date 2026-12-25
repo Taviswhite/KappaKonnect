@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Pause, Play } from "lucide-react";
+import { AutoVideo } from "@/components/feed/AutoVideo";
 import { Reels } from "@/components/feed/Reels";
 import { EventCard } from "@/components/ui/card-24";
 import { personById, useDirectory } from "@/lib/directory";
@@ -17,17 +17,20 @@ export function FeaturedPosts() {
   const { data: people = [] } = useDirectory();
   const url = useFeedUrls(posts);
   const [index, setIndex] = useState(0);
-  const [playing, setPlaying] = useState(() => !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+  const still = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   // The posts as they were when opened, so the one on screen never shifts.
   const [open, setOpen] = useState<{ posts: Post[]; start: number } | null>(null);
+  const [failed, setFailed] = useState<string[]>([]);
   const [touch, setTouch] = useState<number | null>(null);
   const count = posts?.length ?? 0;
 
+  const showsVideo = count > 0 && posts![index % count].post_media[0]?.kind === "video" && !failed.includes(posts![index % count].id);
+  // Photos change by themselves. A video plays to its end first.
   useEffect(() => {
-    if (!playing || open || count < 2) return;
+    if (still || open || count < 2 || showsVideo) return;
     const timer = window.setTimeout(() => setIndex((i) => (i + 1) % count), ROTATE_MS);
     return () => window.clearTimeout(timer);
-  }, [playing, open, count, index]);
+  }, [still, open, count, index, showsVideo]);
 
   if (isLoading) return <div className={`${BLEED} h-[50svh] min-h-[18rem] animate-pulse bg-muted/50`} role="status" aria-label="Loading" />;
   if (!count) return <div className="h-[env(safe-area-inset-top)]" />;
@@ -39,7 +42,7 @@ export function FeaturedPosts() {
     const at = all.findIndex((p) => p.id === post.id);
     setOpen(at < 0 ? { posts: [post, ...all], start: 0 } : { posts: all, start: at });
   };
-  const move = (by: number) => { setPlaying(false); setIndex((i) => (i + by + count) % count); };
+  const move = (by: number) => { setIndex((i) => (i + by + count) % count); };
 
   return (
     <section aria-label="Chapter photos" className={BLEED}>
@@ -52,24 +55,19 @@ export function FeaturedPosts() {
           title={post.caption?.split("\n")[0] || "Chapter photo"}
           onOpen={show}
           image={cover?.kind === "image" ? src : undefined}
-          media={cover?.kind === "video" && src ? <video src={src} muted playsInline preload="metadata" className="h-full w-full object-cover" /> : undefined}
+          media={cover?.kind === "video" && src ? <AutoVideo src={src} active={!open && !still} loop={count < 2} onEnded={() => move(1)} onError={() => setFailed((f) => [...f, post.id])} className="h-full w-full object-cover" /> : undefined}
           attendeeLabel={author?.full_name}
           footer={
             count > 1 && (
               <div className="-ml-2 flex">
                 {posts!.map((p, i) => (
-                  <button key={p.id} type="button" aria-label={`Post ${i + 1} of ${count}`} aria-current={i === index % count} onClick={() => { setPlaying(false); setIndex(i); }} className="flex h-11 w-8 items-center justify-center">
+                  <button key={p.id} type="button" aria-label={`Post ${i + 1} of ${count}`} aria-current={i === index % count} onClick={() => { setIndex(i); }} className="flex h-11 w-8 items-center justify-center">
                     <span className={cn("h-2 rounded-full transition-all duration-200", i === index % count ? "w-5 bg-white" : "w-2 bg-white/50")} />
                   </button>
                 ))}
               </div>
             )
           }
-          action={count > 1 && (
-            <button type="button" onClick={() => setPlaying((p) => !p)} aria-label={playing ? "Pause rotation" : "Play rotation"} className="flex h-11 w-11 items-center justify-center rounded-full bg-black/50 text-white hover:bg-black/70">
-              {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-            </button>
-          )}
         />
       </div>
       {open && <Reels canAdd posts={open.posts} start={open.start} onClose={() => setOpen(null)} />}

@@ -1,19 +1,18 @@
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Check, Clock, MapPin, Pencil, QrCode, Video } from "lucide-react";
+import { Check, Clock, MapPin, Pencil, QrCode, Video, X } from "lucide-react";
 import { toast } from "sonner";
 import { CheckInCode } from "@/components/events/CheckInCode";
 import { EventDialog } from "@/components/events/EventDialog";
 import { Guests, Roster } from "@/components/events/EventPeople";
 import { EventGallery } from "@/components/events/EventGallery";
 import { EventTasks } from "@/components/tasks/EventTasks";
-import { AppLayout } from "@/components/layout/AppLayout";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -23,12 +22,12 @@ import { removeImages, useImageUrls } from "@/lib/media";
 import { deviceTimeZone, formatIn, formatRange, zoneLabel } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
+const ROUND = "rounded-full bg-black/50 text-white hover:bg-black/70";
 const RSVPS = [["going", "Going"], ["maybe", "Maybe"], ["not_going", "Can't go"]] as const;
 
-const EventDetail = () => {
-  const { id = "" } = useParams();
+/** One event, opened over whatever is behind it like a member's profile. */
+export function EventSheet({ id, onClose }: { id: string; onClose: () => void }) {
   const { user, activeChapter } = useAuth();
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [confirm, setConfirm] = useState<"cancel" | "delete" | null>(null);
 
@@ -82,19 +81,14 @@ const EventDetail = () => {
     onError: () => toast.error("Could not save your RSVP"),
   });
 
-  const back = (
-    <Button variant="ghost" className="-ml-3 h-11" asChild><Link to="/events"><ArrowLeft className="mr-2 h-5 w-5" />Events</Link></Button>
-  );
   if (!event) {
     return (
-      <AppLayout>
-        <div className="mx-auto max-w-3xl">
-          {back}
-          {isLoading ? <div className="h-64 animate-pulse rounded-lg bg-muted/50" role="status" aria-label="Loading" />
-            : isError ? <div role="alert" className="space-y-3 py-8"><p>Could not load this event</p><Button variant="outline" className="h-11" onClick={() => refetch()}>Retry</Button></div>
-            : <h1 className="py-8 text-xl font-semibold">Event not found</h1>}
-        </div>
-      </AppLayout>
+      <Dialog open onOpenChange={(open) => !open && onClose()}>
+        <DialogContent className="sm:max-w-xl">
+          <DialogHeader><DialogTitle>{isLoading ? "Event" : isError ? "Could not load this event" : "Event not found"}</DialogTitle><DialogDescription className="sr-only">Event details</DialogDescription></DialogHeader>
+          {isLoading ? <div className="h-64 animate-pulse rounded-xl bg-muted/50" role="status" aria-label="Loading" /> : isError && <Button variant="outline" onClick={() => refetch()}>Retry</Button>}
+        </DialogContent>
+      </Dialog>
     );
   }
 
@@ -115,7 +109,7 @@ const EventDetail = () => {
       if (error || !data.length) return void toast.error("Could not delete the event");
       const images = [event.flyer_path, event.cover_path].filter((p): p is string => !!p);
       if (images.length) void removeImages(images);
-      navigate("/events", { replace: true });
+      onClose();
     } else {
       const { error } = await supabase.from("events").update({ status: cancelled ? "scheduled" : "cancelled" }).eq("id", id);
       if (error) return void toast.error("Could not update the event");
@@ -124,31 +118,36 @@ const EventDetail = () => {
   };
 
   return (
-    <AppLayout>
-      <div className="mx-auto max-w-3xl space-y-6">
-        <div className="flex items-center justify-between">
-          {back}
-          {canManage && <EventDialog event={event}><Button variant="outline" className="h-11"><Pencil className="mr-2 h-4 w-4" />Edit</Button></EventDialog>}
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent hideClose className="sm:max-w-xl">
+        <div className="relative -mx-6 -mt-6 h-[38dvh] max-h-[22rem] min-h-56 overflow-hidden bg-crimson">
+          {cover ? <img src={cover} alt="" className="h-full w-full object-cover" /> : (
+            <p aria-hidden="true" className="flex h-full flex-col items-center justify-center pb-16 text-crimson-foreground">
+              <span className="text-lg font-semibold uppercase tracking-widest">{formatIn(event.start_time, zone, { month: "short" })}</span>
+              <span className="text-7xl font-bold leading-none">{formatIn(event.start_time, zone, { day: "numeric" })}</span>
+            </p>
+          )}
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/55 to-transparent px-6 pb-5 pt-20 text-white">
+            <DialogTitle className={cn("break-words text-2xl font-bold", cancelled && "line-through")}>{event.title}</DialogTitle>
+            <DialogDescription className="mt-1 text-base text-white/85">{cancelled ? "Cancelled" : kindLabel(event)}</DialogDescription>
+          </div>
+          {cover && (
+            <Dialog>
+              <DialogTrigger asChild><button type="button" aria-label={flyer ? "Open flyer" : "Open cover"} className="absolute inset-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white" /></DialogTrigger>
+              <DialogContent fullScreen className="bg-black text-white">
+                <DialogTitle className="sr-only">{event.title}</DialogTitle>
+                <DialogDescription className="sr-only">Event image</DialogDescription>
+                <img src={flyer ?? cover} alt={`Flyer for ${event.title}`} className="h-[100dvh] w-full object-contain" />
+              </DialogContent>
+            </Dialog>
+          )}
+          <div className="absolute right-4 top-4 flex gap-2">
+            {canManage && <EventDialog event={event}><Button size="icon" aria-label="Edit event" className={ROUND}><Pencil /></Button></EventDialog>}
+            <DialogClose asChild><Button size="icon" aria-label="Close" className={ROUND}><X className="!size-5" /></Button></DialogClose>
+          </div>
         </div>
 
-        {cover && (
-          <Dialog>
-            <DialogTrigger asChild>
-              <button type="button" aria-label={flyer ? "Open flyer" : "Open cover"} className="block w-full overflow-hidden rounded-lg">
-                <img src={cover} alt="" className="aspect-[16/9] w-full object-cover" />
-              </button>
-            </DialogTrigger>
-            <DialogContent fullScreen className="bg-black text-white">
-              <DialogTitle className="sr-only">{event.title}</DialogTitle>
-              <DialogDescription className="sr-only">Event image</DialogDescription>
-              <img src={flyer ?? cover} alt={`Flyer for ${event.title}`} className="h-full w-full object-contain" />
-            </DialogContent>
-          </Dialog>
-        )}
-
-        <header className="space-y-3">
-          <p className="text-sm font-semibold text-brand">{cancelled ? "Cancelled" : kindLabel(event)}</p>
-          <h1 className={cn("text-2xl font-bold", cancelled && "line-through")}>{event.title}</h1>
+        <div className="space-y-3">
           <ul className="space-y-2">
             <li className="flex gap-3">
               <Clock className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -162,7 +161,7 @@ const EventDetail = () => {
             )}
           </ul>
           {event.description && <p className="whitespace-pre-line">{event.description}</p>}
-        </header>
+        </div>
 
         {mine ? (
           <p className="flex min-h-11 items-center gap-2 border-y border-border py-3 font-medium">
@@ -175,7 +174,7 @@ const EventDetail = () => {
 
         {!ended && !cancelled && (
           <section>
-            <div className="mb-2 flex items-baseline justify-between"><h2 className="text-base font-semibold">RSVP</h2><p className="text-sm text-muted-foreground">{going} going</p></div>
+            <div className="mb-2 flex items-baseline justify-between"><h2 className="section-title">RSVP</h2><p className="text-sm text-muted-foreground">{going} going</p></div>
             <div className="grid grid-cols-3 gap-2">
               {RSVPS.map(([value, label]) => (
                 <Button key={value} variant="outline" aria-pressed={myRsvp === value} disabled={rsvp.isPending} onClick={() => rsvp.mutate(value)}
@@ -193,7 +192,7 @@ const EventDetail = () => {
 
         {canManage && (
           <section className="space-y-4 border-t border-border pt-4">
-            <h2 className="text-base font-semibold">Organizer</h2>
+            <h2 className="section-title">Organizer</h2>
             {!cancelled && (!ended || checkInWindowOpen(event)) && <CheckInCode event={event} zone={zone} />}
             <Tabs defaultValue="members">
               <TabsList className="grid h-11 grid-cols-2"><TabsTrigger value="members" className="h-9">Attendance</TabsTrigger><TabsTrigger value="guests" className="h-9">Guests</TabsTrigger></TabsList>
@@ -206,8 +205,6 @@ const EventDetail = () => {
             </div>
           </section>
         )}
-      </div>
-
       <AlertDialog open={!!confirm} onOpenChange={(open) => !open && setConfirm(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -223,8 +220,7 @@ const EventDetail = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </AppLayout>
+      </DialogContent>
+    </Dialog>
   );
-};
-
-export default EventDetail;
+}
