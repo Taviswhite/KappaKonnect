@@ -1,3 +1,5 @@
+import { useCanCreateEvents } from "@/lib/events";
+import { activeChapterId } from "@/lib/active-chapter";
 import { CalendarCheck2, QrCode, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
@@ -7,6 +9,7 @@ import { format } from "date-fns";
 
 export function AttendanceCheckInCard() {
   const navigate = useNavigate();
+  const canCreateEvents = useCanCreateEvents();
 
   const { data: event, isLoading } = useQuery({
     queryKey: ["next-event-attendance"],
@@ -14,6 +17,7 @@ export function AttendanceCheckInCard() {
       const { data, error } = await supabase
         .from("events")
         .select("id, title, start_time, location")
+        .eq("chapter_id", activeChapterId())
         .gte("start_time", new Date().toISOString())
         .order("start_time", { ascending: true })
         .limit(1)
@@ -30,9 +34,6 @@ export function AttendanceCheckInCard() {
           <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground">
             Attendance Check-In
           </h2>
-          <p className="text-xs text-muted-foreground mt-1">
-            Quickly check in members for your next event.
-          </p>
         </div>
         <div className="icon-container icon-container-primary">
           <CalendarCheck2 className="w-5 h-5" strokeWidth={2} />
@@ -81,9 +82,7 @@ export function AttendanceCheckInCard() {
             <CalendarCheck2 className="w-6 h-6" strokeWidth={2} />
           </div>
           <p className="font-semibold text-foreground">No upcoming events</p>
-          <p className="text-xs text-muted-foreground mt-1 max-w-xs">
-            Create an event first, then you&apos;ll be able to check members in here.
-          </p>
+          {canCreateEvents && (
           <Button
             variant="outline"
             size="sm"
@@ -92,6 +91,7 @@ export function AttendanceCheckInCard() {
           >
             Create event
           </Button>
+          )}
         </div>
       )}
     </div>

@@ -1,3 +1,4 @@
+import { activeChapterId } from "@/lib/active-chapter";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -24,6 +25,7 @@ const Meetings = () => {
       const { data, error } = await supabase
         .from("events")
         .select("*")
+        .eq("chapter_id", activeChapterId())
         .in("event_type", ["meeting", "executive", "committee"])
         .order("start_time", { ascending: true });
       if (error) throw error;
@@ -41,7 +43,6 @@ const Meetings = () => {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-3xl font-display font-bold text-foreground">Meetings</h1>
-            <p className="text-muted-foreground mt-1">Schedule and manage chapter meetings</p>
           </div>
           <CreateEventDialog>
             <Button variant="hero" size="sm">
@@ -66,7 +67,6 @@ const Meetings = () => {
               <div className="glass-card rounded-xl p-12 text-center">
                 <Calendar className="w-16 h-16 text-muted-foreground mx-auto mb-4 opacity-50" />
                 <h3 className="text-xl font-display font-bold text-foreground mb-2">No Upcoming Meetings</h3>
-                <p className="text-muted-foreground">Schedule a meeting to get started</p>
               </div>
             ) : (
               upcomingMeetings.map((meeting, index) => (

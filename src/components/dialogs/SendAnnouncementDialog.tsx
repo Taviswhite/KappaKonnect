@@ -1,3 +1,4 @@
+import { activeChapterId } from "@/lib/active-chapter";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -55,6 +56,7 @@ export function SendAnnouncementDialog({ children }: SendAnnouncementDialogProps
         _title: data.title,
         _message: data.message,
         _link: data.link || undefined,
+        _chapter_id: activeChapterId(),
       });
 
       if (error) {

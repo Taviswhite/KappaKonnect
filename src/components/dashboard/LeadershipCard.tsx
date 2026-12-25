@@ -1,3 +1,5 @@
+import { fetchChapterRoles } from "@/lib/chapter-roles";
+import { activeChapterId } from "@/lib/active-chapter";
 import { GraduationCap, Users } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useQuery } from "@tanstack/react-query";
@@ -69,6 +71,7 @@ export function LeadershipCard() {
         .select(
           "id, full_name, avatar_url, industry, crossing_year, chapter, line_order",
         )
+        .eq("chapter_id", activeChapterId())
         .or(orConditions);
       if (error) throw error;
 
@@ -112,22 +115,10 @@ export function LeadershipCard() {
     queryFn: async () => {
       const profiles = await fetchMemberDirectory();
 
-      const { data: roles, error: rolesError } = await supabase
-        .from("user_roles")
-        .select("user_id, role")
-        .eq("role", "e_board");
+      const roles = await fetchChapterRoles();
+      const adminUserIds = new Set(roles.filter((r) => r.role === "admin").map((r) => r.user_id));
 
-      if (rolesError) {
-        throw rolesError;
-      }
-
-      const { data: adminRoles } = await supabase
-        .from("user_roles")
-        .select("user_id")
-        .eq("role", "admin");
-      const adminUserIds = new Set(adminRoles?.map((r) => r.user_id) || []);
-
-      const eboardUserIds = new Set(roles?.map((r) => r.user_id) || []);
+      const eboardUserIds = new Set(roles.filter((r) => r.role === "e_board").map((r) => r.user_id));
 
       const members: EBoardMember[] =
         profiles

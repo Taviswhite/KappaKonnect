@@ -1,5 +1,5 @@
 import { AppLayout } from "@/components/layout/AppLayout";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -47,7 +47,6 @@ import {
 } from "@/lib/dashboard-preferences";
 
 const USER_PREFS_KEY_PREFIX = "kc_user_prefs_";
-const USER_NOTIFICATIONS_KEY_PREFIX = "kc_user_notifications_";
 
 const DASHBOARD_SECTION_CONFIG: Record<
   DashboardSectionKey,
@@ -92,7 +91,6 @@ export default function Settings() {
     email: true,
     push: true,
     events: true,
-    payments: true,
     tasks: true,
   });
 
@@ -124,27 +122,12 @@ export default function Settings() {
         const parsed = JSON.parse(prefsRaw) as Partial<typeof preferences>;
         setPreferences((prev) => ({ ...prev, ...parsed }));
       }
-
-      // "payments" has no column in notification_preferences (Payments is a
-      // not-yet-built feature — see Payments.tsx); keep that one switch's
-      // state local until the feature itself exists. Everything else below
-      // is overwritten by the real notification_preferences row once it loads.
-      const notificationsRaw = window.localStorage.getItem(
-        `${USER_NOTIFICATIONS_KEY_PREFIX}${user.id}`,
-      );
-      if (notificationsRaw) {
-        const parsed = JSON.parse(notificationsRaw) as Partial<typeof notifications>;
-        setNotifications((prev) => ({ ...prev, ...parsed }));
-      }
-
     } catch {
       // If anything goes wrong reading stored preferences, fall back to defaults
     }
   }, [user?.id]);
 
-  // Load the real notification_preferences row (email/push/events/tasks are
-  // backed by actual columns; "payments" stays localStorage-only above since
-  // Payments doesn't exist yet).
+  // Load the notification_preferences row.
   useEffect(() => {
     if (!user?.id) return;
     let cancelled = false;
@@ -186,15 +169,6 @@ export default function Settings() {
   };
 
   const handleSaveNotifications = async () => {
-    if (typeof window !== "undefined" && user?.id) {
-      // "payments" has no backing column yet (see the loader above); keep it
-      // in localStorage so the switch still remembers its state locally.
-      window.localStorage.setItem(
-        `${USER_NOTIFICATIONS_KEY_PREFIX}${user.id}`,
-        JSON.stringify(notifications),
-      );
-    }
-
     if (user?.id) {
       const { error } = await supabase.from("notification_preferences").upsert(
         {
@@ -347,9 +321,6 @@ export default function Settings() {
           <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground">
             Settings
           </h1>
-          <p className="text-muted-foreground mt-1">
-            Manage your account preferences and security
-          </p>
         </div>
 
         <Tabs defaultValue="preferences" className="space-y-6">
@@ -380,9 +351,6 @@ export default function Settings() {
                   <Palette className="w-5 h-5 text-primary" />
                   App Preferences
                 </CardTitle>
-                <CardDescription>
-                  Customize your app experience
-                </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
@@ -458,9 +426,6 @@ export default function Settings() {
                             <h3 className="text-sm font-semibold text-foreground">
                               Dashboard Layout
                             </h3>
-                            <p className="text-xs text-muted-foreground font-normal">
-                              Choose which sections appear on your home dashboard
-                            </p>
                           </div>
                         </div>
                       </AccordionTrigger>
@@ -551,18 +516,12 @@ export default function Settings() {
                   <Bell className="w-5 h-5 text-primary" />
                   Notification Preferences
                 </CardTitle>
-                <CardDescription>
-                  Choose what notifications you receive
-                </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
                 <div className="space-y-4">
                   <div className="flex items-center justify-between p-4 rounded-xl bg-secondary/20">
                     <div className="space-y-0.5">
                       <Label>Email Notifications</Label>
-                      <p className="text-sm text-muted-foreground">
-                        Receive notifications via email
-                      </p>
                     </div>
                     <Switch
                       checked={notifications.email}
@@ -574,9 +533,6 @@ export default function Settings() {
                   <div className="flex items-center justify-between p-4 rounded-xl bg-secondary/20">
                     <div className="space-y-0.5">
                       <Label>Push Notifications</Label>
-                      <p className="text-sm text-muted-foreground">
-                        Receive push notifications in browser
-                      </p>
                     </div>
                     <Switch
                       checked={notifications.push}
@@ -589,9 +545,6 @@ export default function Settings() {
                   <div className="flex items-center justify-between p-4 rounded-xl bg-secondary/20">
                     <div className="space-y-0.5">
                       <Label>Event Reminders</Label>
-                      <p className="text-sm text-muted-foreground">
-                        Get notified about upcoming events
-                      </p>
                     </div>
                     <Switch
                       checked={notifications.events}
@@ -602,24 +555,7 @@ export default function Settings() {
                   </div>
                   <div className="flex items-center justify-between p-4 rounded-xl bg-secondary/20">
                     <div className="space-y-0.5">
-                      <Label>Payment Reminders</Label>
-                      <p className="text-sm text-muted-foreground">
-                        Get notified about payment due dates
-                      </p>
-                    </div>
-                    <Switch
-                      checked={notifications.payments}
-                      onCheckedChange={(checked) =>
-                        setNotifications((p) => ({ ...p, payments: checked }))
-                      }
-                    />
-                  </div>
-                  <div className="flex items-center justify-between p-4 rounded-xl bg-secondary/20">
-                    <div className="space-y-0.5">
                       <Label>Task Assignments</Label>
-                      <p className="text-sm text-muted-foreground">
-                        Get notified when assigned new tasks
-                      </p>
                     </div>
                     <Switch
                       checked={notifications.tasks}
@@ -653,9 +589,6 @@ export default function Settings() {
                   <Lock className="w-5 h-5 text-primary" />
                   Security Settings
                 </CardTitle>
-                <CardDescription>
-                  Manage your account security
-                </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
                 <div className="p-4 rounded-xl bg-secondary/20 space-y-1" role="note">
@@ -724,9 +657,6 @@ export default function Settings() {
                   <AlertTriangle className="w-5 h-5" />
                   Danger Zone
                 </CardTitle>
-                <CardDescription>
-                  Irreversible and destructive actions
-                </CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 rounded-xl bg-destructive/10">

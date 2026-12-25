@@ -1,3 +1,4 @@
+import { fetchChapterRoles } from "@/lib/chapter-roles";
 import { useState, useMemo, useCallback } from "react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -18,7 +19,6 @@ import {
 import { Search, Filter, Mail, Phone, Grid, List, Users, X, Linkedin } from "lucide-react";
 import { cn, formatCrossingDisplay, resolveAvatarUrl } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { fetchAlumniList } from "@/lib/alumni-data";
 import { useMemberDirectory, type DirectoryMember } from "@/hooks/use-member-directory";
@@ -64,12 +64,7 @@ const Members = () => {
   const { data: userRoles = [] } = useQuery({
     queryKey: ["all-user-roles"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("user_roles")
-        .select("*");
-      
-      if (error) throw error;
-      return data;
+      return fetchChapterRoles();
     },
   });
 
@@ -173,7 +168,6 @@ const Members = () => {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground">Members</h1>
-            <p className="text-muted-foreground mt-1">Directory of all chapter members</p>
           </div>
         </div>
 
@@ -300,9 +294,6 @@ const Members = () => {
             <h3 className="text-xl font-display font-bold text-foreground mb-2">
               {search ? "No members found" : "No members yet"}
             </h3>
-            <p className="text-muted-foreground mb-6">
-              {search ? "Try a different search term" : "Members will appear here when they sign up"}
-            </p>
           </div>
         ) : viewMode === "grid" ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

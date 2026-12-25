@@ -1,3 +1,4 @@
+import { activeChapterId } from "@/lib/active-chapter";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -46,6 +47,7 @@ export function CreateFolderDialog({ children }: CreateFolderDialogProps) {
       const { error } = await supabase
         .from("document_folders")
         .insert({
+          chapter_id: activeChapterId(),
           name: data.name,
           created_by: user.id,
         });
@@ -53,7 +55,7 @@ export function CreateFolderDialog({ children }: CreateFolderDialogProps) {
       if (error) {
         console.error("Error creating folder:", error);
         if (error.code === "42501") {
-          toast.error("You don't have permission to create folders. Ensure you're logged in and that migrations have been applied (supabase db push).");
+          toast.error("You don't have permission to create folders.");
         } else {
           toast.error(error.message || "Failed to create folder. Please try again.");
         }

@@ -1,3 +1,4 @@
+import { activeChapterId } from "@/lib/active-chapter";
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
@@ -82,6 +83,7 @@ export function RecentActivity() {
       const { data, error } = await supabase
         .from("tasks")
         .select("id, title, created_at")
+        .eq("chapter_id", activeChapterId())
         .eq("assigned_to", user.id)
         .order("created_at", { ascending: false })
         .limit(10);
@@ -176,10 +178,7 @@ export function RecentActivity() {
           <div className="icon-container icon-container-muted mb-3">
             <Activity className="w-6 h-6" strokeWidth={2} />
           </div>
-          <p className="font-semibold text-foreground">No recent activity yet</p>
-          <p className="text-xs text-muted-foreground mt-1">
-            Announcements, task assignments, and messages will appear here
-          </p>
+          <p className="font-semibold text-foreground">No recent activity</p>
         </div>
       ) : (
         <div className="max-h-[220px] overflow-y-auto overflow-x-hidden pr-1 space-y-2">

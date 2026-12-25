@@ -1,3 +1,4 @@
+import { activeChapterId } from "@/lib/active-chapter";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -87,6 +88,7 @@ export function CreateEventDialog({ children, defaultType = "meeting", defaultSt
     }
 
     const { error } = await supabase.from("events").insert({
+      chapter_id: activeChapterId(),
       title: data.title.trim(),
       description: data.description?.trim() || null,
       location: data.location?.trim() || null,

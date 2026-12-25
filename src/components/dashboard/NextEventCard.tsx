@@ -1,3 +1,4 @@
+import { activeChapterId } from "@/lib/active-chapter";
 import { Calendar, MapPin, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
@@ -15,6 +16,7 @@ export function NextEventCard() {
       const { data, error } = await supabase
         .from("events")
         .select("id, title, start_time, location, event_type")
+        .eq("chapter_id", activeChapterId())
         .gte("start_time", new Date().toISOString())
         .order("start_time", { ascending: true })
         .limit(1)
@@ -82,7 +84,6 @@ export function NextEventCard() {
             <Calendar className="w-6 h-6" strokeWidth={2} />
           </div>
           <p className="font-semibold text-foreground">No upcoming events</p>
-          <p className="text-xs text-muted-foreground mt-1">Schedule one from Quick Actions</p>
           <Button
             variant="outline"
             size="sm"

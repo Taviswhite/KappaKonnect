@@ -153,9 +153,6 @@ export default function Profile() {
           <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground">
             My Profile
           </h1>
-          <p className="text-muted-foreground mt-1">
-            Share your journey and connect with brothers
-          </p>
         </div>
 
         {/* Profile Card */}

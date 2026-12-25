@@ -15,7 +15,6 @@ import Members from "./pages/Members";
 import Tasks from "./pages/Tasks";
 import Meetings from "./pages/Meetings";
 import Chat from "./pages/Chat";
-import Payments from "./pages/Payments";
 import Attendance from "./pages/Attendance";
 import Alumni from "./pages/Alumni";
 import AlumniProfile from "./pages/AlumniProfile";
@@ -24,6 +23,8 @@ import Notifications from "./pages/Notifications";
 import Settings from "./pages/Settings";
 import Profile from "./pages/Profile";
 import AdminPanel from "./pages/AdminPanel";
+import JoinChapter from "./pages/JoinChapter";
+import Platform from "./pages/Platform";
 import Blocked from "./pages/Blocked";
 import NotFound from "./pages/NotFound";
 
@@ -41,6 +42,8 @@ const App = () => (
               <Routes>
                 <Route path="/auth" element={<Auth />} />
                 <Route path="/reset-password" element={<ResetPassword />} />
+                <Route path="/join" element={<ProtectedRoute allowWithoutChapter><JoinChapter /></ProtectedRoute>} />
+                <Route path="/platform" element={<ProtectedRoute allowWithoutChapter><Platform /></ProtectedRoute>} />
                 <Route path="/blocked" element={<Blocked />} />
                 <Route
                   path="/admin"
@@ -56,7 +59,6 @@ const App = () => (
                 <Route path="/tasks" element={<ProtectedRoute><Tasks /></ProtectedRoute>} />
                 <Route path="/meetings" element={<ProtectedRoute><Meetings /></ProtectedRoute>} />
                 <Route path="/chat" element={<ProtectedRoute><Chat /></ProtectedRoute>} />
-                <Route path="/payments" element={<ProtectedRoute><Payments /></ProtectedRoute>} />
                 <Route path="/attendance" element={<ProtectedRoute><Attendance /></ProtectedRoute>} />
                 <Route path="/alumni" element={<ProtectedRoute><Alumni /></ProtectedRoute>} />
                 <Route path="/alumni/:id" element={<ProtectedRoute><AlumniProfile /></ProtectedRoute>} />

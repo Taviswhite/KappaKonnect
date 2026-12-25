@@ -1,3 +1,4 @@
+import { activeChapterId } from "@/lib/active-chapter";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -25,8 +26,7 @@ export function EditUserRoleDialog({ userId, userName, currentRole, children }: 
   const { hasRole } = useAuth();
   const queryClient = useQueryClient();
 
-  // Admins and e_board can change roles (e.g. from Admin Panel Members tab)
-  const canEditRoles = hasRole("admin") || hasRole("e_board");
+  const canEditRoles = hasRole("admin");
 
   if (!canEditRoles) {
     return null;
@@ -40,29 +40,12 @@ export function EditUserRoleDialog({ userId, userName, currentRole, children }: 
 
     setIsSubmitting(true);
     try {
-      // First, check if user already has a role
-      const { data: existingRole } = await supabase
-        .from("user_roles")
-        .select("id")
-        .eq("user_id", userId)
-        .maybeSingle();
-
-      if (existingRole) {
-        // Update existing role
-        const { error } = await supabase
-          .from("user_roles")
-          .update({ role: selectedRole })
-          .eq("user_id", userId);
-
-        if (error) throw error;
-      } else {
-        // Insert new role
-        const { error } = await supabase
-          .from("user_roles")
-          .insert({ user_id: userId, role: selectedRole });
-
-        if (error) throw error;
-      }
+      const { error } = await supabase.rpc("set_chapter_member_role", {
+        _chapter_id: activeChapterId(),
+        _user_id: userId,
+        _role: selectedRole,
+      });
+      if (error) throw error;
 
       toast.success(`Role updated to ${selectedRole.replace("_", " ")}`);
       queryClient.invalidateQueries({ queryKey: ["all-user-roles"] });

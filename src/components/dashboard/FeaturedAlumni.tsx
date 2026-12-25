@@ -1,3 +1,4 @@
+import { activeChapterId } from "@/lib/active-chapter";
 import { GraduationCap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AlumniAvatar } from "@/components/AlumniAvatar";
@@ -30,6 +31,7 @@ export function FeaturedAlumni() {
         const { data, error } = await supabase
           .from("alumni")
           .select("id, full_name, avatar_url, is_featured")
+          .eq("chapter_id", activeChapterId())
           .eq("is_featured", true)
           .order("id", { ascending: true });
 
@@ -77,9 +79,6 @@ export function FeaturedAlumni() {
             <GraduationCap className="w-6 h-6" strokeWidth={2} />
           </div>
           <p className="font-semibold text-foreground">Featured Alumni</p>
-          <p className="text-xs text-muted-foreground mt-1 max-w-[240px]">
-            Featured alumni will appear here once added by leadership.
-          </p>
         </div>
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">

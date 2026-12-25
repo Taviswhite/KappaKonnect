@@ -120,11 +120,6 @@ export function RequestSignatureDialog({
               </Select>
             </div>
           )}
-          {preselectedDocumentId && (
-            <p className="text-sm text-muted-foreground">
-              Requesting signatures for the selected document.
-            </p>
-          )}
           <div className="space-y-2">
             <Label htmlFor="total_signers">Number of signers required</Label>
             <Input

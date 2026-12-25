@@ -1,3 +1,4 @@
+import { activeChapterId } from "@/lib/active-chapter";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -84,6 +85,7 @@ export function CreateAlumniDialog({ children }: CreateAlumniDialogProps) {
         const { error: alumniError } = await supabase
           .from("alumni")
           .insert({
+            chapter_id: activeChapterId(),
             full_name: data.full_name,
             email: data.email,
             graduation_year: data.graduation_year,
@@ -160,7 +162,6 @@ export function CreateAlumniDialog({ children }: CreateAlumniDialogProps) {
               {...register("industry")}
               placeholder="e.g., Investment Banking, Tech, Law, Medicine"
             />
-            <p className="text-xs text-muted-foreground">Primary career field or industry</p>
           </div>
 
           <div className="grid grid-cols-2 gap-4">

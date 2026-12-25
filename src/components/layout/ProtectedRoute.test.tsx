@@ -14,6 +14,7 @@ function renderAdminRoute() {
     <MemoryRouter initialEntries={["/admin"]}>
       <Routes>
         <Route path="/auth" element={<p>Sign-in page</p>} />
+        <Route path="/join" element={<p>Join page</p>} />
         <Route
           path="/admin"
           element={
@@ -42,6 +43,19 @@ describe("FUNC-3 ProtectedRoute", () => {
     authState = makeAuthState();
     renderAdminRoute();
     expect(screen.getByText("Sign-in page")).toBeTruthy();
+  });
+
+  it("sends accounts without a chapter to the join screen", () => {
+    authState = makeAuthState({ user: { id: "u1" }, activeChapter: null });
+    renderAdminRoute();
+    expect(screen.getByText("Join page")).toBeTruthy();
+  });
+
+  it("reports a failed account load instead of treating it as having no chapter", () => {
+    authState = makeAuthState({ user: { id: "u1" }, activeChapter: null, accountError: true });
+    renderAdminRoute();
+    expect(screen.getByRole("alert")).toBeTruthy();
+    expect(screen.queryByText("Join page")).toBeNull();
   });
 
   it("denies members without the required role", () => {

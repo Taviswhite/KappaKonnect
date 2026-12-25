@@ -210,9 +210,6 @@ export default function AlumniProfile() {
               <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground">
                 Alumni Profile
               </h1>
-              <p className="text-muted-foreground text-sm">
-                Personal details and career information
-              </p>
             </div>
           </div>
           {canEdit && (

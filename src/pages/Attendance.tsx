@@ -1,3 +1,4 @@
+import { activeChapterId } from "@/lib/active-chapter";
 import { useState, useEffect } from "react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -34,6 +35,7 @@ const Attendance = () => {
       const { data, error } = await supabase
         .from("events")
         .select("*")
+        .eq("chapter_id", activeChapterId())
         .gte("start_time", new Date().toISOString())
         .order("start_time", { ascending: true })
         .limit(1);
@@ -50,6 +52,7 @@ const Attendance = () => {
       const { data, error } = await supabase
         .from("events")
         .select("*")
+        .eq("chapter_id", activeChapterId())
         .eq("id", eventIdFromQR)
         .maybeSingle();
       if (error) throw error;
@@ -138,12 +141,10 @@ const Attendance = () => {
         <div className="space-y-6">
           <div>
             <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground">Attendance</h1>
-            <p className="text-muted-foreground mt-1">QR code check-in for events</p>
           </div>
           <div className="glass-card rounded-xl p-12 text-center">
             <QrCode className="w-16 h-16 text-muted-foreground mx-auto mb-4 opacity-50" />
             <h3 className="text-xl font-display font-bold text-foreground mb-2">No Upcoming Events</h3>
-            <p className="text-muted-foreground">There are no upcoming events to check in to.</p>
           </div>
         </div>
       </AppLayout>
@@ -155,7 +156,6 @@ const Attendance = () => {
       <div className="space-y-8">
         <div>
           <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground">Attendance</h1>
-          <p className="text-muted-foreground mt-1">Check in to upcoming events</p>
         </div>
 
         <div className="glass-card rounded-xl p-8">

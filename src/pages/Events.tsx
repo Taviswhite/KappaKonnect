@@ -1,3 +1,4 @@
+import { activeChapterId } from "@/lib/active-chapter";
 import { useMemo, useState } from "react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -60,7 +61,7 @@ const Events = () => {
   const { data: events = [], isLoading, isError, refetch } = useQuery({
     queryKey: ["all-events"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("events").select("*").order("start_time", { ascending: true });
+      const { data, error } = await supabase.from("events").select("*").eq("chapter_id", activeChapterId()).order("start_time", { ascending: true });
       if (error) throw error;
       return data;
     },
@@ -112,7 +113,6 @@ const Events = () => {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground">Events</h1>
-            <p className="text-muted-foreground mt-1">Manage and track chapter events</p>
           </div>
           <div className="flex items-center gap-3">
             <Popover open={filterOpen} onOpenChange={setFilterOpen}>

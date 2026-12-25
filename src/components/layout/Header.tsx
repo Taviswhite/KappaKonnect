@@ -1,4 +1,6 @@
-import { Bell, Search, User, LogOut, Settings } from "lucide-react";
+import { fetchChapterRoles } from "@/lib/chapter-roles";
+import { activeChapterId } from "@/lib/active-chapter";
+import { Bell, Building2, Check, Plus, Search, User, LogOut, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -22,7 +24,7 @@ import { useMemo, useState } from "react";
 import { useMemberDirectory } from "@/hooks/use-member-directory";
 
 export function Header() {
-  const { profile, roles, signOut, user } = useAuth();
+  const { profile, roles, signOut, user, chapters, activeChapter, switchChapter, isPlatformOwner } = useAuth();
   const navigate = useNavigate();
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -65,15 +67,15 @@ export function Header() {
     queryFn: async () => {
       if (!searchQuery.trim() || searchQuery.length < 2) return { adminUserIds: [], events: [], tasks: [], documents: [] };
 
-      const [adminRolesResult, eventsResult, tasksResult, documentsResult] = await Promise.all([
-        supabase.from("user_roles").select("user_id").eq("role", "admin"),
-        supabase.from("events").select("id, title, start_time").ilike("title", `%${searchQuery}%`).limit(5),
-        supabase.from("tasks").select("id, title, status").ilike("title", `%${searchQuery}%`).limit(5),
-        supabase.from("documents").select("id, name, file_type").ilike("name", `%${searchQuery}%`).limit(5),
+      const [chapterRoles, eventsResult, tasksResult, documentsResult] = await Promise.all([
+        fetchChapterRoles(),
+        supabase.from("events").select("id, title, start_time").eq("chapter_id", activeChapterId()).ilike("title", `%${searchQuery}%`).limit(5),
+        supabase.from("tasks").select("id, title, status").eq("chapter_id", activeChapterId()).ilike("title", `%${searchQuery}%`).limit(5),
+        supabase.from("documents").select("id, name, file_type").eq("chapter_id", activeChapterId()).ilike("name", `%${searchQuery}%`).limit(5),
       ]);
 
       return {
-        adminUserIds: (adminRolesResult.data || []).map((r) => r.user_id),
+        adminUserIds: chapterRoles.filter((r) => r.role === "admin").map((r) => r.user_id),
         events: eventsResult.data || [],
         tasks: tasksResult.data || [],
         documents: documentsResult.data || [],
@@ -290,6 +292,32 @@ export function Header() {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56 bg-background border border-border shadow-lg z-50">
               <DropdownMenuLabel className="font-display">My Account</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              {chapters.map((c) => (
+                <DropdownMenuItem
+                  key={c.id}
+                  onClick={() => {
+                    if (c.id === activeChapter?.id) return;
+                    switchChapter(c.id);
+                    navigate("/");
+                  }}
+                  className="cursor-pointer min-h-11"
+                  aria-current={c.id === activeChapter?.id ? "true" : undefined}
+                >
+                  <Check className={`w-4 h-4 mr-2 ${c.id === activeChapter?.id ? "" : "invisible"}`} aria-hidden="true" />
+                  <span className="truncate">{c.name}</span>
+                </DropdownMenuItem>
+              ))}
+              <DropdownMenuItem onClick={() => navigate("/join")} className="cursor-pointer">
+                <Plus className="w-4 h-4 mr-2" />
+                Join a chapter
+              </DropdownMenuItem>
+              {isPlatformOwner && (
+                <DropdownMenuItem onClick={() => navigate("/platform")} className="cursor-pointer">
+                  <Building2 className="w-4 h-4 mr-2" />
+                  Manage chapters
+                </DropdownMenuItem>
+              )}
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => navigate("/profile")} className="cursor-pointer">
                 <User className="w-4 h-4 mr-2" />

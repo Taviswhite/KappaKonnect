@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       alumni: {
         Row: {
+          chapter_id: string
           avatar_url: string | null
           bio: string | null
           chapter: string | null
@@ -42,6 +43,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          chapter_id?: string
           avatar_url?: string | null
           bio?: string | null
           chapter?: string | null
@@ -67,6 +69,7 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
+          chapter_id?: string
           avatar_url?: string | null
           bio?: string | null
           chapter?: string | null
@@ -125,6 +128,7 @@ export type Database = {
       }
       audit_log: {
         Row: {
+          chapter_id: string | null
           action_type: string
           created_at: string
           details: Json | null
@@ -136,6 +140,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          chapter_id?: string | null
           action_type: string
           created_at?: string
           details?: Json | null
@@ -146,6 +151,7 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
+          chapter_id?: string | null
           action_type?: string
           created_at?: string
           details?: Json | null
@@ -283,8 +289,88 @@ export type Database = {
         }
         Relationships: []
       }
+      chapter_memberships: {
+        Row: {
+          chapter_id: string
+          created_at: string
+          id: string
+          is_primary: boolean
+          role: Database["public"]["Enums"]["app_role"]
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          chapter_id?: string
+          created_at?: string
+          id?: string
+          is_primary?: boolean
+          role?: Database["public"]["Enums"]["app_role"]
+          status?: string
+          user_id?: string
+        }
+        Update: {
+          chapter_id?: string
+          created_at?: string
+          id?: string
+          is_primary?: boolean
+          role?: Database["public"]["Enums"]["app_role"]
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chapter_memberships_chapter_id_fkey"
+            columns: ["chapter_id"]
+            isOneToOne: false
+            referencedRelation: "chapters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chapters: {
+        Row: {
+          chapter_type: string
+          created_at: string
+          description: string | null
+          id: string
+          join_requires_approval: boolean
+          location: string | null
+          logo_url: string | null
+          name: string
+          status: string
+          university: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          chapter_type?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          join_requires_approval?: boolean
+          location?: string | null
+          logo_url?: string | null
+          name?: string
+          status?: string
+          university?: string | null
+        }
+        Update: {
+          chapter_type?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          join_requires_approval?: boolean
+          location?: string | null
+          logo_url?: string | null
+          name?: string
+          status?: string
+          university?: string | null
+        }
+        Relationships: []
+      }
       document_folders: {
         Row: {
+          chapter_id: string
           created_at: string
           created_by: string | null
           id: string
@@ -292,12 +378,14 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          chapter_id?: string
           created_at?: string
           created_by?: string | null
           id?: string
           name: string
         }
         Update: {
+          chapter_id?: string
           created_at?: string
           created_by?: string | null
           id?: string
@@ -337,6 +425,7 @@ export type Database = {
       }
       documents: {
         Row: {
+          chapter_id: string
           created_at: string
           created_by: string | null
           file_size: string | null
@@ -355,6 +444,7 @@ export type Database = {
         }
         ComputedFields: "can_view_document"
         Insert: {
+          chapter_id?: string
           created_at?: string
           created_by?: string | null
           file_size?: string | null
@@ -371,6 +461,7 @@ export type Database = {
           visibility?: string | null
         }
         Update: {
+          chapter_id?: string
           created_at?: string
           created_by?: string | null
           file_size?: string | null
@@ -398,6 +489,7 @@ export type Database = {
       }
       events: {
         Row: {
+          chapter_id: string
           created_at: string
           created_by: string | null
           description: string | null
@@ -412,6 +504,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          chapter_id?: string
           created_at?: string
           created_by?: string | null
           description?: string | null
@@ -425,6 +518,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          chapter_id?: string
           created_at?: string
           created_by?: string | null
           description?: string | null
@@ -759,6 +853,7 @@ export type Database = {
       }
       tasks: {
         Row: {
+          chapter_id: string
           assigned_to: string | null
           committee: string | null
           created_at: string
@@ -773,6 +868,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          chapter_id?: string
           assigned_to?: string | null
           committee?: string | null
           created_at?: string
@@ -786,6 +882,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          chapter_id?: string
           assigned_to?: string | null
           committee?: string | null
           created_at?: string
@@ -821,6 +918,7 @@ export type Database = {
       }
       violations: {
         Row: {
+          chapter_id: string
           created_at: string
           created_by: string | null
           description: string | null
@@ -833,6 +931,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          chapter_id?: string
           created_at?: string
           created_by?: string | null
           description?: string | null
@@ -844,6 +943,7 @@ export type Database = {
           violation_type: string
         }
         Update: {
+          chapter_id?: string
           created_at?: string
           created_by?: string | null
           description?: string | null
@@ -920,6 +1020,60 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      add_chapter_alias: { Args: { _alias: string; _chapter_id: string }; Returns: undefined }
+      assign_chapter_admin: { Args: { _chapter_id: string; _email: string }; Returns: undefined }
+      create_chapter: {
+        Args: {
+          _chapter_type: string
+          _confirm_distinct?: boolean
+          _location?: string
+          _name: string
+          _university?: string
+        }
+        Returns: Json
+      }
+      get_chapter_join_code: { Args: { _chapter_id: string }; Returns: string }
+      is_platform_owner: { Args: Record<PropertyKey, never>; Returns: boolean }
+      join_chapter_with_code: { Args: { _join_code: string }; Returns: Json }
+      list_platform_chapters: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          active_members: number
+          admins: string[]
+          aliases: string[]
+          chapter_type: string
+          created_at: string
+          id: string
+          is_default: boolean
+          join_code: string
+          location: string | null
+          name: string
+          pending_members: number
+          status: string
+          university: string | null
+        }[]
+      }
+      remove_chapter_alias: { Args: { _alias: string; _chapter_id: string }; Returns: undefined }
+      rotate_chapter_join_code: { Args: { _chapter_id: string }; Returns: string }
+      set_chapter_member_role: {
+        Args: {
+          _chapter_id: string
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: undefined
+      }
+      set_chapter_status: { Args: { _chapter_id: string; _status: string }; Returns: undefined }
+      update_chapter_identity: {
+        Args: {
+          _chapter_id: string
+          _chapter_type: string
+          _location?: string
+          _name: string
+          _university?: string
+        }
+        Returns: undefined
+      }
       can_access_channel: { Args: { _channel_id: string }; Returns: boolean }
       can_access_channel_folder: { Args: { _folder: string }; Returns: boolean }
       can_manage_channel: { Args: { _channel_id: string }; Returns: boolean }
@@ -938,6 +1092,7 @@ export type Database = {
       }
       create_announcement: {
         Args: {
+          _chapter_id?: string
           _created_by?: string
           _link?: string
           _message: string
@@ -969,11 +1124,11 @@ export type Database = {
         Returns: string
       }
       get_active_member_count: {
-        Args: Record<PropertyKey, never>
+        Args: { _chapter_id?: string }
         Returns: number
       }
       get_member_directory: {
-        Args: Record<PropertyKey, never>
+        Args: { _chapter_id?: string }
         Returns: {
           avatar_url: string
           bio: string

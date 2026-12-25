@@ -7,6 +7,8 @@ interface ProtectedRouteProps {
   children: React.ReactNode;
   /** When set, the user needs at least one of these roles to see the page. */
   requireAnyRole?: AppRole[];
+  /** Set for pages that work without a chapter. */
+  allowWithoutChapter?: boolean;
 }
 
 function FullPageLoading() {
@@ -39,14 +41,27 @@ function AccessDenied() {
 
 // Client-side gating only decides what to render. Every privileged read and
 // write is still enforced by RLS and server-side checks.
-export function ProtectedRoute({ children, requireAnyRole }: ProtectedRouteProps) {
-  const { user, loading, hasRole } = useAuth();
+export function ProtectedRoute({ children, requireAnyRole, allowWithoutChapter }: ProtectedRouteProps) {
+  const { user, loading, hasRole, activeChapter, accountError } = useAuth();
   const location = useLocation();
 
   if (loading) return <FullPageLoading />;
 
   if (!user) {
     return <Navigate to="/auth" state={{ from: location }} replace />;
+  }
+
+  if (accountError && !allowWithoutChapter) {
+    return (
+      <main className="min-h-screen bg-background flex flex-col items-center justify-center gap-4 p-4">
+        <p role="alert">Couldn't load your account.</p>
+        <Button onClick={() => window.location.reload()}>Try again</Button>
+      </main>
+    );
+  }
+
+  if (!activeChapter && !allowWithoutChapter) {
+    return <Navigate to="/join" replace />;
   }
 
   if (requireAnyRole && !requireAnyRole.some((role) => hasRole(role))) {

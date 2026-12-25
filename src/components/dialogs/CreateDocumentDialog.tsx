@@ -1,3 +1,4 @@
+import { activeChapterId } from "@/lib/active-chapter";
 import { useState, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -115,6 +116,7 @@ export function CreateDocumentDialog({ children, folderId }: CreateDocumentDialo
 
       // Prepare insert data
       const insertData: TablesInsert<"documents"> = {
+        chapter_id: activeChapterId(),
         name: data.name,
         file_type: fileType,
         file_size: fileSize,
@@ -245,7 +247,7 @@ export function CreateDocumentDialog({ children, folderId }: CreateDocumentDialo
               type="file"
               accept=".pdf,.doc,.docx,.txt"
             />
-            <p className="text-xs text-muted-foreground">PDF, DOC, DOCX, or TXT files. File upload will be available after Storage setup.</p>
+            <p className="text-xs text-muted-foreground">PDF, DOC, DOCX or TXT</p>
           </div>
 
           <div className="space-y-2">

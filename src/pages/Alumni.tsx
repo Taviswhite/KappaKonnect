@@ -216,10 +216,7 @@ const Alumni = () => {
               <div className="icon-container icon-container-muted mx-auto mb-4">
                 <GraduationCap className="w-6 h-6" strokeWidth={2} />
               </div>
-              <h3 className="text-xl font-display font-bold text-foreground mb-2">No Alumni Found</h3>
-              <p className="text-sm text-muted-foreground">
-                {search ? "Try a different search term" : "No alumni profiles yet"}
-              </p>
+              <h3 className="text-xl font-display font-bold text-foreground mb-2">{search ? "No alumni found" : "No alumni yet"}</h3>
             </div>
           ) : (
             groupedByLine.map(([lineLabel, group]) => (

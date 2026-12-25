@@ -1,3 +1,4 @@
+import { activeChapterId } from "@/lib/active-chapter";
 import { useState } from "react";
 import { ChevronDown, ChevronUp, GraduationCap } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -68,6 +69,7 @@ export function ChapterAdvisors() {
       const { data, error } = await supabase
         .from("alumni")
         .select("id, full_name, email, avatar_url, industry, crossing_year, chapter, line_order")
+        .eq("chapter_id", activeChapterId())
         .or(orConditions);
       if (error) throw error;
       
@@ -149,9 +151,6 @@ export function ChapterAdvisors() {
             <GraduationCap className="w-6 h-6" strokeWidth={2} />
           </div>
           <p className="font-semibold text-foreground">Chapter Advisors</p>
-          <p className="text-xs text-muted-foreground mt-1 max-w-[240px]">
-            Chapter advisors will appear here
-          </p>
         </div>
       ) : expanded ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pb-1 overflow-auto min-h-0 flex-1">

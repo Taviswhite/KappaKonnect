@@ -1,3 +1,4 @@
+import { activeChapterId } from "@/lib/active-chapter";
 import { Calendar as CalendarIcon, MapPin, Clock } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -97,6 +98,7 @@ export function UpcomingEvents() {
       const { data, error } = await supabase
         .from("events")
         .select("*")
+        .eq("chapter_id", activeChapterId())
         .gte("start_time", new Date().toISOString())
         .order("start_time", { ascending: true })
         .limit(20);
@@ -160,9 +162,6 @@ export function UpcomingEvents() {
             <CalendarIcon className="w-6 h-6" strokeWidth={2} />
           </div>
           <p className="font-semibold text-foreground text-sm">No upcoming events</p>
-          <p className="text-xs text-muted-foreground mt-1">
-            Events will appear here once created
-          </p>
         </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.7fr)] items-start">
@@ -182,9 +181,7 @@ export function UpcomingEvents() {
                 onViewAll={() => navigate("/events")}
               />
             ) : selectedDate ? (
-              <p className="text-xs text-muted-foreground text-center py-4">
-                No events on this day. Try another date or view all events.
-              </p>
+              <p className="text-sm text-muted-foreground text-center py-4">No events this day</p>
             ) : null}
           </div>
         </div>

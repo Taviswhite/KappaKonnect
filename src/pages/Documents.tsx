@@ -1,3 +1,4 @@
+import { activeChapterId } from "@/lib/active-chapter";
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -68,6 +69,7 @@ const Documents = () => {
       const { data, error } = await supabase
         .from("document_folders")
         .select("id, name, created_by")
+        .eq("chapter_id", activeChapterId())
         .order("name", { ascending: true });
       if (error) throw error;
       return data ?? [];
@@ -81,6 +83,7 @@ const Documents = () => {
       const { data, error } = await supabase
         .from("documents")
         .select("id, name, file_type, file_size, file_url, folder_id, requires_signature, total_signers, updated_at, created_by")
+        .eq("chapter_id", activeChapterId())
         .order("updated_at", { ascending: false });
       if (error) throw error;
       return data ?? [];
@@ -228,7 +231,6 @@ const Documents = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground">Documents</h1>
-            <p className="text-muted-foreground mt-1">Manage and sign important documents</p>
           </div>
           <div className="flex items-center gap-3 flex-wrap">
             <CreateFolderDialog>
@@ -343,10 +345,7 @@ const Documents = () => {
             ) : filteredDocuments.length === 0 ? (
               <div className="glass-card rounded-xl p-12 text-center">
                 <FileText className="w-12 h-12 mx-auto text-muted-foreground mb-4" />
-                <p className="font-medium text-foreground">No documents yet</p>
-                <p className="text-sm text-muted-foreground mt-1">
-                  {search ? "No documents match your search." : "Upload a document or create a folder to get started."}
-                </p>
+                <p className="font-medium text-foreground">{search ? "No documents found" : "No documents yet"}</p>
                 {!search && (
                   <CreateDocumentDialog folderId={selectedFolderId ?? undefined}>
                     <Button variant="hero" size="sm" className="mt-4">

@@ -1,3 +1,4 @@
+import { activeChapterId } from "@/lib/active-chapter";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -121,6 +122,7 @@ export function CreateTaskDialog({ children, task }: TaskFormDialogProps) {
     } else {
       const res = await supabase.from("tasks").insert({
         ...fields,
+        chapter_id: activeChapterId(),
         assigned_to: canAssignTasks ? requestedAssignee : null,
         created_by: user.id,
         status: "todo",

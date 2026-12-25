@@ -1,3 +1,4 @@
+import { activeChapterId } from "@/lib/active-chapter";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -75,6 +76,7 @@ export function TaskCard({ task }: { task: TaskRow }) {
     mutationFn: async () => {
       if (!user) throw new Error("Not signed in");
       const { error } = await supabase.from("tasks").insert({
+        chapter_id: activeChapterId(),
         title: `${task.title} (Copy)`.slice(0, 200),
         description: task.description,
         status: "todo",

@@ -1,3 +1,7 @@
+import { ChapterAccessCard } from "@/components/admin/ChapterAccessCard";
+import { fetchMemberDirectory } from "@/hooks/use-member-directory";
+import { fetchChapterRoles } from "@/lib/chapter-roles";
+import { activeChapterId } from "@/lib/active-chapter";
 import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { AppLayout } from "@/components/layout/AppLayout";
@@ -107,13 +111,7 @@ const AdminPanel = () => {
   const { data: profiles = [], isLoading: profilesLoading } = useQuery({
     queryKey: ["all-profiles"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("*")
-        .order("full_name", { ascending: true });
-      
-      if (error) throw error;
-      return data;
+      return fetchMemberDirectory();
     },
   });
 
@@ -121,12 +119,7 @@ const AdminPanel = () => {
   const { data: userRoles = [], isLoading: rolesLoading } = useQuery({
     queryKey: ["all-user-roles"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("user_roles")
-        .select("*");
-      
-      if (error) throw error;
-      return data;
+      return fetchChapterRoles();
     },
   });
 
@@ -137,7 +130,8 @@ const AdminPanel = () => {
       // Fetch attendance records
       const { data: attendanceData, error: attendanceError } = await supabase
         .from("attendance")
-        .select("*")
+        .select("id, user_id, event_id, checked_in_at, events!inner(chapter_id)")
+        .eq("events.chapter_id", activeChapterId())
         .order("checked_in_at", { ascending: false })
         .limit(100);
       
@@ -160,6 +154,7 @@ const AdminPanel = () => {
       const { data: eventsData, error: eventsError } = await supabase
         .from("events")
         .select("id, title, start_time, location")
+        .eq("chapter_id", activeChapterId())
         .in("id", eventIds);
       
       if (eventsError) throw eventsError;
@@ -181,6 +176,7 @@ const AdminPanel = () => {
       const { data, error } = await supabase
         .from("events")
         .select("id, title, created_at")
+        .eq("chapter_id", activeChapterId())
         .order("created_at", { ascending: false })
         .limit(15);
       if (error) throw error;
@@ -196,6 +192,7 @@ const AdminPanel = () => {
       const { data, error } = await supabase
         .from("tasks")
         .select("id, title, created_at, status")
+        .eq("chapter_id", activeChapterId())
         .order("created_at", { ascending: false })
         .limit(15);
       if (error) throw error;
@@ -212,6 +209,7 @@ const AdminPanel = () => {
       const { data, error } = await supabase
         .from("events")
         .select("id, title, start_time, location")
+        .eq("chapter_id", activeChapterId())
         .gte("start_time", now)
         .order("start_time", { ascending: true })
         .limit(50);
@@ -229,6 +227,7 @@ const AdminPanel = () => {
       const { count, error } = await supabase
         .from("tasks")
         .select("*", { count: "exact", head: true })
+        .eq("chapter_id", activeChapterId())
         .lt("due_date", now)
         .neq("status", "completed");
       if (error) throw error;
@@ -245,6 +244,7 @@ const AdminPanel = () => {
       const { data, error } = await supabase
         .from("tasks")
         .select("id, title, due_date, status, priority, assigned_to, committee")
+        .eq("chapter_id", activeChapterId())
         .lt("due_date", now)
         .neq("status", "completed")
         .order("due_date", { ascending: true })
@@ -262,6 +262,7 @@ const AdminPanel = () => {
       const { data, error } = await supabase
         .from("tasks")
         .select("id, title, due_date, status, priority, assigned_to, committee, created_at")
+        .eq("chapter_id", activeChapterId())
         .order("due_date", { ascending: true, nullsFirst: false })
         .limit(200);
       if (error) throw error;
@@ -283,6 +284,7 @@ const AdminPanel = () => {
       const { data, error } = await supabase
         .from("audit_log")
         .select("id, user_id, action_type, target_type, target_id, details, created_at, source")
+        .eq("chapter_id", activeChapterId())
         .order("created_at", { ascending: false })
         .limit(100);
       if (error) throw error;
@@ -316,6 +318,7 @@ const AdminPanel = () => {
       const { data, error } = await supabase
         .from("violations")
         .select("id, user_id, violation_type, description, severity, created_by, created_at, resolved_at, resolved_by")
+        .eq("chapter_id", activeChapterId())
         .order("created_at", { ascending: false })
         .limit(100);
       if (error) throw error;
@@ -532,6 +535,7 @@ const AdminPanel = () => {
   ): Promise<boolean> => {
     if (!user?.id) return false;
     const { error } = await supabase.from("audit_log").insert({
+      chapter_id: activeChapterId(),
       user_id: user.id,
       action_type,
       target_type: target_type ?? null,
@@ -558,30 +562,25 @@ const AdminPanel = () => {
     toast.success("Committee updated");
   };
 
-  // Only admins may change roles (enforced by RLS on user_roles); every change
+  // Only admins may change roles (enforced by set_chapter_member_role); every change
   // is audited by a database trigger, so no client-side audit write is needed.
   const updateMemberRole = async (userId: string, newRole: AppRole) => {
     if (userId === user?.id && newRole !== "admin") {
       const ok = window.confirm("You are removing your own admin access. You will lose access to this panel. Continue?");
       if (!ok) return;
     }
-    // Add the new role first so the member is never left without one, then
-    // remove any others.
-    const { error: upsertError } = await supabase
-      .from("user_roles")
-      .upsert({ user_id: userId, role: newRole }, { onConflict: "user_id,role", ignoreDuplicates: true });
-    if (upsertError) {
-      toast.error(upsertError.code === "42501" ? "Only admins can change roles." : "Failed to update role");
+    const { error } = await supabase.rpc("set_chapter_member_role", {
+      _chapter_id: activeChapterId(),
+      _user_id: userId,
+      _role: newRole,
+    });
+    if (error) {
+      toast.error(/at least one admin/.test(error.message) ? "A chapter needs at least one admin." : "Failed to update role");
       return;
     }
-    const { error: cleanupError } = await supabase.from("user_roles").delete().eq("user_id", userId).neq("role", newRole);
     queryClient.invalidateQueries({ queryKey: ["all-user-roles"] });
     queryClient.invalidateQueries({ queryKey: ["member-count"] });
     queryClient.invalidateQueries({ queryKey: ["admin-audit-log"] });
-    if (cleanupError) {
-      toast.warning(`Added ${newRole.replace(/_/g, " ")}, but the previous role could not be removed. Refresh and try again.`);
-      return;
-    }
     toast.success(`Role updated to ${newRole.replace(/_/g, " ")}`);
   };
 
@@ -593,6 +592,7 @@ const AdminPanel = () => {
       return;
     }
     const { error } = await supabase.from("violations").insert({
+      chapter_id: activeChapterId(),
       user_id: newViolation.user_id,
       violation_type: newViolation.violation_type.trim(),
       description: newViolation.description.trim() || null,
@@ -642,6 +642,7 @@ const AdminPanel = () => {
             const hasOpen = openViolationTypesByUser.get(member.user_id)?.has("Low attendance");
             if (!hasOpen) {
               const { error } = await supabase.from("violations").insert({
+                chapter_id: activeChapterId(),
                 user_id: member.user_id,
                 violation_type: "Low attendance",
                 description: `Auto: attendance below ${Math.round(AUTOMATED_VIOLATION_ATTENDANCE_THRESHOLD * 100)}% (current: ${Math.round(rate * 100)}% of ${memberAttendanceRate.totalEventsWithAttendance} events).`,
@@ -664,6 +665,7 @@ const AdminPanel = () => {
         const hasOpen = openViolationTypesByUser.get(userId)?.has("Overdue task");
         if (!hasOpen) {
           const { error } = await supabase.from("violations").insert({
+            chapter_id: activeChapterId(),
             user_id: userId,
             violation_type: "Overdue task",
             description: "Auto: member has one or more overdue assigned task(s).",
@@ -819,9 +821,6 @@ const AdminPanel = () => {
               <Shield className="w-8 h-8 text-primary" />
               Admin Panel
             </h1>
-            <p className="text-muted-foreground mt-1">
-              Manage users, roles, and system settings
-            </p>
           </div>
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={handleRefresh}>
@@ -911,7 +910,6 @@ const AdminPanel = () => {
               <section className="rounded-xl border border-border bg-card shadow-sm overflow-hidden">
                 <LineGraphStatistics
                   title="Key Metrics"
-                  subtitle="Chapter health: members, attendance, and activity over time"
                   members={atAGlance.activeMembers}
                   attendance={atAGlance.lastEventAttendancePct}
                   events={atAGlance.upcomingThisMonth}
@@ -933,7 +931,6 @@ const AdminPanel = () => {
                     <div className="p-12 text-center">
                       <CheckCircle2 className="h-12 w-12 text-muted-foreground mx-auto mb-3 opacity-50" />
                       <p className="text-sm font-medium">No attendance records yet</p>
-                      <p className="text-xs text-muted-foreground">Records appear when members check in to events.</p>
                     </div>
                   ) : (
                     <div className="overflow-x-auto">
@@ -975,7 +972,7 @@ const AdminPanel = () => {
                   )}
                   {attendanceRecords.length > 15 && (
                     <div className="px-4 py-2 border-t border-border text-center">
-                      <p className="text-xs text-muted-foreground">Showing latest 15. View full list in Members tab.</p>
+                      <p className="text-xs text-muted-foreground">Latest 15 of {attendanceRecords.length}</p>
                     </div>
                   )}
                 </div>
@@ -1027,13 +1024,12 @@ const AdminPanel = () => {
           </CardContent>
         </Card>
 
+        {hasRole("admin") && <ChapterAccessCard />}
+
         {/* Users Table */}
         <Card className="glass-card border-0">
           <CardHeader>
             <CardTitle>User Management</CardTitle>
-            <CardDescription>
-              Manage user roles and permissions. Use the Role dropdown to change a user&apos;s role.
-            </CardDescription>
           </CardHeader>
           <CardContent>
             {isLoading ? (
@@ -1177,9 +1173,6 @@ const AdminPanel = () => {
                   <ClipboardList className="w-5 h-5" />
                   Tasks & Committees
                 </CardTitle>
-                <CardDescription>
-                  All tasks with status, committee, and assignee. Open the Tasks page to create or manage tasks.
-                </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
                 <div className="flex items-center justify-between flex-wrap gap-2">
@@ -1283,9 +1276,6 @@ const AdminPanel = () => {
                   </div>
                 </div>
               </div>
-              <p className="text-xs text-muted-foreground">
-                Review the Audit Log tab for security-related actions (role changes, settings, violations).
-              </p>
             </div>
           </TabsContent>
 
@@ -1296,14 +1286,10 @@ const AdminPanel = () => {
                   <TrendingUp className="w-5 h-5" />
                   Analytics & Chapter Health
                 </CardTitle>
-                <CardDescription>
-                  Chapter health: attendance, members, events, and tasks. Export reports below.
-                </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
                 <ChapterHealthChart
                   title="Chapter Health"
-                  subtitle="Toggle metrics below to show or hide in the chart"
                   attendance={atAGlance.lastEventAttendancePct}
                   members={atAGlance.activeMembers}
                   events={atAGlance.upcomingThisMonth}
@@ -1329,9 +1315,6 @@ const AdminPanel = () => {
                   <FileText className="w-5 h-5" />
                   Audit Log
                 </CardTitle>
-                <CardDescription>
-                  Who did what. Committee updates, settings changes, and violations are logged here.
-                </CardDescription>
               </CardHeader>
               <CardContent>
                 {auditLogEntries.length === 0 ? (
@@ -1423,9 +1406,6 @@ const AdminPanel = () => {
                   <Scale className="w-5 h-5" />
                   Violation Tracking (Admin-Only)
                 </CardTitle>
-                <CardDescription>
-                  Track member violations. Add new violations and mark as resolved when addressed.
-                </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex justify-end">
@@ -1554,41 +1534,6 @@ const AdminPanel = () => {
             </Card>
           </TabsContent>
         </Tabs>
-
-        {/* Admin Info */}
-        <Card className="border-primary/30 bg-primary/5">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-primary">
-              <Shield className="w-5 h-5" />
-              Admin Controls
-            </CardTitle>
-            <CardDescription>
-              As an admin, you have full control over the application. Use this panel to manage user roles and permissions.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="p-4 rounded-lg bg-secondary/20">
-                <h4 className="font-semibold mb-2 flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-green-500" />
-                  Role Management
-                </h4>
-                <p className="text-sm text-muted-foreground">
-                  Use the Role dropdown in the Members tab to change any user&apos;s role. You can assign Admin, E-Board, Committee Chairman, Member, or Alumni roles.
-                </p>
-              </div>
-              <div className="p-4 rounded-lg bg-secondary/20">
-                <h4 className="font-semibold mb-2 flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4 text-yellow-500" />
-                  Important Notes
-                </h4>
-                <p className="text-sm text-muted-foreground">
-                  Be careful when assigning Admin roles. Admins have full access to all features and can manage other users' roles.
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
       </div>
     </AppLayout>
   );

@@ -1,5 +1,5 @@
 import { AppLayout } from "@/components/layout/AppLayout";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
@@ -247,9 +247,6 @@ export default function Notifications() {
             <h1 className="text-3xl font-display font-bold text-foreground">
               Notifications
             </h1>
-            <p className="text-muted-foreground mt-1">
-              Stay updated with chapter activities
-            </p>
           </div>
           <div className="flex gap-2 flex-wrap">
             {isAdminOrEBoard && (
@@ -371,9 +368,6 @@ export default function Notifications() {
                   <Settings className="w-5 h-5" />
                   Preferences
                 </CardTitle>
-                <CardDescription>
-                  Choose what notifications you receive
-                </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-4">

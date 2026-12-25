@@ -1,9 +1,9 @@
+import { fetchChapterRoles } from "@/lib/chapter-roles";
 import { useState } from "react";
 import { ChevronDown, ChevronUp, Users } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { cn, resolveAvatarUrl } from "@/lib/utils";
 import XScroll from "@/components/ui/x-scroll";
 import { fetchMemberDirectory } from "@/hooks/use-member-directory";
@@ -85,23 +85,10 @@ export function EBoardCard() {
         throw profilesError;
       });
 
-      const { data: roles, error: rolesError } = await supabase
-        .from("user_roles")
-        .select("user_id, role")
-        .eq("role", "e_board");
+      const roles = await fetchChapterRoles();
+      const adminUserIds = new Set(roles.filter((r) => r.role === "admin").map((r) => r.user_id));
 
-      if (rolesError) {
-        console.error("Error loading roles for E-board:", rolesError);
-        throw rolesError;
-      }
-
-      const { data: adminRoles } = await supabase
-        .from("user_roles")
-        .select("user_id")
-        .eq("role", "admin");
-      const adminUserIds = new Set(adminRoles?.map((r) => r.user_id) || []);
-
-      const eboardUserIds = new Set(roles?.map((r) => r.user_id) || []);
+      const eboardUserIds = new Set(roles.filter((r) => r.role === "e_board").map((r) => r.user_id));
 
       const eboardMembers: EBoardMember[] =
         profiles
@@ -184,9 +171,6 @@ export function EBoardCard() {
               <Users className="w-6 h-6" strokeWidth={2} />
             </div>
             <p className="font-semibold text-foreground">No E-board members yet</p>
-            <p className="text-xs text-muted-foreground mt-1 max-w-[260px]">
-              Assign members the E-board role to feature them here.
-            </p>
           </div>
         ) : expanded ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pb-1 overflow-auto min-h-0">

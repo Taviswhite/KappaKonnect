@@ -1,3 +1,4 @@
+import { activeChapterId } from "@/lib/active-chapter";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -11,7 +12,7 @@ export const MEMBER_DIRECTORY_QUERY_KEY = ["member-directory"] as const;
 // members (RLS protects email/phone). Anything that lists other members must go
 // through get_member_directory(), which masks contact fields server-side.
 export async function fetchMemberDirectory(): Promise<DirectoryMember[]> {
-  const { data, error } = await supabase.rpc("get_member_directory");
+  const { data, error } = await supabase.rpc("get_member_directory", { _chapter_id: activeChapterId() });
   if (error) throw error;
   return (data ?? []).slice().sort((a, b) => a.full_name.localeCompare(b.full_name));
 }

@@ -1,3 +1,4 @@
+import { activeChapterId } from "@/lib/active-chapter";
 import { supabase } from "@/integrations/supabase/client";
 import { formatCrossingDisplay } from "@/lib/utils";
 import { fetchMemberDirectory, type DirectoryMember } from "@/hooks/use-member-directory";
@@ -35,6 +36,7 @@ export async function fetchAlumniList(user: { id: string } | null | undefined) {
   const { data, error } = await supabase
     .from("alumni")
     .select("id, full_name, email, industry, graduation_year, crossing_year, chapter, line_order, line_label, current_company, current_position, location, linkedin_url, avatar_url, user_id")
+    .eq("chapter_id", activeChapterId())
     .order("graduation_year", { ascending: false });
 
   if (error) {

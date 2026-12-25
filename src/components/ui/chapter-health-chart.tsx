@@ -60,7 +60,7 @@ const chartConfig = {
 
 const ChapterHealthChart = ({
   title = "Chapter Health",
-  subtitle = "Toggle metrics below to show or hide in the chart",
+  subtitle,
   attendance = null,
   members = 0,
   events = 0,

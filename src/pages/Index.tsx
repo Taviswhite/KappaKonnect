@@ -1,10 +1,11 @@
+import { activeChapterId } from "@/lib/active-chapter";
 import { useEffect, useMemo, useState } from "react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { StatCard } from "@/components/dashboard/StatCard";
 import { UpcomingEvents } from "@/components/dashboard/UpcomingEvents";
 import { SendAnnouncementDialog } from "@/components/dialogs/SendAnnouncementDialog";
 import { CreateEventDialog } from "@/components/dialogs/CreateEventDialog";
-import { Users, Calendar, Megaphone, CalendarDays } from "lucide-react";
+import { GraduationCap, Users, Calendar, Megaphone, CalendarDays } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -75,7 +76,7 @@ const Index = () => {
     queryKey: ["member-active-count"],
     queryFn: async () => {
       // Counted server-side: ordinary members cannot read other profiles directly.
-      const { data, error } = await supabase.rpc("get_active_member_count");
+      const { data, error } = await supabase.rpc("get_active_member_count", { _chapter_id: activeChapterId() });
       if (error) throw error;
       return data ?? 0;
     },
@@ -94,9 +95,6 @@ const Index = () => {
           <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground">
             Welcome back, <span className="gradient-text">{firstName}</span>
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Here&apos;s what&apos;s happening in your chapter today.
-          </p>
         </div>
 
         {/* Ordered dashboard sections */}
@@ -117,7 +115,6 @@ const Index = () => {
                         <StatCard
                           title="Active Members"
                           value={activeMemberCount}
-                          change="Excludes admins & alumni"
                           icon={Users}
                           iconColor="primary"
                         />
@@ -125,8 +122,7 @@ const Index = () => {
                       <StatCard
                         title="Alumni Network"
                         value={alumniCount}
-                        change="Registered in directory"
-                        icon={Calendar}
+                        icon={GraduationCap}
                         iconColor="accent"
                       />
                     </div>
@@ -152,9 +148,6 @@ const Index = () => {
                           </div>
                           <div>
                             <p className="font-semibold text-foreground">Add Event</p>
-                            <p className="text-xs text-muted-foreground mt-0.5">
-                              Schedule a new chapter event
-                            </p>
                           </div>
                         </button>
                       </CreateEventDialog>
@@ -170,9 +163,6 @@ const Index = () => {
                           </div>
                           <div>
                             <p className="font-semibold text-foreground">Schedule Meeting</p>
-                            <p className="text-xs text-muted-foreground mt-0.5">
-                              Create a chapter or committee meeting
-                            </p>
                           </div>
                         </button>
                       </CreateEventDialog>
@@ -188,9 +178,6 @@ const Index = () => {
                           </div>
                           <div className="min-w-0 text-left">
                             <p className="font-semibold text-foreground text-sm sm:text-base truncate">Send Announcement</p>
-                            <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">
-                              Notify all members
-                            </p>
                           </div>
                         </Button>
                       </SendAnnouncementDialog>

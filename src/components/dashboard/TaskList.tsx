@@ -1,3 +1,4 @@
+import { activeChapterId } from "@/lib/active-chapter";
 import { CheckCircle2, Circle, Clock, ListTodo } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -31,6 +32,7 @@ export function TaskList() {
       const { data, error } = await supabase
         .from("tasks")
         .select("*")
+        .eq("chapter_id", activeChapterId())
         .or(`assigned_to.eq.${user.id},created_by.eq.${user.id}`)
         .order("due_date", { ascending: true, nullsFirst: false })
         .limit(4);
@@ -72,9 +74,6 @@ export function TaskList() {
             <ListTodo className="w-6 h-6" strokeWidth={2} />
           </div>
           <p className="font-semibold text-foreground">No tasks assigned yet</p>
-          <p className="text-xs text-muted-foreground mt-1">
-            Tasks will appear here when assigned to you
-          </p>
         </div>
       ) : (
         <div className="space-y-3">

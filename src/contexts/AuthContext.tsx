@@ -1,4 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useState, ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { pickChapter, setActiveChapterId } from "@/lib/active-chapter";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, ReactNode } from "react";
 import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
@@ -14,11 +16,29 @@ interface UserRole {
   role: AppRole;
 }
 
+export interface UserChapter {
+  id: string;
+  name: string;
+  role: AppRole;
+  isPrimary: boolean;
+}
+
 interface AuthContextType {
   user: User | null;
   session: Session | null;
   profile: Profile | null;
+  /** The user's role in the active chapter. */
   roles: UserRole[];
+  /** Active memberships in active chapters. */
+  chapters: UserChapter[];
+  activeChapter: UserChapter | null;
+  switchChapter: (id: string) => void;
+  /** Re-reads memberships, e.g. after joining a chapter. */
+  refreshChapters: () => Promise<void>;
+  /** Shows the owner interface; every owner action is re-checked in the database. */
+  isPlatformOwner: boolean;
+  /** Memberships could not be read, which is not the same as having none. */
+  accountError: boolean;
   /** True until the session AND the signed-in user's profile/roles are known. */
   loading: boolean;
   /** True when the current session came from a password-recovery link. */
@@ -49,11 +69,28 @@ function readAuthRedirect(): { recovery: boolean; error: string | null } {
 
 const initialRedirect = readAuthRedirect();
 
+async function fetchUserChapters(userId: string): Promise<UserChapter[]> {
+  // Chapters the user cannot read (inactive ones) drop out of the inner join.
+  const { data, error } = await supabase
+    .from("chapter_memberships")
+    .select("role, is_primary, chapters!inner(id, name)")
+    .eq("user_id", userId)
+    .eq("status", "active");
+  if (error) throw new Error(error.message);
+  return data
+    .map((m) => ({ id: m.chapters.id, name: m.chapters.name, role: m.role, isPrimary: m.is_primary }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [sessionLoaded, setSessionLoaded] = useState(false);
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [roles, setRoles] = useState<UserRole[]>([]);
+  const [chapters, setChapters] = useState<UserChapter[]>([]);
+  const [activeChapter, setActiveChapter] = useState<UserChapter | null>(null);
+  const [isPlatformOwner, setIsPlatformOwner] = useState(false);
+  const [accountError, setAccountError] = useState(false);
+  const queryClient = useQueryClient();
   const [loadedUserId, setLoadedUserId] = useState<string | null>(null);
   const [isPasswordRecovery, setIsPasswordRecovery] = useState(initialRedirect.recovery);
   const [authRedirectError] = useState(initialRedirect.error);
@@ -78,36 +115,67 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const userId = session?.user?.id ?? null;
 
+  const applyChapters = useCallback((list: UserChapter[]) => {
+    const next = pickChapter(list);
+    setActiveChapterId(next?.id ?? null);
+    setChapters(list);
+    setActiveChapter(next);
+  }, []);
+
+  const refreshChapters = useCallback(async () => {
+    if (!userId) return;
+    const list = await fetchUserChapters(userId);
+    applyChapters(list);
+    queryClient.clear();
+  }, [userId, applyChapters, queryClient]);
+
+  const switchChapter = useCallback(
+    (id: string) => {
+      const next = chapters.find((c) => c.id === id);
+      if (!next) return;
+      setActiveChapterId(id);
+      setActiveChapter(next);
+      queryClient.clear();
+    },
+    [chapters, queryClient],
+  );
+
   useEffect(() => {
     if (!userId) {
       setProfile(null);
-      setRoles([]);
+      applyChapters([]);
+      setIsPlatformOwner(false);
       setLoadedUserId(null);
+      queryClient.clear();
       return;
     }
 
     let cancelled = false;
     (async () => {
-      const [profileRes, rolesRes] = await Promise.all([
+      const [profileRes, chaptersRes, ownerRes] = await Promise.all([
         supabase
           .from("profiles")
           .select("id, user_id, full_name, email, phone, avatar_url, graduation_year, committee")
           .eq("user_id", userId)
           .maybeSingle(),
-        supabase.from("user_roles").select("role").eq("user_id", userId),
+        fetchUserChapters(userId).catch((e: Error) => e),
+        supabase.rpc("is_platform_owner"),
       ]);
       if (cancelled) return;
       if (profileRes.error) console.error("Error fetching profile:", profileRes.error.message);
-      if (rolesRes.error) console.error("Error fetching roles:", rolesRes.error.message);
+      const failed = chaptersRes instanceof Error;
+      if (failed) console.error("Error fetching chapters:", chaptersRes.message);
       setProfile(profileRes.data ?? null);
-      setRoles(rolesRes.data ?? []);
+      setAccountError(failed);
+      applyChapters(failed ? [] : chaptersRes);
+      setIsPlatformOwner(ownerRes.data === true);
       setLoadedUserId(userId);
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [userId]);
+  }, [userId, applyChapters, queryClient]);
 
   const loading = !sessionLoaded || (userId !== null && loadedUserId !== userId);
 
@@ -176,12 +244,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = async () => {
     await supabase.auth.signOut();
     setProfile(null);
-    setRoles([]);
+    applyChapters([]);
     setIsPasswordRecovery(false);
   };
 
   const completePasswordRecovery = useCallback(() => setIsPasswordRecovery(false), []);
 
+  const roles = useMemo<UserRole[]>(() => (activeChapter ? [{ role: activeChapter.role }] : []), [activeChapter]);
   const hasRole = useCallback((role: AppRole) => roles.some((r) => r.role === role), [roles]);
 
   return (
@@ -191,6 +260,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         session,
         profile,
         roles,
+        chapters,
+        activeChapter,
+        switchChapter,
+        refreshChapters,
+        isPlatformOwner,
+        accountError,
         loading,
         isPasswordRecovery,
         authRedirectError,

@@ -1,3 +1,4 @@
+import { activeChapterId } from "@/lib/active-chapter";
 import { useState } from "react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -36,6 +37,7 @@ const Tasks = () => {
       const { data, error } = await supabase
         .from("tasks")
         .select("*")
+        .eq("chapter_id", activeChapterId())
         .order("due_date", { ascending: true, nullsFirst: false });
       
       if (error) throw error;
@@ -74,7 +76,6 @@ const Tasks = () => {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground">Tasks</h1>
-            <p className="text-muted-foreground mt-1">Manage committee assignments and track progress</p>
           </div>
           <CreateTaskDialog>
             <Button variant="hero" size="sm">
@@ -198,7 +199,6 @@ const Tasks = () => {
           <div className="glass-card rounded-xl p-12 text-center">
             <ListTodo className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
             <h3 className="text-xl font-display font-bold text-foreground mb-2">No tasks yet</h3>
-            <p className="text-muted-foreground mb-6">Create your first task to get started</p>
             <CreateTaskDialog>
               <Button variant="hero">
                 <Plus className="w-4 h-4 mr-2" />
