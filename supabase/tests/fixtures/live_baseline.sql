@@ -19,6 +19,14 @@ CREATE TABLE public.profiles (
   crossing_year integer,
   chapter text,
   line_order integer,
+  graduation_year integer,
+  linkedin_url text,
+  bio text,
+  line_name text,
+  current_company text,
+  current_position text,
+  industry text,
+  location text,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
@@ -140,6 +148,42 @@ CREATE TABLE public.documents (
   shared_with uuid[] DEFAULT ARRAY[]::uuid[],
   shared_with_roles text[] DEFAULT ARRAY[]::text[]
 );
+
+-- Tables added to this snapshot on 2026-12-25 (columns as live before chapters).
+CREATE TABLE public.attendance (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  event_id uuid NOT NULL REFERENCES public.events(id) ON DELETE CASCADE,
+  checked_in_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (user_id, event_id)
+);
+CREATE TABLE public.alumni (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+  full_name text NOT NULL,
+  email text,
+  graduation_year integer NOT NULL,
+  is_featured boolean DEFAULT false
+);
+CREATE TABLE public.chapter_settings (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  chapter_name text,
+  charter_year integer,
+  semester text,
+  attendance_threshold_pct integer DEFAULT 70,
+  dues_amount_cents integer,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE public.document_signatures (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  document_id uuid NOT NULL REFERENCES public.documents(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  signed_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE public.attendance ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.alumni ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.chapter_settings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.document_signatures ENABLE ROW LEVEL SECURITY;
 
 CREATE TABLE public.audit_log (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

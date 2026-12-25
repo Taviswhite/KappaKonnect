@@ -23,7 +23,7 @@ export type Db = PGlite & {
   asAnon: () => Promise<void>;
   asService: () => Promise<void>;
   asSuperuser: () => Promise<void>;
-  createUser: (opts?: { role?: string; fullName?: string; email?: string; phone?: string }) => Promise<string>;
+  createUser: (opts?: { role?: string; fullName?: string; email?: string; phone?: string; noChapter?: boolean }) => Promise<string>;
 };
 
 export async function createDb(options: { applyPending?: boolean } = {}): Promise<Db> {
@@ -63,7 +63,7 @@ export async function createDb(options: { applyPending?: boolean } = {}): Promis
   db.asSuperuser = async () => {
     await setClaims(null);
   };
-  db.createUser = async ({ role = "member", fullName, email, phone } = {}) => {
+  db.createUser = async ({ role = "member", fullName, email, phone, noChapter } = {}) => {
     await db.asSuperuser();
     const id = randomUUID();
     const mail = email ?? `${id.slice(0, 8)}@example.test`;
@@ -73,6 +73,13 @@ export async function createDb(options: { applyPending?: boolean } = {}): Promis
       JSON.stringify({ full_name: fullName ?? `User ${id.slice(0, 4)}` }),
     ]);
     if (phone) await pg.query("UPDATE public.profiles SET phone = $1 WHERE user_id = $2", [phone, id]);
+    // New accounts join no chapter by themselves; most tests want a member.
+    if (applyPending && !noChapter) {
+      await pg.query(
+        "INSERT INTO public.chapter_memberships (chapter_id, user_id) SELECT id, $1 FROM public.chapters WHERE settings->>'is_default' = 'true' ON CONFLICT DO NOTHING",
+        [id],
+      );
+    }
     if (role !== "member") {
       await pg.query("UPDATE public.user_roles SET role = $1::public.app_role WHERE user_id = $2", [role, id]);
     }

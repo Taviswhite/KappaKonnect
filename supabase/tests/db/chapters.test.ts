@@ -28,7 +28,7 @@ describe("chapter foundation", () => {
     alpha = (await db.query<{ id: string }>("INSERT INTO public.chapters (name) VALUES ('Alpha') RETURNING id")).rows[0].id;
   }, 60_000);
 
-  it("enrols new signups in the default chapter with their role", async () => {
+  it("mirrors legacy roles into the default chapter", async () => {
     expect(await roleIn(member, xi)).toBe("member");
     expect(await roleIn(admin, xi)).toBe("admin");
   });
@@ -73,7 +73,8 @@ describe("chapter foundation", () => {
 
   it("blocks members from promoting themselves", async () => {
     await db.asUser(member);
-    await db.query("UPDATE public.chapter_memberships SET role = 'admin' WHERE user_id = $1", [member]);
+    await expectDenied(db.query("UPDATE public.chapter_memberships SET role = 'admin' WHERE user_id = $1", [member]), DENIED);
+    await expectDenied(db.query("SELECT public.set_chapter_member_role($1, $2, 'admin')", [xi, member]), DENIED);
     expect(await roleIn(member, xi)).toBe("member");
     await db.asUser(member);
     await expectDenied(
@@ -94,10 +95,12 @@ describe("chapter foundation", () => {
     };
     await db.asUser(member);
     expect(await visible()).toEqual([0, 0]);
-    await expectDenied(db.query("SELECT public.join_chapter_with_code('WRONGCODE9')"), /Invalid or inactive/);
-    await db.query("SELECT public.join_chapter_with_code($1)", [code.toLowerCase()]);
+    const join = async (c: string) =>
+      (await db.query<{ r: { status: string } }>("SELECT public.join_chapter_with_code($1) AS r", [c])).rows[0].r.status;
+    expect(await join("WRONGCODE9")).toBe("invalid");
+    expect(await join(code.toLowerCase())).toBe("joined");
     expect(await visible()).toEqual([1, 1]);
-    await expectDenied(db.query("SELECT public.join_chapter_with_code($1)", [code]), /Already a member/);
+    expect(await join(code)).toBe("already_member");
   });
 
   it("drops chapter privileges when the legacy role is removed", async () => {
