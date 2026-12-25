@@ -47,3 +47,9 @@ it("moves with the arrow keys and closes", () => {
   fireEvent.click(screen.getByRole("button", { name: "Close" }));
   expect(close).toHaveBeenCalledOnce();
 });
+
+it("says so when a video cannot play", () => {
+  render(<Reels posts={[post("a", "video")]} onClose={() => undefined} />);
+  fireEvent.error(document.querySelector("video")!);
+  expect(screen.getByRole("alert").textContent).toBe("This video cannot play on this device");
+});

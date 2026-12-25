@@ -13,14 +13,16 @@ import { cn } from "@/lib/utils";
 function ReelVideo({ src, label, active, muted }: { src: string; label: string; active: boolean; muted: boolean }) {
   const video = useRef<HTMLVideoElement>(null);
   const [paused, setPaused] = useState(true);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     if (active) video.current?.play()?.catch(() => undefined);
     else video.current?.pause();
   }, [active]);
   const toggle = () => { if (video.current?.paused) void video.current.play().catch(() => undefined); else video.current?.pause(); };
+  if (failed) return <p role="alert" className="flex h-full items-center justify-center px-8 text-center">This video cannot play on this device</p>;
   return (
     <button type="button" onClick={toggle} aria-label={`${paused ? "Play" : "Pause"} ${label}`} className="relative h-full w-full">
-      <video ref={video} src={src} muted={muted} loop playsInline preload="metadata" onPlay={() => setPaused(false)} onPause={() => setPaused(true)} className="h-full w-full object-contain" />
+      <video ref={video} src={src} muted={muted} loop playsInline preload="metadata" onPlay={() => setPaused(false)} onPause={() => setPaused(true)} onError={() => setFailed(true)} className="h-full w-full object-contain" />
       {paused && <Play aria-hidden="true" className="absolute left-1/2 top-1/2 h-16 w-16 -translate-x-1/2 -translate-y-1/2 fill-white/90 text-white/90 drop-shadow" />}
     </button>
   );
