@@ -1,11 +1,10 @@
 import { activeChapterId } from "@/lib/active-chapter";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { AppLayout } from "@/components/layout/AppLayout";
-import { StatCard } from "@/components/dashboard/StatCard";
 import { UpcomingEvents } from "@/components/dashboard/UpcomingEvents";
 import { SendAnnouncementDialog } from "@/components/dialogs/SendAnnouncementDialog";
 import { CreateEventDialog } from "@/components/dialogs/CreateEventDialog";
-import { GraduationCap, Users, Calendar, Megaphone, CalendarDays } from "lucide-react";
+import { Calendar, Megaphone } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -26,7 +25,7 @@ import { ChapterAdvisors } from "@/components/dashboard/ChapterAdvisors";
 import { fetchAlumniList } from "@/lib/alumni-data";
 
 const Index = () => {
-  const { profile, hasRole, user } = useAuth();
+  const { hasRole, user } = useAuth();
 
   const [dashboardPreferences, setDashboardPreferences] = useState<DashboardPreferences>(
     () => getDashboardPreferences(user?.id),
@@ -39,11 +38,6 @@ const Index = () => {
     setDashboardPreferences(getDashboardPreferences(user?.id));
     setDashboardOrder(getDashboardOrder(user?.id));
   }, [user?.id]);
-
-  const firstName = useMemo(
-    () => profile?.full_name?.split(" ")[0].split("@")[0] || "Member",
-    [profile?.full_name]
-  );
 
   const canViewSensitiveStats =
     hasRole("admin") || hasRole("e_board") || hasRole("committee_chairman");
@@ -89,101 +83,44 @@ const Index = () => {
 
   return (
     <AppLayout>
-      <div className="space-y-8 sm:space-y-10">
-        {/* Welcome */}
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground break-words">
-            Welcome back, <span className="gradient-text">{firstName}</span>
-          </h1>
-        </div>
-
+      <div className="mx-auto max-w-5xl space-y-6">
         {/* Ordered dashboard sections */}
         {dashboardOrder
           .filter((key) => dashboardPreferences[key])
           .map((key) => {
             switch (key) {
               case "stats":
-              case "recentActivity": {
-                const statsAndActivityIndex = dashboardOrder.findIndex(
-                  (k) => k === "stats" || k === "recentActivity"
-                );
-                if (key !== dashboardOrder[statsAndActivityIndex]) return null;
                 return (
-                  <section key="stats-recentActivity" className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
-                    <div className="flex flex-col gap-4">
-                      {canViewSensitiveStats && (
-                        <StatCard
-                          title="Active Members"
-                          value={activeMemberCount}
-                          icon={Users}
-                          iconColor="primary"
-                        />
-                      )}
-                      <StatCard
-                        title="Alumni Network"
-                        value={alumniCount}
-                        icon={GraduationCap}
-                        iconColor="accent"
-                      />
+                  <dl key={key} className="grid auto-cols-fr grid-flow-col divide-x divide-border rounded-lg border border-border bg-card">
+                    {canViewSensitiveStats && (
+                      <div className="p-4">
+                        <dt className="text-sm text-muted-foreground">Active members</dt>
+                        <dd className="text-2xl font-bold tabular-nums">{activeMemberCount}</dd>
+                      </div>
+                    )}
+                    <div className="p-4">
+                      <dt className="text-sm text-muted-foreground">Alumni</dt>
+                      <dd className="text-2xl font-bold tabular-nums">{alumniCount}</dd>
                     </div>
-                    <div className="min-h-0">
-                      <RecentActivity />
-                    </div>
-                  </section>
+                  </dl>
                 );
-              }
+              case "recentActivity":
+                return <RecentActivity key={key} />;
               case "quickActions": {
                 if (!canCreateEvents && !canSendAnnouncements) return null;
                 return (
-                  <section key={key} className="w-full">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 w-full">
-                      {canCreateEvents && (
+                  <div key={key} className="flex flex-wrap gap-2">
+                    {canCreateEvents && (
                       <CreateEventDialog>
-                        <button
-                          className="group glass-card rounded-xl p-4 sm:p-5 flex items-center gap-4 card-hover card-press text-left"
-                          aria-label="Add event"
-                        >
-                          <div className="icon-container icon-container-primary group-hover:scale-105 transition-transform duration-150">
-                            <Calendar className="w-5 h-5 sm:w-6 sm:h-6" strokeWidth={2} />
-                          </div>
-                          <div>
-                            <p className="font-semibold text-foreground">Add Event</p>
-                          </div>
-                        </button>
+                        <Button variant="outline" className="h-11 flex-1"><Calendar className="mr-2 h-4 w-4" />Add event</Button>
                       </CreateEventDialog>
-                      )}
-                      {canCreateEvents && (
-                      <CreateEventDialog>
-                        <button
-                          className="group glass-card rounded-xl p-4 sm:p-5 flex items-center gap-4 card-hover card-press text-left border border-border hover:border-primary/20 transition-colors duration-150"
-                          aria-label="Schedule meeting"
-                        >
-                          <div className="icon-container icon-container-accent group-hover:scale-105 transition-transform duration-150">
-                            <CalendarDays className="w-5 h-5 sm:w-6 sm:h-6" strokeWidth={2} />
-                          </div>
-                          <div>
-                            <p className="font-semibold text-foreground">Schedule Meeting</p>
-                          </div>
-                        </button>
-                      </CreateEventDialog>
-                      )}
-                      {canSendAnnouncements && (
+                    )}
+                    {canSendAnnouncements && (
                       <SendAnnouncementDialog>
-                        <Button
-                          variant="ghost"
-                          className="group h-auto w-full justify-start glass-card rounded-xl p-4 sm:p-5 flex items-center gap-4 card-hover card-press border border-border hover:border-primary/20 transition-colors duration-150"
-                        >
-                          <div className="icon-container icon-container-accent group-hover:scale-105 transition-transform duration-150 shrink-0">
-                            <Megaphone className="w-5 h-5 sm:w-6 sm:h-6" strokeWidth={2} />
-                          </div>
-                          <div className="min-w-0 text-left">
-                            <p className="font-semibold text-foreground text-sm sm:text-base truncate">Send Announcement</p>
-                          </div>
-                        </Button>
+                        <Button variant="outline" className="h-11 flex-1"><Megaphone className="mr-2 h-4 w-4" />Announce</Button>
                       </SendAnnouncementDialog>
-                      )}
-                    </div>
-                  </section>
+                    )}
+                  </div>
                 );
               }
               case "advisors":

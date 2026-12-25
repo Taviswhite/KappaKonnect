@@ -3,7 +3,6 @@ import { filterEvents, localInputToIso } from "./events";
 import { validateNewPassword } from "./password-policy";
 
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
-const { attachmentPath, validateAttachment } = await import("@/components/chat/chat-data");
 
 describe("event time handling", () => {
   it("interprets datetime-local values in the device time zone, not UTC", () => {
@@ -43,28 +42,5 @@ describe("new password policy", () => {
     expect(validateNewPassword("x".repeat(73), "x".repeat(73))).toMatch(/at most 72/);
     expect(validateNewPassword("long enough", "long enougH")).toBe("Passwords do not match");
     expect(validateNewPassword("long enough", "long enough")).toBeNull();
-  });
-});
-
-describe("chat attachments", () => {
-  const file = (name: string, type: string, size: number) => new File([new Uint8Array(size)], name, { type });
-
-  it("accepts images, PDFs and Word documents up to 10 MB", () => {
-    expect(validateAttachment(file("a.pdf", "application/pdf", 1024))).toBeNull();
-    expect(validateAttachment(file("a.png", "image/png", 1024))).toBeNull();
-  });
-
-  it("rejects other types and oversized files", () => {
-    expect(validateAttachment(file("a.html", "text/html", 10))).toMatch(/Only images/);
-    expect(validateAttachment(file("a.svg", "image/svg+xml", 10))).toMatch(/Only images/);
-    expect(validateAttachment(file("big.pdf", "application/pdf", 10 * 1024 * 1024 + 1))).toMatch(/10 MB/);
-  });
-
-  it("builds a path scoped to channel and uploader with a sanitised name", () => {
-    const path = attachmentPath("chan", "user", "../../etc/passwd <script>.pdf");
-    expect(path.startsWith("chan/user/")).toBe(true);
-    expect(path.split("/")).toHaveLength(3);
-    expect(path).not.toContain("..");
-    expect(path).not.toMatch(/[<> ]/);
   });
 });

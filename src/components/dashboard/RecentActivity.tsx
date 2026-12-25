@@ -6,7 +6,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { formatDistanceToNow } from "date-fns";
 import {
-  Activity,
   Bell,
   Calendar,
   CheckSquare,
@@ -14,8 +13,7 @@ import {
   MessageSquare,
   Users,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { HomeList, HomeSection } from "./HomeSection";
 
 type ActivityType = "announcement" | "event" | "task" | "message" | "member" | "system";
 
@@ -32,19 +30,19 @@ interface ActivityItem {
 function getActivityIcon(type: ActivityItem["type"]) {
   switch (type) {
     case "announcement":
-      return <Megaphone className="w-5 h-5 text-primary shrink-0" />;
+      return <Megaphone className="w-5 h-5 text-gold shrink-0" />;
     case "event":
-      return <Calendar className="w-5 h-5 text-primary shrink-0" />;
+      return <Calendar className="w-5 h-5 text-gold shrink-0" />;
     case "task":
     case "task_assigned":
-      return <CheckSquare className="w-5 h-5 text-green-500 shrink-0" />;
+      return <CheckSquare className="w-5 h-5 text-gold shrink-0" />;
     case "message":
-      return <MessageSquare className="w-5 h-5 text-blue-500 shrink-0" />;
+      return <MessageSquare className="w-5 h-5 text-gold shrink-0" />;
     case "member":
-      return <Users className="w-5 h-5 text-purple-500 shrink-0" />;
+      return <Users className="w-5 h-5 text-gold shrink-0" />;
     case "system":
     default:
-      return <Bell className="w-5 h-5 text-muted-foreground shrink-0" />;
+      return <Bell className="w-5 h-5 text-gold shrink-0" />;
   }
 }
 
@@ -153,69 +151,39 @@ export function RecentActivity() {
     })),
   ]
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-    .slice(0, 2);
-
-  const activities = realActivities;
+    .slice(0, 4);
 
   return (
-    <div className="glass-card rounded-xl p-4 sm:p-6 animate-fade-in card-hover">
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground">
-          Recent Activity
-        </h2>
-        <Button
-          variant="outline"
-          size="sm"
-          className="text-xs"
-          onClick={() => navigate("/notifications")}
-        >
-          View all
-        </Button>
-      </div>
-
-      {activities.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-10 text-center">
-          <div className="icon-container icon-container-muted mb-3">
-            <Activity className="w-6 h-6" strokeWidth={2} />
-          </div>
-          <p className="font-semibold text-foreground">No recent activity</p>
-        </div>
-      ) : (
-        <div className="max-h-[220px] overflow-y-auto overflow-x-hidden pr-1 space-y-2">
-          {activities.map((activity) => (
-            <button
-              key={activity.id}
-              type="button"
-              onClick={() => {
-                if (activity.link) {
-                  if (activity.link.startsWith("http")) window.open(activity.link, "_blank");
-                  else navigate(activity.link);
-                }
-              }}
-              className={cn(
-                "w-full flex items-start gap-3 p-3 rounded-xl text-left transition-colors duration-150",
-                "hover:bg-muted/50 focus:outline-none focus:ring-2 focus:ring-primary/20",
-                !activity.read && "bg-primary/5 border border-primary/10"
-              )}
-            >
-              <div className="mt-0.5">{getActivityIcon(activity.type)}</div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-foreground line-clamp-1">
-                  {activity.title}
-                </p>
-                {activity.message && (
-                  <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">
-                    {activity.message}
-                  </p>
-                )}
-                <p className="text-xs text-muted-foreground mt-1">
-                  {formatDistanceToNow(new Date(activity.createdAt), { addSuffix: true })}
-                </p>
-              </div>
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
+    <HomeSection title="Latest" to="/notifications">
+      <HomeList
+        items={realActivities}
+        isLoading={notificationsQuery.isLoading || assignedTasksQuery.isLoading}
+        isError={notificationsQuery.isError || assignedTasksQuery.isError}
+        onRetry={() => { refetchNotifications(); refetchAssignedTasks(); }}
+        empty="No recent activity"
+      >
+        {(activity) => (
+          <button
+            type="button"
+            onClick={() => {
+              if (!activity.link) return;
+              if (activity.link.startsWith("http")) window.open(activity.link, "_blank", "noopener");
+              else navigate(activity.link);
+            }}
+            className="flex min-h-[72px] w-full items-center gap-3 p-3 text-left transition-colors hover:bg-muted/50"
+          >
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-muted">{getActivityIcon(activity.type)}</span>
+            <span className="min-w-0 flex-1">
+              <span className="line-clamp-1 font-semibold text-foreground">{activity.title}</span>
+              {activity.message && <span className="line-clamp-1 text-sm text-muted-foreground">{activity.message}</span>}
+              <span className="block text-xs text-muted-foreground">
+                {formatDistanceToNow(new Date(activity.createdAt), { addSuffix: true })}
+              </span>
+            </span>
+            {activity.read === false && <span className="h-2 w-2 shrink-0 rounded-full bg-primary" role="img" aria-label="Unread" />}
+          </button>
+        )}
+      </HomeList>
+    </HomeSection>
   );
 }

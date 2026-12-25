@@ -239,12 +239,31 @@ describe("events, check-in and attendance", () => {
     await expectDenied(db.query("INSERT INTO public.committee_members VALUES ($1, $2, false)", [mine, outsider]), /row-level security/);
   });
 
-  it("validates time zones and closes retired features", async () => {
+  it("does not let an organizer reassign an event or point it at another chapter's file", async () => {
+    const id = await event(1, 2);
+    await db.asUser(admin);
+    await expectDenied(db.query("UPDATE public.events SET created_by = $1 WHERE id = $2", [member, id]), /creator cannot change/);
+    await expectDenied(db.query("UPDATE public.events SET flyer_path = 'other/x.png' WHERE id = $1", [id]), /uploaded to this chapter/);
+  });
+
+  it("validates time zones", async () => {
     await db.asUser(admin);
     await db.query("UPDATE public.chapters SET timezone = 'America/Chicago' WHERE id = $1", [xi]);
     await expectDenied(db.query("UPDATE public.chapters SET timezone = 'Mars/Base' WHERE id = $1", [xi]), /time zone/);
-    for (const t of ["messages", "channels", "channel_members", "direct_messages"]) {
-      await expectDenied(db.query(`SELECT * FROM public.${t}`), /permission denied/);
+  });
+
+  it("keeps old messages and attachments but gives nobody access", async () => {
+    await db.asSuperuser();
+    await db.query("INSERT INTO public.direct_messages (sender_id, recipient_id, content) VALUES ($1, $2, 'old')", [member, admin]);
+    await db.query("INSERT INTO storage.objects (bucket_id, name) VALUES ('chat-attachments', $1)", [`c/${member}/old.pdf`]);
+    for (const who of [() => db.asUser(admin), () => db.asUser(member), () => db.asAnon()]) {
+      await who();
+      for (const t of ["messages", "channels", "channel_members", "direct_messages"]) {
+        await expectDenied(db.query(`SELECT * FROM public.${t}`), /permission denied/);
+      }
+      expect((await db.query("SELECT 1 FROM storage.objects WHERE bucket_id = 'chat-attachments'")).rows).toHaveLength(0);
     }
+    await db.asSuperuser();
+    expect((await db.query("SELECT 1 FROM public.direct_messages WHERE content = 'old'")).rows).toHaveLength(1);
   });
 });

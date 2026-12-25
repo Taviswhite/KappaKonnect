@@ -239,7 +239,7 @@ export default function Settings() {
   const handleDeleteAccount = async () => {
     if (
       !window.confirm(
-        "Permanently delete your account? Your profile, roles and channel posts are removed. Direct messages you exchanged and chapter records stay with the other members, without your name. This cannot be undone.",
+        "Permanently delete your account? Your profile and roles are removed. Chapter records stay with the other members, without your name. This cannot be undone.",
       )
     ) {
       return;

@@ -415,19 +415,6 @@ export default function Notifications() {
                       />
                     </div>
                     <div className="flex items-center justify-between">
-                      <Label htmlFor="messages" className="flex items-center gap-2">
-                        <MessageSquare className="w-4 h-4 text-blue-500" />
-                        Messages
-                      </Label>
-                      <Switch
-                        id="messages"
-                        checked={localPreferences.messages}
-                        onCheckedChange={(checked) =>
-                          setLocalPreferences((p) => ({ ...p, messages: checked }))
-                        }
-                      />
-                    </div>
-                    <div className="flex items-center justify-between">
                       <Label htmlFor="members" className="flex items-center gap-2">
                         <Users className="w-4 h-4 text-purple-500" />
                         Members
@@ -450,16 +437,6 @@ export default function Notifications() {
                     Delivery Methods
                   </h4>
                   <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <Label htmlFor="email">Email notifications</Label>
-                      <Switch
-                        id="email"
-                        checked={localPreferences.email}
-                        onCheckedChange={(checked) =>
-                          setLocalPreferences((p) => ({ ...p, email: checked }))
-                        }
-                      />
-                    </div>
                     <div className="flex items-center justify-between">
                       <Label htmlFor="push">Push notifications</Label>
                       <Switch

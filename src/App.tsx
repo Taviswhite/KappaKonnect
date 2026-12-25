@@ -14,7 +14,6 @@ import Events from "./pages/Events";
 import Members from "./pages/Members";
 import Tasks from "./pages/Tasks";
 import Meetings from "./pages/Meetings";
-import Chat from "./pages/Chat";
 import Attendance from "./pages/Attendance";
 import Alumni from "./pages/Alumni";
 import AlumniProfile from "./pages/AlumniProfile";
@@ -58,7 +57,6 @@ const App = () => (
                 <Route path="/members" element={<ProtectedRoute><Members /></ProtectedRoute>} />
                 <Route path="/tasks" element={<ProtectedRoute><Tasks /></ProtectedRoute>} />
                 <Route path="/meetings" element={<ProtectedRoute><Meetings /></ProtectedRoute>} />
-                <Route path="/chat" element={<ProtectedRoute><Chat /></ProtectedRoute>} />
                 <Route path="/attendance" element={<ProtectedRoute><Attendance /></ProtectedRoute>} />
                 <Route path="/alumni" element={<ProtectedRoute><Alumni /></ProtectedRoute>} />
                 <Route path="/alumni/:id" element={<ProtectedRoute><AlumniProfile /></ProtectedRoute>} />

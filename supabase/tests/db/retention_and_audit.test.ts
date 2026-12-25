@@ -14,23 +14,22 @@ describe("SEC-5 account deletion retention", () => {
     admin = await db.createUser({ role: "admin" });
 
     await db.asUser(leaver);
-    await db.query("INSERT INTO public.direct_messages (sender_id, recipient_id, content) VALUES ($1, $2, 'hi')", [leaver, friend]);
     await db.query("INSERT INTO public.audit_log (user_id, action_type) VALUES ($1, 'did_something')", [leaver]);
     await db.query("INSERT INTO public.tasks (title, created_by) VALUES ('mine', $1)", [leaver]);
-    await db.asUser(friend);
-    await db.query("INSERT INTO public.direct_messages (sender_id, recipient_id, content) VALUES ($1, $2, 'hello back')", [friend, leaver]);
     await db.asUser(admin);
     await db.query("INSERT INTO public.tasks (title, created_by, assigned_to) VALUES ('assigned', $1, $2)", [admin, leaver]);
     await db.query("INSERT INTO public.events (title, start_time, created_by) VALUES ('e', now(), $1)", [admin]);
     await db.asSuperuser();
     await db.query("UPDATE public.events SET created_by = $1", [leaver]);
+    // Messaging is retired, so these stand in for retained history.
+    await db.query("INSERT INTO public.direct_messages (sender_id, recipient_id, content, created_at) VALUES ($1, $2, 'hi', now() - interval '1 minute')", [leaver, friend]);
+    await db.query("INSERT INTO public.direct_messages (sender_id, recipient_id, content) VALUES ($1, $2, 'hello back')", [friend, leaver]);
   });
 
   it("deletes the auth user in one statement without touching other people's rows", async () => {
     await db.asSuperuser();
     await db.query("DELETE FROM auth.users WHERE id = $1", [leaver]);
 
-    await db.asUser(friend);
     const dms = await db.query<{ sender_id: string | null; recipient_id: string | null }>(
       "SELECT sender_id, recipient_id FROM public.direct_messages ORDER BY created_at",
     );

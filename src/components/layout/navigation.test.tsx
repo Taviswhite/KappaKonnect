@@ -1,0 +1,40 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+let role = "member";
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "u1" }, hasRole: (r: string) => r === role }) }));
+vi.mock("@/lib/active-chapter", () => ({ activeChapterId: () => "c1" }));
+vi.mock("@/integrations/supabase/client", () => {
+  const q: Record<string, unknown> = { then: (ok: (v: unknown) => void) => ok({ count: 3, error: null }) };
+  for (const m of ["from", "select", "eq", "neq"]) q[m] = () => q;
+  return { supabase: q };
+});
+import { AppNavBar } from "./AppNavBar";
+
+const show = (path = "/") =>
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter initialEntries={[path]}><AppNavBar /></MemoryRouter>
+    </QueryClientProvider>,
+  );
+
+describe("mobile navigation", () => {
+  afterEach(cleanup);
+
+  it("labels each tab, marks the current page and counts open tasks", async () => {
+    role = "member";
+    show("/events");
+    expect(await screen.findByText("3 open")).toBeTruthy();
+    expect(screen.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/", "/events", "/members", "/tasks"]);
+    expect(screen.getByRole("link", { current: "page" }).getAttribute("href")).toBe("/events");
+  });
+
+  it("leaves tasks out for alumni", () => {
+    role = "alumni";
+    show();
+    expect(screen.queryByRole("link", { name: /Tasks/ })).toBeNull();
+  });
+});

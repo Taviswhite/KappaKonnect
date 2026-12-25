@@ -194,7 +194,7 @@ describe("chapter isolation", () => {
       ]) {
         expect((await db.query(q)).rows, q).toHaveLength(0);
       }
-      await expectDenied(db.query("INSERT INTO public.attendance (user_id, event_id) VALUES ($1, $2)", [user, eventA]), /row-level security/);
+      await expectDenied(db.query("INSERT INTO public.attendance (user_id, event_id) VALUES ($1, $2)", [user, eventA]), /permission denied/);
       await expectDenied(db.query("INSERT INTO public.rsvps (user_id, event_id) VALUES ($1, $2)", [user, eventA]), /row-level security/);
       await expectDenied(db.query("INSERT INTO public.tasks (title, created_by, chapter_id) VALUES ('x', $1, $2)", [user, a]), /row-level security/);
     }

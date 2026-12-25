@@ -12,15 +12,15 @@ export type DashboardSectionKey =
 export type DashboardPreferences = Record<DashboardSectionKey, boolean>;
 
 export const DASHBOARD_SECTIONS: DashboardSectionKey[] = [
-  "stats",
-  "quickActions",
-  "advisors",
   "upcomingEvents",
+  "quickActions",
+  "recentActivity",
+  "taskList",
+  "stats",
+  "advisors",
+  "eBoard",
   "attendanceCheckIn",
   "featuredAlumni",
-  "taskList",
-  "recentActivity",
-  "eBoard",
 ];
 
 export const defaultDashboardPreferences: DashboardPreferences = {

@@ -1,44 +1,9 @@
 import { useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
-import {
-  LayoutDashboard,
-  Calendar,
-  Users,
-  CheckSquare,
-  FileText,
-  MessageSquare,
-  QrCode,
-  Settings,
-  ChevronLeft,
-  ChevronRight,
-  GraduationCap,
-  Bell,
-  Menu,
-  X,
-  User,
-  Shield,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import logo from "@/assets/logo.jpeg";
-import { useAuth } from "@/contexts/AuthContext";
-
-const menuItems = [
-  { icon: LayoutDashboard, label: "Dashboard", path: "/" },
-  { icon: Calendar, label: "Events", path: "/events" },
-  { icon: Users, label: "Members", path: "/members" },
-  { icon: CheckSquare, label: "Tasks", path: "/tasks" },
-  { icon: FileText, label: "Meetings", path: "/meetings" },
-  { icon: MessageSquare, label: "Chat", path: "/chat" },
-  { icon: QrCode, label: "Attendance", path: "/attendance" },
-  { icon: GraduationCap, label: "Alumni", path: "/alumni" },
-  { icon: FileText, label: "Documents", path: "/documents" },
-];
-
-const bottomItems = [
-  { icon: Bell, label: "Notifications", path: "/notifications" },
-  { icon: User, label: "Profile", path: "/profile" },
-  { icon: Settings, label: "Settings", path: "/settings" },
-];
+import { useNavigation } from "@/lib/navigation";
 
 interface SidebarProps {
   mobileOpen: boolean;
@@ -49,10 +14,7 @@ interface SidebarProps {
 
 export function Sidebar({ mobileOpen, setMobileOpen, collapsed, setCollapsed }: SidebarProps) {
   const location = useLocation();
-  const { hasRole } = useAuth();
-  // Admin Panel for admin and e_board only (admin account never shown as a member elsewhere)
-  const canSeeAdminPanel = hasRole("admin") || hasRole("e_board");
-  const navItems = menuItems;
+  const { main: navItems, more: bottomItems } = useNavigation();
 
   // Close mobile menu on route change
   useEffect(() => {
@@ -129,39 +91,22 @@ export function Sidebar({ mobileOpen, setMobileOpen, collapsed, setCollapsed }: 
                 className={cn(
                   "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 group",
                   isActive
-                    ? "bg-primary text-primary-foreground shadow-lg glow-primary"
+                    ? "bg-crimson text-crimson-foreground "
                     : "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
                   collapsed && !mobileOpen && "justify-center"
                 )}
               >
-                <item.icon className={cn("w-5 h-5 shrink-0 transition-all duration-200", isActive && "text-primary-foreground")} />
+                <item.icon className={cn("w-5 h-5 shrink-0 transition-all duration-200", isActive && "text-crimson-foreground")} />
                 <span className={cn(
                   "font-medium transition-all duration-300 overflow-hidden whitespace-nowrap",
                   collapsed && !mobileOpen ? "w-0 opacity-0" : "w-auto opacity-100"
                 )}>{item.label}</span>
+                {!!item.badge && !(collapsed && !mobileOpen) && (
+                  <span className="ml-auto rounded-full bg-accent px-1.5 text-xs font-semibold text-accent-foreground">{item.badge}</span>
+                )}
               </Link>
             );
           })}
-          
-          {/* Admin Panel Link - Only visible to admin and e_board */}
-          {canSeeAdminPanel && (
-            <Link
-              to="/admin"
-              className={cn(
-                "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 group mt-2 border-t border-sidebar-border pt-2",
-                location.pathname === "/admin"
-                  ? "bg-primary text-primary-foreground shadow-lg glow-primary"
-                  : "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
-                collapsed && !mobileOpen && "justify-center"
-              )}
-            >
-              <Shield className={cn("w-5 h-5 shrink-0 transition-all duration-200", location.pathname === "/admin" && "text-primary-foreground")} />
-              <span className={cn(
-                "font-medium transition-all duration-300 overflow-hidden whitespace-nowrap",
-                collapsed && !mobileOpen ? "w-0 opacity-0" : "w-auto opacity-100"
-              )}>Admin Panel</span>
-            </Link>
-          )}
         </nav>
 
         {/* Bottom Items */}
@@ -175,7 +120,7 @@ export function Sidebar({ mobileOpen, setMobileOpen, collapsed, setCollapsed }: 
                 className={cn(
                   "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
                   isActive
-                    ? "bg-primary text-primary-foreground"
+                    ? "bg-crimson text-crimson-foreground"
                     : "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
                   collapsed && !mobileOpen && "justify-center"
                 )}

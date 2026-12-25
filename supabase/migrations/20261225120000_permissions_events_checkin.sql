@@ -243,7 +243,7 @@ BEGIN
   IF NEW.audience = 'committee' AND NEW.committee_id IS NULL AND (TG_OP = 'INSERT' OR OLD.committee_id IS NULL) THEN
     RAISE EXCEPTION 'Choose a committee' USING ERRCODE = '22023';
   END IF;
-  IF TG_OP = 'UPDATE' AND NEW.created_by IS DISTINCT FROM OLD.created_by AND NEW.created_by IS NOT NULL THEN
+  IF TG_OP = 'UPDATE' AND auth.uid() IS NOT NULL AND NEW.created_by IS DISTINCT FROM OLD.created_by THEN
     RAISE EXCEPTION 'The event creator cannot change' USING ERRCODE = '42501';
   END IF;
   -- Only a file in this chapter's own folder can become readable through an event.

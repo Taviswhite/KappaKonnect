@@ -32,7 +32,7 @@ export function AppLayout({ children }: AppLayoutProps) {
       />
       <div className={cn("transition-all duration-300", collapsed ? "lg:pl-20" : "lg:pl-64")}>
         <Header />
-        <main className="p-3 sm:p-4 md:p-6 pb-28 lg:pb-6 animate-fade-in min-h-screen">
+        <main className="p-3 sm:p-4 md:p-6 pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-6 animate-fade-in min-h-screen">
           {children}
         </main>
       </div>

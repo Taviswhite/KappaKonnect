@@ -1,6 +1,6 @@
 import { fetchChapterRoles } from "@/lib/chapter-roles";
 import { activeChapterId } from "@/lib/active-chapter";
-import { Bell, Building2, Check, Plus, Search, User, LogOut, Settings } from "lucide-react";
+import { Bell, Building2, Check, Plus, QrCode, Search, User, LogOut, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -15,7 +15,9 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/contexts/AuthContext";
-import { useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useUnreadCount } from "@/lib/navigation";
+import { cn } from "@/lib/utils";
 import { formatCrossingDisplay, resolveAvatarUrl } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -24,28 +26,17 @@ import { useMemo, useState } from "react";
 import { useMemberDirectory } from "@/hooks/use-member-directory";
 
 export function Header() {
-  const { profile, roles, signOut, user, chapters, activeChapter, switchChapter, isPlatformOwner } = useAuth();
+  const { profile, roles, signOut, chapters, activeChapter, switchChapter, isPlatformOwner } = useAuth();
   const navigate = useNavigate();
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
-  // Fetch unread notifications count
-  const { data: unreadCount = 0 } = useQuery({
-    queryKey: ["unread-notifications-count", user?.id],
-    queryFn: async () => {
-      if (!user) return 0;
-      const { count, error } = await supabase
-        .from("notifications")
-        .select("*", { count: "exact", head: true })
-        .eq("user_id", user.id)
-        .eq("read", false);
-      
-      if (error) return 0;
-      return count || 0;
-    },
-    enabled: !!user,
-    refetchInterval: 30000, // Refetch every 30 seconds
-  });
+  const unreadCount = useUnreadCount();
+  const isHome = useLocation().pathname === "/";
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  // Accounts made without a name fall back to the part before the @.
+  const firstName = profile?.full_name?.split(" ")[0].split("@")[0] || "Member";
 
   const handleSignOut = async () => {
     await signOut();
@@ -127,32 +118,44 @@ export function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-30 h-14 sm:h-16 border-b border-border bg-background/80 backdrop-blur-xl">
-      <div className="flex items-center justify-between h-full px-3 sm:px-6">
-        {/* Logo / app name - left */}
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="font-display font-bold text-lg text-foreground truncate">KappaKonnect</span>
-        </div>
-
-        {/* Search - Hidden on mobile, visible on tablet+ */}
-        <div className="relative w-48 sm:w-64 md:w-96 hidden sm:block">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input
-            placeholder="Search..."
-            className="pl-10 bg-secondary/50 border-border focus:border-primary text-sm"
-          />
+    <header
+      className={cn(
+        "z-30 pt-[env(safe-area-inset-top)]",
+        isHome
+          ? "rounded-b-3xl bg-crimson text-crimson-foreground lg:rounded-none"
+          : "sticky top-0 border-b border-border bg-background/95 backdrop-blur-md",
+      )}
+    >
+      <div className={cn("flex items-center justify-between gap-3 px-3 sm:px-6", isHome ? "h-24" : "h-14 sm:h-16")}>
+        <div className="min-w-0 pl-1">
+          {isHome ? (
+            <>
+              <p className="text-sm opacity-90">{greeting},</p>
+              <h1 className="truncate font-body text-2xl font-bold tracking-normal">{firstName}</h1>
+              {activeChapter && <p className="truncate text-sm opacity-90">{activeChapter.name}</p>}
+            </>
+          ) : (
+            <span className="block truncate font-display text-lg font-bold text-foreground">KappaKonnect</span>
+          )}
         </div>
 
         {/* Right Section */}
-        <div className="flex items-center gap-2 sm:gap-4 ml-auto">
-          {/* Mobile Search Button */}
-          <Button 
-            variant="ghost" 
-            size="icon" 
-            className="sm:hidden"
-            onClick={() => setSearchOpen(true)}
-          >
-            <Search className="w-5 h-5" />
+        <div className="ml-auto flex shrink-0 items-center sm:gap-2">
+          <Button variant="ghost" size="icon" className="h-11 w-11" aria-label="Search" onClick={() => setSearchOpen(true)}>
+            <Search className="h-5 w-5" />
+          </Button>
+          <Button variant="ghost" size="icon" className="h-11 w-11" aria-label="Check in" asChild>
+            <Link to="/attendance"><QrCode className="h-5 w-5" /></Link>
+          </Button>
+          <Button variant="ghost" size="icon" className="relative h-11 w-11" asChild>
+            <Link to="/notifications" aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : "Notifications"}>
+              <Bell className="h-5 w-5" />
+              {unreadCount > 0 && (
+                <span aria-hidden="true" className="absolute right-0.5 top-0.5 min-w-[18px] rounded-full bg-accent px-1 text-center text-[10px] font-semibold leading-[18px] text-accent-foreground">
+                  {unreadCount > 99 ? "99+" : unreadCount}
+                </span>
+              )}
+            </Link>
           </Button>
 
           {/* Global Search Dialog */}
@@ -275,8 +278,8 @@ export function Header() {
           {/* User Menu */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="flex items-center gap-2 sm:gap-3 px-1 sm:px-2">
-                <Avatar className="w-8 h-8 border-2 border-primary">
+              <Button variant="ghost" className="flex h-11 items-center gap-2 px-1.5 sm:gap-3" aria-label="Account menu">
+                <Avatar className="h-9 w-9 border border-border">
                   <AvatarImage src={resolveAvatarUrl(profile?.avatar_url) || undefined} />
                   <AvatarFallback className="bg-primary text-primary-foreground text-sm">
                     {profile?.full_name ? getInitials(profile.full_name) : "?"}
@@ -284,7 +287,7 @@ export function Header() {
                 </Avatar>
                 <div className="hidden md:block text-left">
                   <p className="text-sm font-medium">{profile?.full_name || "Member"}</p>
-                  <Badge variant="outline" className="text-xs border-accent text-accent">
+                  <Badge variant="outline" className={cn("text-xs", isHome && "border-current text-current")}>
                     {roleLabel}
                   </Badge>
                 </div>
