@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { AboutForm } from "@/components/chapters/AboutForm";
 import { ChapterAccessCard } from "@/components/admin/ChapterAccessCard";
 import { AdminTitle } from "@/components/layout/AdminTitle";
 import { AppLayout } from "@/components/layout/AppLayout";
@@ -136,6 +137,7 @@ const ChapterSettings = () => {
     <AppLayout>
       <div className="mx-auto max-w-2xl space-y-8">
         <AdminTitle>Chapter settings</AdminTitle>
+        {isAdmin && <section className="space-y-2"><h2 className="section-title">About</h2><div className="panel p-4"><AboutForm /></div></section>}
         {isAdmin && <section className="space-y-2"><h2 className="section-title">Joining</h2><ChapterAccessCard /></section>}
         {isAdmin && <section className="space-y-2"><h2 className="section-title">Events and attendance</h2><div className="panel p-4"><EventRules /></div></section>}
         {canManageMembers && <section className="space-y-2"><h2 className="section-title">Committees</h2><Committees /></section>}

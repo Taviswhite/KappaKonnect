@@ -7,40 +7,43 @@
 - [x] Platform ownership and exclusive chapter creation
 - [x] Permissions with per-member overrides, committees, audited changes
 - [x] Messaging and payments removed from the app
-- [x] Permission, committee and chapter-settings screens (time zone, attendance threshold, guest retention)
+- [x] Chapter settings: about, join code, time zone, attendance threshold, guest retention, committees
 
 ## Home and navigation
-- [x] Home limited to chapter photos, pending actions, announcements and tasks
-- [x] Advisors, E-Board, featured alumni, member counts and calendar removed from Home
-- [x] Scanner as its own button beside the bottom bar (top of the sidebar on desktop)
-- [x] "People" renamed to "Members"
+- [x] Home: chapter photos and videos, shortcuts (add photo, documents, scan), announcements, objectives and tasks
+- [x] Bottom bar: Home, Events, Members, Tasks, and Admin for people with a permission; everything else is behind the profile button
+- [x] Red, black and white theme, one font, forms that rise from the bottom on phones
 
 ## Members
-- [x] One directory: Active (E-Board, officers, general members), E-Board, Officers, Advisors, Alumni
-- [x] Office titles and advisor flags stored per chapter; hard-coded names removed
+- [x] One directory with filters; the advisor and Polemarch lead it, with the E-Board below
+- [x] Full profiles with ways to reach someone, limited to what they share (phone, email, mentoring)
+- [x] Achievements on profiles
+- [x] Roles, permissions, titles, advisors, suspension and removal, only in Admin
 - [x] Alumni contact details masked by the database
-- [x] Alumni menu and home, achievements in the feed
 
 ## Events and check-in
-- [x] Meetings merged into Events; tabs, type filter, list and month/week calendar in the chapter's time zone
-- [x] Event page, flyers and covers, RSVP, cancel, delete
+- [x] Events and meetings in one place with filters, list and calendar in the chapter's time zone
+- [x] Events open over the list: flyer, RSVP, organizers, photos, tasks, attendance and guests
 - [x] Rotating QR codes, scanner, optional location check, guest check-in, corrections, exports
 - [x] One attendance calculation
-- [x] Tasks linked to an event
-- [x] Event galleries
 - [ ] Physical-device camera test (owner)
 
-## Outstanding features
-- [x] Announcements: edit, pin, archive
-- [x] Moderated activity feed with photos and video
-- [x] Requirements with deadlines, progress and exceptions
+## Chapter work
+- [x] Announcements that stay for a set time or until opened
+- [x] Moderated photos and videos, reviewed in Admin
+- [x] Objectives from events attended, attendance rate, assigned tasks, events run, signed documents or credit
 - [x] Subtasks, committee assignment, task history and files
-- [x] Document folder permissions
-- [x] Phone notifications for announcements, events, tasks and post reviews
+- [x] Document folders with their own access
+- [x] Chapter description, founding year and logo
+- [x] Analytics and activity log
+
+## Notifications
+- [x] Phone notifications for announcements, events, tasks, objectives, post reviews, join requests, role changes and corrected attendance
 - [x] Scheduled reminders
 - [ ] Notifications in the native iPhone/Android app (needs Apple and Google push credentials)
-- [x] Leadership analytics
-- [x] Simplified Administration
+
+## Not built
+- [ ] A place for alumni to share job opportunities (owner to decide where it belongs)
 
 ## Documentation
 - [x] `ARCHITECTURE.md`: architecture, schema, isolation, auth, roles, onboarding, QR, galleries, tasks, deployment and backups

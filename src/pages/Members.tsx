@@ -14,7 +14,7 @@ import { MEMBER_VIEWS, groupPeople, leadersOf, positionLabel, useDirectory, useL
 import { formatCrossingDisplay } from "@/lib/utils";
 
 const EMPTY: Record<MemberView, string> = {
-  all: "No members", active: "No current members", eboard: "No E-Board members", officers: "No officers", advisors: "No chapter advisors", alumni: "No alumni",
+  all: "No members", active: "No current members", eboard: "No E-Board members", officers: "No officers", advisors: "No chapter advisors", mentors: "Nobody has offered to mentor yet", alumni: "No alumni",
 };
 
 function PersonRow({ person, onOpen }: { person: Person; onOpen: () => void }) {

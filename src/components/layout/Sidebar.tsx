@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, QrCode, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AccountAvatar, AccountMenu } from "@/components/layout/AccountMenu";
 import { useAuth } from "@/contexts/AuthContext";
+import { useChapterProfile } from "@/lib/chapter";
 import logo from "@/assets/logo.jpeg";
 import { isCurrent, useNavigation } from "@/lib/navigation";
 
@@ -18,6 +19,7 @@ export function Sidebar({ mobileOpen, setMobileOpen, collapsed, setCollapsed }: 
   const location = useLocation();
   const { profile } = useAuth();
   const navItems = useNavigation();
+  const { logo: chapterLogo } = useChapterProfile();
 
   // Close mobile menu on route change
   useEffect(() => {
@@ -61,7 +63,7 @@ export function Sidebar({ mobileOpen, setMobileOpen, collapsed, setCollapsed }: 
         <div className="flex items-center justify-between p-4 border-b border-sidebar-border">
           <div className={cn("flex items-center gap-3 transition-all duration-300", collapsed && !mobileOpen && "justify-center w-full")}>
             <img
-              src={logo}
+              src={chapterLogo ?? logo}
               alt="Kappa Alpha Psi Logo"
               className="w-10 h-10 rounded-lg object-contain"
             />

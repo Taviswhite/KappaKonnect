@@ -1,16 +1,53 @@
 import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, Search } from "lucide-react";
+import { toast } from "sonner";
 import { AlumniAvatar } from "@/components/AlumniAvatar";
 import { HomeList } from "@/components/dashboard/HomeSection";
 import { AdminTitle } from "@/components/layout/AdminTitle";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { ManagePerson } from "@/components/members/ManagePerson";
+import { Button } from "@/components/ui/button";
 import { FilterMenu } from "@/components/ui/filter-menu";
 import { Input } from "@/components/ui/input";
+import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
+import { activeChapterId } from "@/lib/active-chapter";
 import { MEMBER_VIEWS, ROLES, groupPeople, useDirectory, type MemberView } from "@/lib/directory";
+
+/** People whose access is paused. Only admins see and change this. */
+function Suspended() {
+  const queryClient = useQueryClient();
+  const { data = [] } = useQuery({
+    queryKey: ["suspended"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("chapter_memberships").select("id, user_id").eq("chapter_id", activeChapterId()).eq("status", "suspended");
+      if (error) throw error;
+      if (!data.length) return [];
+      const { data: names, error: failed } = await supabase.from("profiles").select("user_id, full_name").in("user_id", data.map((m) => m.user_id));
+      if (failed) throw failed;
+      return data.map((m) => ({ id: m.id, name: names.find((n) => n.user_id === m.user_id)?.full_name ?? "Member" }));
+    },
+  });
+  const restore = async (id: string) => {
+    const { data: done, error } = await supabase.from("chapter_memberships").update({ status: "active" }).eq("id", id).select("id");
+    if (error || !done.length) return void toast.error("Could not restore them");
+    await Promise.all([["suspended"], ["directory"]].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+  };
+  if (!data.length) return null;
+  return (
+    <section className="space-y-2">
+      <h2 className="section-title">Suspended</h2>
+      <ul className="panel divide-y divide-border px-4">
+        {data.map((m) => <li key={m.id} className="flex min-h-16 items-center justify-between gap-3"><span className="truncate font-medium">{m.name}</span><Button variant="outline" onClick={() => restore(m.id)}>Restore</Button></li>)}
+      </ul>
+    </section>
+  );
+}
 
 /** Where roles, permissions, titles and advisors are set. The directory itself only shows people. */
 const AdminMembers = () => {
+  const { hasRole } = useAuth();
   const { data: people, isLoading, isError, refetch } = useDirectory();
   const [search, setSearch] = useState("");
   const [view, setView] = useState<MemberView>("active");
@@ -40,6 +77,7 @@ const AdminMembers = () => {
             </button>
           )}
         </HomeList>
+        {hasRole("admin") && <Suspended />}
       </div>
       {chosen && <ManagePerson key={chosen.key} person={chosen} onClose={() => setOpen(null)} />}
     </AppLayout>

@@ -92,6 +92,9 @@ export function CreateAlumniDialog({ children }: CreateAlumniDialogProps) {
             current_position: data.position || null,
             location: data.location || null,
             linkedin_url: data.linkedin_url || null,
+            industry: data.industry || null,
+            degree: data.degree || null,
+            mentoring: data.willing_to_mentor,
           });
 
         if (alumniError) throw alumniError;

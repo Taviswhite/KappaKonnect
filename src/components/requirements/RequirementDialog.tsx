@@ -68,7 +68,9 @@ function RequirementForm({ requirement: r, onDone }: { requirement?: Requirement
   return (
     <form onSubmit={save} noValidate className="space-y-4">
       <div className="space-y-1.5"><Label htmlFor="req-title">Name</Label><Input {...aria("title")} maxLength={200} {...register("title", { validate: (x) => !!x.trim() || "Enter a name" })} />{problem("title")}</div>
-      <div className="space-y-1.5"><Label htmlFor="req-kind">How it is measured</Label><select {...aria("kind")} className={selectClass} {...register("kind")}>{Object.entries(REQUIREMENT_KINDS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
+      <div className="space-y-1.5"><Label htmlFor="req-kind">How it is measured</Label><select {...aria("kind")} className={selectClass} {...register("kind")}>{Object.entries(REQUIREMENT_KINDS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+        {kind === "tasks" && <p className="text-sm text-muted-foreground">Counts finished tasks that someone else assigned.</p>}
+        {kind === "hosted" && <p className="text-sm text-muted-foreground">Counts past events they created or organized.</p>}</div>
       {kind === "document" ? (
         <div className="space-y-1.5"><Label htmlFor="req-document_id">Document</Label>
           <select {...aria("document_id")} className={selectClass} {...register("document_id", { validate: (x, all) => all.kind !== "document" || !!x || "Choose a document that asks for signatures" })}><option value="">Choose a document</option>{documents.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select>{problem("document_id")}</div>

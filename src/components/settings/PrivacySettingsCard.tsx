@@ -3,82 +3,52 @@ import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { MEMBER_DIRECTORY_QUERY_KEY } from "@/hooks/use-member-directory";
+import { supabase } from "@/integrations/supabase/client";
 
-// Only settings the server actually enforces are shown as switches. Visibility
-// rules come from get_member_directory(): email is masked for everyone except
-// E-Board/admins; phone is shown to members only when phone_public is true.
+const CHOICES = [
+  ["phone_public", "Show my phone to members", "E-Board and admins can always see it."],
+  ["email_public", "Show my email to members", "E-Board and admins can always see it."],
+  ["mentoring", "Open to mentoring", "Shown on your profile, so members know they can ask."],
+] as const;
+type Choice = (typeof CHOICES)[number][0];
+
+// Only settings the database enforces are shown here; get_directory applies them.
 export function PrivacySettingsCard() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const queryKey = ["own-phone-visibility", user?.id];
-
-  const { data: phonePublic, isLoading, isError } = useQuery({
+  const queryKey = ["own-sharing", user?.id];
+  const { data, isError } = useQuery({
     queryKey,
     enabled: !!user,
     queryFn: async () => {
-      if (!user) return false;
-      const { data, error } = await supabase.from("profiles").select("phone_public").eq("user_id", user.id).single();
+      const { data, error } = await supabase.from("profiles").select("phone_public, email_public, mentoring").eq("user_id", user!.id).single();
       if (error) throw error;
-      return data.phone_public;
+      return data;
     },
   });
-
-  const mutation = useMutation({
-    mutationFn: async (next: boolean) => {
-      if (!user) throw new Error("Not signed in");
-      const { data, error } = await supabase
-        .from("profiles")
-        .update({ phone_public: next })
-        .eq("user_id", user.id)
-        .select("phone_public");
+  const change = useMutation({
+    mutationFn: async ({ key, on }: { key: Choice; on: boolean }) => {
+      const { data, error } = await supabase.from("profiles").update({ [key]: on }).eq("user_id", user!.id).select("id");
       if (error) throw error;
-      if (!data?.length) throw new Error("not-permitted");
+      if (!data.length) throw new Error("not-permitted");
     },
-    onMutate: async (next) => {
-      queryClient.setQueryData(queryKey, next);
-    },
-    onSuccess: (_d, next) => {
-      queryClient.invalidateQueries({ queryKey: MEMBER_DIRECTORY_QUERY_KEY });
-      toast.success(next ? "Members can now see your phone number" : "Your phone number is now hidden from members");
-    },
-    onError: () => {
-      queryClient.invalidateQueries({ queryKey });
-      toast.error("Couldn't update your phone visibility.");
-    },
+    onMutate: ({ key, on }) => queryClient.setQueryData(queryKey, (old: object | undefined) => ({ ...old, [key]: on })),
+    onSuccess: () => { toast.success("Saved"); void queryClient.invalidateQueries({ queryKey: ["directory"] }); },
+    onError: () => { toast.error("Could not save"); void queryClient.invalidateQueries({ queryKey }); },
   });
-
   return (
-    <Card className="glass-card ">
-      <CardHeader>
-        <CardTitle>Privacy</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="flex items-center justify-between gap-4">
-          <div className="space-y-0.5">
-            <Label htmlFor="privacy_phone_public">Show phone number to members</Label>
-            <p className="text-sm text-muted-foreground">E-Board and admins can always see it.</p>
+    <Card className="glass-card">
+      <CardHeader><CardTitle>Privacy</CardTitle></CardHeader>
+      <CardContent className="space-y-5">
+        {isError && <p role="alert" className="text-sm text-destructive">Could not load your settings.</p>}
+        {CHOICES.map(([key, label, hint]) => (
+          <div key={key} className="flex items-center justify-between gap-4">
+            <div className="space-y-0.5"><Label htmlFor={`share-${key}`}>{label}</Label><p className="text-sm text-muted-foreground">{hint}</p></div>
+            <Switch id={`share-${key}`} checked={!!data?.[key]} disabled={!data || change.isPending} onCheckedChange={(on) => change.mutate({ key, on })} />
           </div>
-          <Switch
-            id="privacy_phone_public"
-            checked={!!phonePublic}
-            disabled={isLoading || isError || mutation.isPending}
-            onCheckedChange={(checked) => mutation.mutate(checked)}
-          />
-        </div>
-        {isError && <p className="text-sm text-destructive">Couldn't load your privacy settings.</p>}
-        <div className="space-y-1">
-          <p className="text-sm font-medium">Email address</p>
-          <p className="text-sm text-muted-foreground">Visible only to E-Board and admins.</p>
-        </div>
-        <div className="space-y-1">
-          <p className="text-sm font-medium">Profile</p>
-          <p className="text-sm text-muted-foreground">
-            Your name, photo, line, committee and career details are visible to signed-in chapter members.
-          </p>
-        </div>
+        ))}
+        <p className="text-sm text-muted-foreground">Your name, photo, line, committees and career details are visible to signed-in chapter members.</p>
       </CardContent>
     </Card>
   );

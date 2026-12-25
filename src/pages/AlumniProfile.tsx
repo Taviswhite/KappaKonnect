@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { ArrowLeft, Linkedin, Mail, Pencil, Phone, Search, Star } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
@@ -18,21 +18,22 @@ import { lineName, useDirectory, type Person } from "@/lib/directory";
 import { formatCrossingDisplay } from "@/lib/utils";
 
 const TEXT = { current_position: "Position", current_company: "Company", industry: "Career field", degree: "Degree", location: "Location", phone: "Phone", linkedin_url: "LinkedIn", bio: "About" } as const;
-type Values = Record<keyof typeof TEXT, string> & { phone_public: boolean; is_featured: boolean };
+type Values = Record<keyof typeof TEXT, string> & { phone_public: boolean; email_public: boolean; mentoring: boolean; is_featured: boolean };
 
-function EditForm({ person, canFeature, onDone }: { person: Person; canFeature: boolean; onDone: () => void }) {
+function EditForm({ person, shares, canFeature, onDone }: { person: Person; shares: boolean; canFeature: boolean; onDone: () => void }) {
   const queryClient = useQueryClient();
   const { register, handleSubmit, watch, setValue, formState: { errors, isSubmitting } } = useForm<Values>({
     defaultValues: {
       ...(Object.fromEntries(Object.keys(TEXT).map((k) => [k, person[k as keyof typeof TEXT] ?? ""])) as Record<keyof typeof TEXT, string>),
-      phone_public: person.phone_public, is_featured: person.is_featured,
+      phone_public: person.phone_public, email_public: shares, mentoring: person.mentoring, is_featured: person.is_featured,
     },
   });
-  const save = handleSubmit(async ({ phone_public, is_featured, ...text }) => {
+  const save = handleSubmit(async ({ phone_public, email_public, mentoring, is_featured, ...text }) => {
     const row = Object.fromEntries(Object.entries(text).map(([k, v]) => [k, v.trim() || null]));
-    const { error } = await supabase.from("alumni").update({ ...row, phone_public, ...(canFeature ? { is_featured } : {}) }).eq("id", person.alumni_id!);
+    const { error } = await supabase.from("alumni").update({ ...row, phone_public, email_public, mentoring, ...(canFeature ? { is_featured } : {}) }).eq("id", person.alumni_id!);
     if (error) return void toast.error("Could not save the profile");
     await queryClient.invalidateQueries({ queryKey: ["directory"] });
+    void queryClient.invalidateQueries({ queryKey: ["alumni-shares"] });
     toast.success("Profile saved");
     onDone();
   });
@@ -48,6 +49,8 @@ function EditForm({ person, canFeature, onDone }: { person: Person; canFeature: 
         {errors.linkedin_url && <p id="al-linkedin-error" role="alert" className="text-sm text-destructive">{errors.linkedin_url.message}</p>}</div>
       <div className="space-y-2"><Label htmlFor="al-bio">About</Label><Textarea id="al-bio" rows={4} maxLength={2000} {...register("bio")} /></div>
       <div className="flex min-h-11 items-center justify-between gap-4"><Label htmlFor="al-public">Show my phone to members</Label><Switch id="al-public" checked={watch("phone_public")} onCheckedChange={(on) => setValue("phone_public", on)} /></div>
+      <div className="flex min-h-11 items-center justify-between gap-4"><Label htmlFor="al-email">Show my email to members</Label><Switch id="al-email" checked={watch("email_public")} onCheckedChange={(on) => setValue("email_public", on)} /></div>
+      <div className="flex min-h-11 items-center justify-between gap-4"><Label htmlFor="al-mentoring">Open to mentoring</Label><Switch id="al-mentoring" checked={watch("mentoring")} onCheckedChange={(on) => setValue("mentoring", on)} /></div>
       {canFeature && <div className="flex min-h-11 items-center justify-between gap-4"><Label htmlFor="al-featured">Featured</Label><Switch id="al-featured" checked={watch("is_featured")} onCheckedChange={(on) => setValue("is_featured", on)} /></div>}
       <div className="sheet-footer"><Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>{isSubmitting ? "Saving…" : "Save"}</Button></div>
     </form>
@@ -59,6 +62,16 @@ const AlumniProfile = () => {
   const { user, hasRole } = useAuth();
   const { data: people, isLoading, isError, refetch } = useDirectory();
   const [editing, setEditing] = useState(false);
+  // The directory shows an address or not; the form needs the setting behind it.
+  const { data: shares } = useQuery({
+    queryKey: ["alumni-shares", id],
+    enabled: editing,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("alumni").select("email_public").eq("id", id!).single();
+      if (error) throw error;
+      return data.email_public;
+    },
+  });
   const person = people?.find((p) => p.alumni_id === id);
   const leads = hasRole("admin") || hasRole("e_board");
   const back = <Button variant="ghost" className="-ml-3" asChild><Link to="/members?view=alumni"><ArrowLeft />Alumni</Link></Button>;
@@ -92,7 +105,7 @@ const AlumniProfile = () => {
               <DialogTrigger asChild><Button variant="outline"><Pencil />Edit</Button></DialogTrigger>
               <DialogContent>
                 <DialogHeader><DialogTitle>Edit profile</DialogTitle><DialogDescription className="sr-only">{person.full_name}</DialogDescription></DialogHeader>
-                <EditForm person={person} canFeature={leads} onDone={() => setEditing(false)} />
+                {shares !== undefined && <EditForm person={person} shares={shares} canFeature={leads} onDone={() => setEditing(false)} />}
               </DialogContent>
             </Dialog>
           )}
@@ -102,9 +115,9 @@ const AlumniProfile = () => {
           <div>
             <h1 className="page-title break-words">{person.full_name}</h1>
             {work && <p className="mt-1 text-muted-foreground">{work}</p>}
-            {(person.is_featured || person.is_advisor) && (
+            {(person.is_featured || person.is_advisor || person.mentoring) && (
               <p className="mt-2 flex items-center justify-center gap-1.5 text-sm font-medium text-brand">
-                {person.is_featured && <Star className="h-4 w-4 fill-current" aria-hidden="true" />}{[person.is_advisor && "Chapter advisor", person.is_featured && "Featured"].filter(Boolean).join(" · ")}
+                {person.is_featured && <Star className="h-4 w-4 fill-current" aria-hidden="true" />}{[person.is_advisor && "Chapter advisor", person.mentoring && "Open to mentoring", person.is_featured && "Featured"].filter(Boolean).join(" · ")}
               </p>
             )}
           </div>

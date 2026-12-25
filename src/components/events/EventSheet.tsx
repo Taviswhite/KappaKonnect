@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { CheckInCode } from "@/components/events/CheckInCode";
 import { EventDialog } from "@/components/events/EventDialog";
 import { Guests, Roster } from "@/components/events/EventPeople";
+import { EventOrganizers } from "@/components/events/EventOrganizers";
 import { EventGallery } from "@/components/events/EventGallery";
 import { EventTasks } from "@/components/tasks/EventTasks";
 import {
@@ -186,13 +187,15 @@ export function EventSheet({ id, onClose }: { id: string; onClose: () => void })
           </section>
         )}
 
+        <EventOrganizers event={event} canManage={canManage} />
+
         <EventGallery event={event} />
 
         <EventTasks eventId={event.id} canAdd={canManage && !cancelled} />
 
         {canManage && (
           <section className="space-y-4 border-t border-border pt-4">
-            <h2 className="section-title">Organizer</h2>
+            <h2 className="section-title">Run this event</h2>
             {!cancelled && (!ended || checkInWindowOpen(event)) && <CheckInCode event={event} zone={zone} />}
             <Tabs defaultValue="members">
               <TabsList className="grid h-11 grid-cols-2"><TabsTrigger value="members" className="h-9">Attendance</TabsTrigger><TabsTrigger value="guests" className="h-9">Guests</TabsTrigger></TabsList>

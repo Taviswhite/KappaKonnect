@@ -27,6 +27,13 @@ export function PersonRole({ person, onRemoved }: { person: Person; onRemoved: (
     toast.success("Role changed");
     await refresh();
   };
+  const suspend = async () => {
+    const { data, error } = await supabase.from("chapter_memberships").update({ status: "suspended" }).eq("chapter_id", activeChapterId()).eq("user_id", person.user_id!).select("id");
+    if (error || !data.length) return void toast.error("Could not suspend them");
+    toast.success(`${person.full_name} is suspended`);
+    await Promise.all([refresh(), queryClient.invalidateQueries({ queryKey: ["suspended"] })]);
+    onRemoved();
+  };
   const remove = async () => {
     const { data, error } = await supabase.from("chapter_memberships").delete().eq("chapter_id", activeChapterId()).eq("user_id", person.user_id!).select("id");
     if (error || !data.length) return void toast.error("Could not remove them");
@@ -42,13 +49,22 @@ export function PersonRole({ person, onRemoved }: { person: Person; onRemoved: (
         </div>
         {mine && role !== "admin" && <p className="text-sm text-destructive">You will lose admin access.</p>}</div>
       {!mine && (
+        <div className="grid grid-cols-2 gap-2">
         <AlertDialog>
-          <AlertDialogTrigger asChild><Button variant="outline" className="h-11 w-full text-destructive">Remove from chapter</Button></AlertDialogTrigger>
+          <AlertDialogTrigger asChild><Button variant="outline">Suspend</Button></AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader><AlertDialogTitle>Suspend {person.full_name}?</AlertDialogTitle><AlertDialogDescription>They cannot open this chapter until you restore them. Their role, title and records are kept.</AlertDialogDescription></AlertDialogHeader>
+            <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={suspend}>Suspend</AlertDialogAction></AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+        <AlertDialog>
+          <AlertDialogTrigger asChild><Button variant="outline" className="text-destructive">Remove</Button></AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader><AlertDialogTitle>Remove {person.full_name}?</AlertDialogTitle><AlertDialogDescription>They lose access to this chapter, their title, permissions and committees. Their account and past records are kept, and they can join again with the join code.</AlertDialogDescription></AlertDialogHeader>
             <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={remove}>Remove</AlertDialogAction></AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
+        </div>
       )}
     </div>
   );

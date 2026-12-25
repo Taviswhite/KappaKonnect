@@ -65,9 +65,11 @@ Attendance is written only by these functions and by `set_attendance`, which nee
 
 `check_task` enforces this and refuses to finish a task that is waiting or has open subtasks. `task_activity` is written by triggers; people can only add comments.
 
-## Requirements
+## Objectives
 
-Measured from records by `requirement_standing`, never stored: events attended, attendance rate, a signed document, or credit given by a leader. Exemptions, extra time and credit are rows in `requirement_records` with a reason and an author, and are audited.
+Called `requirements` in the database.
+
+Measured from records by `requirement_standing`, never stored: events attended, attendance rate, finished tasks that someone else assigned, events created or organized, a signed document, or credit given by a leader. Exemptions, extra time and credit are rows in `requirement_records` with a reason and an author, and are audited.
 
 ## Documents
 
@@ -92,3 +94,11 @@ Stored in UTC. Events use their own zone or the chapter's; other dates use the c
 3. Merge to `main`. Vercel deploys it.
 
 Do not run `supabase db push`; see `MIGRATION_RECONCILIATION.md`. Backups: see `BACKUP_AND_RECOVERY.md`.
+
+## Organizers, sharing and notices
+
+- `event_organizers` lets chosen members run one event. `can_manage_event()` includes them, so check-in codes, attendance, guests and editing all follow.
+- `profiles.phone_public`, `email_public` and `mentoring` are each person's own choice. `get_directory()` applies them; leaders always see contact details.
+- An announcement with `show_until` stays on Home until then. Without it, `announcement_reads` hides it from each member once they open it.
+- `membership_notice` and `event_notice` tell people about join requests, role changes, restored access, corrected attendance and being made an organizer.
+- Suspending sets `chapter_memberships.status` to `suspended`; every access rule requires `active`.

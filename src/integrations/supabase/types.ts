@@ -16,6 +16,8 @@ export type Database = {
     Tables: {
       alumni: {
         Row: {
+          email_public: boolean
+          mentoring: boolean
           avatar_url: string | null
           bio: string | null
           chapter: string | null
@@ -44,6 +46,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          email_public?: boolean
+          mentoring?: boolean
           avatar_url?: string | null
           bio?: string | null
           chapter?: string | null
@@ -71,6 +75,8 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
+          email_public?: boolean
+          mentoring?: boolean
           avatar_url?: string | null
           bio?: string | null
           chapter?: string | null
@@ -899,6 +905,12 @@ export type Database = {
           },
         ]
       }
+      event_organizers: {
+        Row: { event_id: string; user_id: string }
+        Insert: { event_id: string; user_id: string }
+        Update: { event_id?: string; user_id?: string }
+        Relationships: []
+      }
       events: {
         Row: {
           attendance_required: boolean
@@ -1349,6 +1361,8 @@ export type Database = {
       }
       profiles: {
         Row: {
+          email_public: boolean
+          mentoring: boolean
           avatar_url: string | null
           bio: string | null
           chapter: string | null
@@ -1373,6 +1387,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          email_public?: boolean
+          mentoring?: boolean
           avatar_url?: string | null
           bio?: string | null
           chapter?: string | null
@@ -1396,6 +1412,8 @@ export type Database = {
           user_id: string
         }
         Update: {
+          email_public?: boolean
+          mentoring?: boolean
           avatar_url?: string | null
           bio?: string | null
           chapter?: string | null

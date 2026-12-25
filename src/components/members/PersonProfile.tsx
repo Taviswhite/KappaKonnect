@@ -1,5 +1,6 @@
-import { Linkedin, Mail, MessageCircle, Pencil, Phone, Star, X, type LucideIcon } from "lucide-react";
+import { HandHelping, Linkedin, Mail, MessageCircle, Pencil, Phone, Star, X, type LucideIcon } from "lucide-react";
 import { Link } from "react-router-dom";
+import { Achievements } from "@/components/members/Achievements";
 import { Picture } from "@/components/members/Leadership";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -46,12 +47,14 @@ export function PersonProfile({ person, onClose }: { person: Person; onClose: ()
               </div>
             )}
             {mine && <Button variant="secondary" asChild><Link to="/profile"><Pencil />Edit my profile</Link></Button>}
+            {person.mentoring && <p className="flex items-center gap-2 text-sm font-medium"><HandHelping className="h-5 w-5 text-brand" aria-hidden="true" />Open to mentoring</p>}
             {person.bio && <p className="whitespace-pre-line break-words">{person.bio}</p>}
             {facts.length > 0 && (
               <dl className="divide-y divide-border">
                 {facts.map(([name, value]) => <div key={name} className="flex justify-between gap-4 py-3"><dt className="shrink-0 text-muted-foreground">{name}</dt><dd className="min-w-0 break-words text-right">{value}</dd></div>)}
               </dl>
             )}
+            {person.user_id && <Achievements userId={person.user_id} />}
             {person.alumni_id && (hasRole("admin") || hasRole("e_board")) && <Button variant="outline" asChild><Link to={`/alumni/${person.alumni_id}`}><Pencil />Edit alumni details</Link></Button>}
       </DialogContent>
     </Dialog>

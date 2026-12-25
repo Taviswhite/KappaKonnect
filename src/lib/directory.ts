@@ -33,6 +33,8 @@ export interface Person {
   current_position: string | null;
   industry: string | null;
   location: string | null;
+  /** Offered to mentor members. */
+  mentoring: boolean;
 }
 
 export function useDirectory(enabled = true) {
@@ -58,7 +60,7 @@ export const OFFICES = [
   "Polemarch", "Vice Polemarch", "Keeper of Records", "Keeper of Exchequer", "Historian", "Strategist", "Lt. Strategist",
 ];
 
-export const MEMBER_VIEWS = { all: "Everyone", active: "Current members", eboard: "E-Board", officers: "Officers", advisors: "Advisors", alumni: "Alumni" } as const;
+export const MEMBER_VIEWS = { all: "Everyone", active: "Current members", eboard: "E-Board", officers: "Officers", advisors: "Advisors", mentors: "Mentors", alumni: "Alumni" } as const;
 export type MemberView = keyof typeof MEMBER_VIEWS;
 
 const onEBoard = (p: Person) => p.role === "admin" || p.role === "e_board";
@@ -108,6 +110,7 @@ export function groupPeople(people: Person[], view: MemberView, search = "", com
   if (view === "eboard") return [{ heading: null, people: pick(onEBoard) }];
   if (view === "officers") return [{ heading: null, people: pick(isOfficer) }];
   if (view === "advisors") return [{ heading: null, people: pick((p) => p.is_advisor) }];
+  if (view === "mentors") return [{ heading: null, people: pick((p) => p.mentoring) }];
   if (view === "active") return [{ heading: null, people: pick((p) => p.role !== "alumni") }];
   // Everyone in one list, with alumni after the current members.
   return [{ heading: null, people: [...pick((p) => p.role !== "alumni"), ...pick((p) => p.role === "alumni")] }];
