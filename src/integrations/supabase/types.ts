@@ -459,6 +459,7 @@ export type Database = {
           join_code: string
           join_code_rotated_at: string
           join_requires_approval: boolean
+          lead_advisor: string | null
           location: string | null
           logo_url: string | null
           name: string
@@ -484,6 +485,7 @@ export type Database = {
           join_code: string
           join_code_rotated_at?: string
           join_requires_approval?: boolean
+          lead_advisor?: string | null
           location?: string | null
           logo_url?: string | null
           name: string
@@ -508,6 +510,7 @@ export type Database = {
           join_code?: string
           join_code_rotated_at?: string
           join_requires_approval?: boolean
+          lead_advisor?: string | null
           location?: string | null
           logo_url?: string | null
           name?: string
@@ -2419,6 +2422,10 @@ export type Database = {
       }
       set_chapter_status: {
         Args: { _chapter_id: string; _status: string }
+        Returns: undefined
+      }
+      set_lead_advisor: {
+        Args: { _chapter_id: string; _person: string }
         Returns: undefined
       }
       set_member_permission: {

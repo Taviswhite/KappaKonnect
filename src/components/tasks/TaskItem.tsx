@@ -8,7 +8,7 @@ import { formatIn } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
 /** One task in a list. The circle finishes or reopens it; the rest opens it. */
-export function TaskItem({ task, all }: { task: Task; all: Task[] }) {
+export function TaskItem({ task, all, partOf }: { task: Task; all: Task[]; partOf?: string }) {
   const { user, activeChapter } = useAuth();
   const { update } = useTaskActions();
   const { data: people = [] } = useDirectory();
@@ -17,7 +17,7 @@ export function TaskItem({ task, all }: { task: Task; all: Task[] }) {
   const waiting = !isDone(task) && all.find((t) => t.id === task.blocked_by && !isDone(t));
   const Icon = isDone(task) ? CheckCircle2 : waiting ? Lock : task.status === "in_progress" ? Clock : Circle;
   const owner = task.assigned_to === user?.id ? "You" : personById(people, task.assigned_to)?.full_name;
-  const detail = [owner ?? committees.find((c) => c.id === task.committee_id)?.name ?? "Unassigned", total ? `${done} of ${total} done` : null, waiting ? `Waits for ${waiting.title}` : null].filter(Boolean).join(" · ");
+  const detail = [owner ?? committees.find((c) => c.id === task.committee_id)?.name ?? "Unassigned", task.status === "in_progress" ? "In progress" : null, total ? `${done} of ${total} done` : null, waiting ? `Waits for ${waiting.title}` : null, partOf && `Part of ${partOf}`].filter(Boolean).join(" · ");
 
   return (
     <div className="flex min-h-16 items-center gap-1">

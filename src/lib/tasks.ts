@@ -11,6 +11,8 @@ export type TaskStatus = keyof typeof TASK_STATUS;
 export const PRIORITY = { high: "High", medium: "Medium", low: "Low" } as const;
 export const TASK_VIEWS = { mine: "My tasks", committee: "My committees", created: "Created by me", all: "All open", done: "Done" } as const;
 export type TaskView = keyof typeof TASK_VIEWS;
+export const TASK_GROUPS = { due: "Due date", person: "Person", committee: "Committee", status: "Status" } as const;
+export type TaskGroup = keyof typeof TASK_GROUPS;
 
 export const isDone = (t: Pick<Task, "status">) => t.status === "completed";
 export const isOverdue = (t: Pick<Task, "status" | "due_date">, now = Date.now()) => !isDone(t) && !!t.due_date && Date.parse(t.due_date) < now;
@@ -60,6 +62,14 @@ export function tasksByDue(tasks: Task[], now = Date.now()): { heading: string; 
     ["Overdue", (d) => d !== null && d < now], ["Next 7 days", (d) => d !== null && d >= now && d <= week], ["Later", (d) => d !== null && d > week], ["No due date", (d) => d === null],
   ];
   return groups.map(([heading, test]) => ({ heading, tasks: tasks.filter((t) => test(at(t))) })).filter((g) => g.tasks.length > 0);
+}
+
+/** Tasks under the names `nameOf` gives: "You" first, those without a name last under `none`. */
+export function groupTasks(tasks: Task[], nameOf: (t: Task) => string | undefined, none: string): { heading: string; tasks: Task[] }[] {
+  const groups = new Map<string, Task[]>();
+  for (const t of tasks) { const name = nameOf(t) ?? none; groups.set(name, [...(groups.get(name) ?? []), t]); }
+  const rank = (name: string) => (name === "You" ? 0 : name === none ? 2 : 1);
+  return [...groups].sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b)).map(([heading, list]) => ({ heading, tasks: list }));
 }
 
 /** The database explains a refusal in plain words for these codes. */

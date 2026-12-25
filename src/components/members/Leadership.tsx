@@ -29,13 +29,12 @@ function LeaderCard({ office, person, onOpen }: { office: string; person?: Perso
 }
 
 /** The chapter advisor and the Polemarch side by side, with the E-Board in a line under them. */
-export function Leadership({ leaders: { advisors, polemarch, eboard }, onOpen }: { leaders: Leaders; onOpen: (p: Person) => void }) {
+export function Leadership({ leaders: { advisor, polemarch, eboard }, onOpen }: { leaders: Leaders; onOpen: (p: Person) => void }) {
   return (
     <>
-      <div className={cn("grid gap-3", advisors.length > 1 ? "grid-cols-3" : "grid-cols-2")}>
-        <LeaderCard office="Chapter Advisor" person={advisors[0]} onOpen={onOpen} />
+      <div className="grid grid-cols-2 gap-3">
+        <LeaderCard office="Chapter Advisor" person={advisor} onOpen={onOpen} />
         <LeaderCard office="Polemarch" person={polemarch} onOpen={onOpen} />
-        {advisors.slice(1).map((p) => <LeaderCard key={p.key} office="Chapter Advisor" person={p} onOpen={onOpen} />)}
       </div>
       {eboard.length > 0 && (
         <section>

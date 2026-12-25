@@ -4,7 +4,7 @@ import { codeFromScan } from "./checkin";
 import { toCsv } from "./csv";
 import { groupPeople, leadersOf, personById, type Person } from "./directory";
 import { amountLabel, statusLabel } from "./requirements";
-import { progressOf, tasksByDue, tasksInView, type Task } from "./tasks";
+import { groupTasks, progressOf, tasksByDue, tasksInView, type Task } from "./tasks";
 import { eventsInView } from "./events";
 import { detectThreats } from "./threat-detection";
 import { formatRange, toZonedInput, zonedInputToIso } from "./time";
@@ -80,7 +80,7 @@ describe("member groups", () => {
   const people = [
     p("Gen", "member"), p("Vice", "e_board", { title: "Vice Polemarch" }), p("Pole", "e_board", { title: "Polemarch" }),
     p("Chair", "member", { committees: ["Service"], chairs: ["Service"] }), p("Titled", "member", { title: "Historian" }),
-    p("Old", "alumni", { line_label: "SPRING 1999", is_advisor: true, industry: "Law" }), p("New", "alumni", { line_label: "FALL 2020 - Name" }),
+    p("Old", "alumni", { line_label: "SPRING 1999", is_advisor: true, industry: "Law", alumni_id: "old-id" }), p("New", "alumni", { user_id: "new-id", line_label: "FALL 2020 - Name" }),
   ];
   const names = (...args: [Parameters<typeof groupPeople>[1], string?, string?]) =>
     groupPeople(people, ...args).map((g) => [g.heading, g.people.map((x) => x.full_name)]);
@@ -95,8 +95,12 @@ describe("member groups", () => {
   });
   it("heads the page with the advisor, Polemarch and E-Board, each person once", () => {
     const both = [...people, p("Both", "e_board", { is_advisor: true })];
-    const { advisors, polemarch, eboard, rest } = leadersOf(both);
-    expect([advisors, [polemarch!], eboard, rest].map((g) => g.map((x) => x.full_name))).toEqual([["Both", "Old"], ["Pole"], ["Vice"], ["Gen", "Chair", "Titled", "New"]]);
+    const shown = (lead?: string) => { const { advisor, advisors, polemarch, eboard, rest } = leadersOf(both, lead); return [[advisor!], advisors, [polemarch!], eboard, rest].map((g) => g.map((x) => x.full_name)); };
+    const others = [["Pole"], ["Vice"], ["Gen", "Chair", "Titled", "New"]];
+    expect(shown()).toEqual([["Both"], ["Old"], ...others]);
+    expect(shown("old-id")).toEqual([["Old"], ["Both"], ...others]);
+    // Someone who is no longer an advisor does not stay at the top.
+    expect(shown("new-id")).toEqual([["Both"], ["Old"], ...others]);
     expect(leadersOf([p("Gen", "member")]).polemarch).toBeUndefined();
   });
   it("searches everyone whatever the filter, and filters by committee", () => {
@@ -126,6 +130,12 @@ describe("tasks", () => {
   it("sorts tasks into views", () => {
     expect([ids("mine"), ids("committee"), ids("created"), ids("done")]).toEqual([["b"], ["late"], ["parent"], ["done"]]);
     expect(ids("all")).toEqual(["parent", "late", "soon"]);
+  });
+  it("groups by person, with mine first and unassigned last", () => {
+    const names: Record<string, string> = { me: "You", z: "Zed", a: "Amy" };
+    const list = [t("1"), t("2", { assigned_to: "z" }), t("3", { assigned_to: "me" }), t("4", { assigned_to: "a" }), t("5", { assigned_to: "z" })];
+    expect(groupTasks(list, (x) => names[x.assigned_to ?? ""], "Unassigned").map((g) => [g.heading, g.tasks.map((x) => x.id)]))
+      .toEqual([["You", ["3"]], ["Amy", ["4"]], ["Zed", ["2", "5"]], ["Unassigned", ["1"]]]);
   });
   it("puts open tasks under how soon they are due, and shows a late subtask", () => {
     const more = [...tasks, t("far", { due_date: "2027-03-01T12:00:00Z" }), t("lateStep", { parent_id: "parent", due_date: "2026-12-20T12:00:00Z" })];

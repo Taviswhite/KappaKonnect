@@ -18,7 +18,7 @@ import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { activeChapterId } from "@/lib/active-chapter";
-import { MEMBER_VIEWS, OFFICES, groupPeople, leadersOf, lineName, positionLabel, useDirectory, type MemberView, type Person } from "@/lib/directory";
+import { MEMBER_VIEWS, OFFICES, groupPeople, isPerson, leadersOf, lineName, positionLabel, useDirectory, useLeadAdvisor, type MemberView, type Person } from "@/lib/directory";
 import { useCan } from "@/lib/permissions";
 import { formatCrossingDisplay } from "@/lib/utils";
 
@@ -50,9 +50,13 @@ function ManagePerson({ person, onSaved }: { person: Person; onSaved: () => void
   const queryClient = useQueryClient();
   const [title, setTitle] = useState(person.title ?? "");
   const [advisor, setAdvisor] = useState(person.is_advisor);
+  const { data: lead } = useLeadAdvisor();
+  const isLead = advisor && isPerson(person, lead);
+  const [leads, setLeads] = useState<boolean | null>(null);
+  const wantsLead = advisor && (leads ?? isLead);
   const [saving, setSaving] = useState(false);
   const hasMembership = person.key.startsWith("m:");
-  const changed = title.trim() !== (person.title ?? "") || advisor !== person.is_advisor;
+  const changed = title.trim() !== (person.title ?? "") || advisor !== person.is_advisor || wantsLead !== isLead;
 
   const save = async () => {
     setSaving(true);
@@ -66,8 +70,13 @@ function ManagePerson({ person, onSaved }: { person: Person; onSaved: () => void
             _user_id: (hasMembership ? person.user_id : null) as string, _alumni_id: person.alumni_id as string,
           }) : null,
     ]);
+    // Only an advisor can be put at the top, so this waits for the change above.
+    if (!results.some((r) => r?.error) && wantsLead !== isLead) {
+      results.push(await supabase.rpc("set_lead_advisor", { _chapter_id: chapter, _person: (wantsLead ? person.user_id ?? person.alumni_id : null) as string }));
+    }
     setSaving(false);
     if (results.some((r) => r?.error)) return void toast.error("Could not save");
+    await queryClient.invalidateQueries({ queryKey: ["lead-advisor"] });
     await queryClient.invalidateQueries({ queryKey: ["directory"] });
     onSaved();
   };
@@ -85,6 +94,12 @@ function ManagePerson({ person, onSaved }: { person: Person; onSaved: () => void
         <Label htmlFor="person-advisor">Chapter advisor</Label>
         <Switch id="person-advisor" checked={advisor} onCheckedChange={setAdvisor} />
       </div>
+      {advisor && (
+        <div className="flex min-h-11 items-center justify-between gap-4">
+          <Label htmlFor="person-lead">Show beside the Polemarch</Label>
+          <Switch id="person-lead" checked={wantsLead} onCheckedChange={setLeads} />
+        </div>
+      )}
       <Button type="submit" disabled={!changed || saving} className="h-11 w-full bg-crimson text-crimson-foreground hover:bg-crimson/90">{saving ? "Saving…" : "Save"}</Button>
     </form>
   );
@@ -141,10 +156,11 @@ const Members = () => {
   const [committee, setCommittee] = useState("");
   const [open, setOpen] = useState<Person | null>(null);
   const { data: people, isLoading, isError, refetch } = useDirectory();
+  const { data: lead } = useLeadAdvisor();
   const committees = [...new Set((people ?? []).flatMap((p) => p.committees))].sort();
   // The pictures head the whole chapter; a search or filter is a plain list.
-  const leaders = people && view === "active" && !committee && !search.trim() ? leadersOf(people) : null;
-  const groups = groupPeople(leaders?.rest ?? people ?? [], view, search, view === "alumni" ? "" : committee).filter((g) => g.people.length > 0);
+  const leaders = people && view === "active" && !committee && !search.trim() ? leadersOf(people, lead) : null;
+  const groups = [...(leaders ? [{ heading: "Chapter advisors", people: leaders.advisors }] : []), ...groupPeople(leaders?.rest ?? people ?? [], view, search, view === "alumni" ? "" : committee)].filter((g) => g.people.length > 0);
 
   return (
     <AppLayout>

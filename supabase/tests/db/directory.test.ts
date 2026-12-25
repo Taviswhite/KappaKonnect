@@ -65,4 +65,23 @@ describe("member directory", () => {
     await db.asSuperuser();
     expect((await db.query("SELECT 1 FROM public.audit_log WHERE action_type IN ('advisor_changed', 'title_changed')")).rows).toHaveLength(2);
   });
+
+  it("lets leaders put one of several advisors at the top, and nobody else", async () => {
+    const top = async () => (await db.query<{ lead_advisor: string | null }>("SELECT lead_advisor FROM public.chapters WHERE id = $1", [xi])).rows[0].lead_advisor;
+    await db.asUser(admin);
+    await db.query("SELECT public.set_chapter_advisor($1, NULL, $2, true)", [xi, loose]);
+    await db.query("SELECT public.set_chapter_advisor($1, $2, NULL, true)", [xi, alum]);
+    await db.query("SELECT public.set_lead_advisor($1, $2)", [xi, loose]);
+    expect(await top()).toBe(loose);
+    await db.query("SELECT public.set_lead_advisor($1, $2)", [xi, alum]);
+    await expectDenied(db.query("SELECT public.set_lead_advisor($1, $2)", [xi, member]), /Choose one of the chapter advisors/);
+    await expectDenied(db.query("UPDATE public.chapters SET lead_advisor = $2 WHERE id = $1", [xi, loose]), /permission denied/);
+    await db.asUser(member);
+    expect(await top()).toBe(alum);
+    await expectDenied(db.query("SELECT public.set_lead_advisor($1, $2)", [xi, loose]), /Not authorized/);
+    await db.asUser(outsider);
+    await expectDenied(db.query("SELECT public.set_lead_advisor($1, $2)", [xi, loose]), /Not authorized/);
+    await db.asAnon();
+    await expectDenied(db.query("SELECT public.set_lead_advisor($1, $2)", [xi, loose]), /permission denied/);
+  });
 });
