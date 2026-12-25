@@ -29,7 +29,7 @@ export interface EventCardProps {
   /** Sits above the card's own link, so it can be pressed separately. */
   action?: ReactNode;
   muted?: boolean;
-  /** Fills the screen edge to edge, with the text over the picture. */
+  /** Half the screen, edge to edge, with the text over the picture. */
   hero?: boolean;
   /** Under the text of a hero card. */
   footer?: ReactNode;
@@ -60,24 +60,24 @@ export function EventCard({
   );
 
   if (hero) {
+    const face = "absolute inset-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
     return (
       <motion.div ref={ref} initial={still ? false : { opacity: 0 }} animate={shown ? { opacity: 1 } : {}} transition={{ duration: 0.25 }}
-        className={cn("group relative h-[100svh] min-h-[26rem] w-full overflow-hidden bg-crimson lg:h-[calc(100svh-6rem)]", className)}>
+        className={cn("group relative h-[50svh] min-h-[18rem] w-full overflow-hidden bg-crimson", className)}>
         {media ?? (image && <img src={image} alt="" className="h-full w-full object-cover" />)}
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-black/60 to-transparent" />
         {badge("top-[calc(4.75rem+env(safe-area-inset-top))]")}
-        {/* Clears the floating bottom bar on phones. */}
-        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-20 text-white lg:px-6 lg:pb-4">
+        {/* Covers the whole picture; the text below lets taps through to it. */}
+        {to ? <Link to={to} aria-label={title} className={face} /> : <button type="button" onClick={onOpen} aria-label={title} className={face} />}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-4 pb-1 pt-14 text-white lg:px-6">
         <div className="flex items-end justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="line-clamp-3 font-body text-lg font-semibold">
-              {to ? <Link to={to} className={cover}>{title}</Link> : <button type="button" onClick={onOpen} className={cover}>{title}</button>}
-            </h2>
+            <h2 className="line-clamp-2 font-body text-lg font-semibold">{title}</h2>
             {attendeeLabel && <p className="mt-1 truncate text-sm text-white/85">{attendeeLabel}</p>}
           </div>
-          {action && <div className="relative z-10 shrink-0">{action}</div>}
+          {action && <div className="pointer-events-auto shrink-0">{action}</div>}
         </div>
-        {footer && <div className="relative z-10">{footer}</div>}
+        {footer && <div className="pointer-events-auto">{footer}</div>}
         </div>
       </motion.div>
     );

@@ -1,0 +1,131 @@
+import { useEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, Play, Volume2, VolumeX, X } from "lucide-react";
+import { AlumniAvatar } from "@/components/AlumniAvatar";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { useAuth } from "@/contexts/AuthContext";
+import { useDirectory } from "@/lib/directory";
+import { useFeedUrls, type Post } from "@/lib/feed";
+import { formatIn } from "@/lib/time";
+import { cn } from "@/lib/utils";
+
+/** Plays only while it is the one on screen. Tap to pause. */
+function ReelVideo({ src, label, active, muted }: { src: string; label: string; active: boolean; muted: boolean }) {
+  const video = useRef<HTMLVideoElement>(null);
+  const [paused, setPaused] = useState(true);
+  useEffect(() => {
+    if (active) video.current?.play()?.catch(() => undefined);
+    else video.current?.pause();
+  }, [active]);
+  const toggle = () => { if (video.current?.paused) void video.current.play().catch(() => undefined); else video.current?.pause(); };
+  return (
+    <button type="button" onClick={toggle} aria-label={`${paused ? "Play" : "Pause"} ${label}`} className="relative h-full w-full">
+      <video ref={video} src={src} muted={muted} loop playsInline preload="metadata" onPlay={() => setPaused(false)} onPause={() => setPaused(true)} className="h-full w-full object-contain" />
+      {paused && <Play aria-hidden="true" className="absolute left-1/2 top-1/2 h-16 w-16 -translate-x-1/2 -translate-y-1/2 fill-white/90 text-white/90 drop-shadow" />}
+    </button>
+  );
+}
+
+function Reel({ post, url, start, active, near, muted }: {
+  post: Post; url: (path: string) => string | undefined; start: number; active: boolean; near: boolean; muted: boolean;
+}) {
+  const { activeChapter } = useAuth();
+  const { data: people = [] } = useDirectory();
+  const author = people.find((p) => p.user_id === post.author_id);
+  const track = useRef<HTMLDivElement | null>(null);
+  const [index, setIndex] = useState(start);
+  const [expanded, setExpanded] = useState(false);
+  const media = post.post_media;
+  const label = (i: number) => `${post.caption?.slice(0, 80) || "Chapter photo"}${media.length > 1 ? `, ${i + 1} of ${media.length}` : ""}`;
+  const go = (to: number) => track.current?.scrollTo({ left: to * track.current.clientWidth, behavior: "smooth" });
+
+  return (
+    <article aria-label={author ? `Post by ${author.full_name}` : "Post"} className="relative h-full w-full shrink-0 snap-start snap-always overflow-hidden">
+      <div ref={(el) => { if (el && !track.current && start) el.scrollLeft = start * el.clientWidth; track.current = el; }}
+        onScroll={(e) => setIndex(Math.round(e.currentTarget.scrollLeft / Math.max(1, e.currentTarget.clientWidth)))}
+        className="flex h-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden [scrollbar-width:none]">
+        {media.map((m, i) => {
+          // Off-screen posts load nothing until they are next.
+          const src = near ? url(m.path) : undefined;
+          return (
+            <div key={m.id} className="relative h-full w-full shrink-0 snap-center overflow-hidden">
+              {!src ? null : m.kind === "video" ? <ReelVideo src={src} label={label(i)} active={active && i === index} muted={muted} /> : (
+                <>
+                  <img src={src} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-40 blur-2xl" />
+                  <img src={src} alt={label(i)} className="relative h-full w-full object-contain" />
+                </>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      {media.length > 1 && (
+        <>
+          {index > 0 && <Button size="icon" aria-label="Previous photo" onClick={() => go(index - 1)} className="absolute left-3 top-1/2 hidden h-11 w-11 -translate-y-1/2 rounded-full bg-black/50 text-white hover:bg-black/70 sm:flex"><ChevronLeft className="h-5 w-5" /></Button>}
+          {index < media.length - 1 && <Button size="icon" aria-label="Next photo" onClick={() => go(index + 1)} className="absolute right-3 top-1/2 hidden h-11 w-11 -translate-y-1/2 rounded-full bg-black/50 text-white hover:bg-black/70 sm:flex"><ChevronRight className="h-5 w-5" /></Button>}
+        </>
+      )}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/50 to-transparent px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-20">
+        <div className="flex items-center gap-3">
+          {author && <AlumniAvatar alum={author} className="h-9 w-9 shrink-0" />}
+          <div className="min-w-0">
+            <p className="truncate font-semibold">{author?.full_name ?? "Former member"}</p>
+            <p className="text-sm text-white/80">{formatIn(post.created_at, activeChapter!.timezone, { month: "short", day: "numeric" })}</p>
+          </div>
+        </div>
+        {post.caption && (
+          <button type="button" aria-expanded={expanded} onClick={() => setExpanded((x) => !x)}
+            className={cn("pointer-events-auto mt-2 block w-full whitespace-pre-line break-words text-left", expanded ? "max-h-[40dvh] overflow-y-auto" : "line-clamp-2")}>
+            {post.caption}
+          </button>
+        )}
+        {media.length > 1 && (
+          <div aria-hidden="true" className="mt-3 flex justify-center gap-1.5">
+            {media.map((m, i) => <span key={m.id} className={cn("h-1.5 rounded-full transition-all duration-200", i === index ? "w-4 bg-accent" : "w-1.5 bg-white/50")} />)}
+          </div>
+        )}
+      </div>
+    </article>
+  );
+}
+
+/** Full-screen posts: swipe up for the next one, sideways for more of the same post. */
+export function Reels({ posts, start = 0, startMedia = 0, onClose }: { posts: Post[]; start?: number; startMedia?: number; onClose: () => void }) {
+  const url = useFeedUrls(posts);
+  const scroller = useRef<HTMLDivElement | null>(null);
+  const [current, setCurrent] = useState(start);
+  // Phones only start a video by themselves without sound.
+  const [muted, setMuted] = useState(true);
+  const go = (to: number) => scroller.current?.scrollTo({ top: to * scroller.current.clientHeight, behavior: "smooth" });
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent hideClose onOpenAutoFocus={(e) => { e.preventDefault(); scroller.current?.focus(); }}
+        className="block h-[100dvh] max-w-none overflow-hidden rounded-none border-0 bg-black p-0 text-white sm:rounded-none">
+        <DialogTitle className="sr-only">Chapter posts</DialogTitle>
+        <DialogDescription className="sr-only">Swipe up or press the down arrow for the next post</DialogDescription>
+        <div tabIndex={0} aria-label="Posts" role="region"
+          ref={(el) => { if (el && !scroller.current && start) el.scrollTop = start * el.clientHeight; scroller.current = el; }}
+          onScroll={(e) => setCurrent(Math.round(e.currentTarget.scrollTop / Math.max(1, e.currentTarget.clientHeight)))}
+          onKeyDown={(e) => {
+            if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+            e.preventDefault();
+            go(current + (e.key === "ArrowDown" ? 1 : -1));
+          }}
+          className="flex h-full snap-y snap-mandatory flex-col overflow-y-auto overscroll-contain outline-none [scrollbar-width:none]">
+          {posts.map((p, i) => <Reel key={p.id} post={p} url={url} start={i === start ? startMedia : 0} active={i === current} near={Math.abs(i - current) <= 1} muted={muted} />)}
+        </div>
+        <div className="absolute inset-x-3 top-[calc(0.75rem+env(safe-area-inset-top))] flex justify-between">
+          <DialogClose asChild>
+            <Button size="icon" aria-label="Close" className="h-11 w-11 rounded-full bg-black/50 text-white hover:bg-black/70"><X className="h-6 w-6" /></Button>
+          </DialogClose>
+          {posts[current]?.post_media.some((m) => m.kind === "video") && (
+            <Button size="icon" aria-label={muted ? "Turn sound on" : "Turn sound off"} onClick={() => setMuted((m) => !m)} className="h-11 w-11 rounded-full bg-black/50 text-white hover:bg-black/70">
+              {muted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
+            </Button>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

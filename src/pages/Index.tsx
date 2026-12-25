@@ -23,9 +23,9 @@ const Index = () => {
       <h1 className="sr-only">Home</h1>
       <FeaturedPosts />
       <div className="mx-auto max-w-3xl space-y-6">
+        <HomeTabs shown={shown.filter((key) => key !== "taskList" || usesTasks)} />
         <NotificationPrompt />
         <PendingActions />
-        <HomeTabs shown={shown.filter((key) => key !== "taskList" || usesTasks)} />
       </div>
     </AppLayout>
   );

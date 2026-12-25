@@ -102,7 +102,7 @@ const Feed = () => {
                           </DropdownMenu>
                         )}
                       </div>
-                      <PostMedia post={p} url={url} />
+                      <PostMedia post={p} url={url} posts={posts} />
                       {p.caption && <p className="whitespace-pre-line break-words">{p.caption}</p>}
                       {p.reject_reason && <p className="text-sm text-muted-foreground">Reason: {p.reject_reason}</p>}
                       {view === "review" && (

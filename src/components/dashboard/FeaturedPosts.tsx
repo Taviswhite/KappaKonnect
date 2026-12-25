@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Pause, Play } from "lucide-react";
 import { Link } from "react-router-dom";
-import { PostViewer } from "@/components/feed/PostMedia";
+import { Reels } from "@/components/feed/Reels";
 import { EventCard } from "@/components/ui/card-24";
 import { useAuth } from "@/contexts/AuthContext";
 import { useDirectory } from "@/lib/directory";
@@ -11,12 +11,13 @@ import { cn } from "@/lib/utils";
 
 const ROTATE_MS = 6000;
 // Cancels the page padding, to reach every edge of the screen.
-const BLEED = "-mx-3 -mt-3 mb-6 sm:-mx-4 sm:-mt-4 md:-mx-6 md:-mt-6";
+const BLEED = "-mx-3 -mt-3 mb-3 sm:-mx-4 sm:-mt-4 md:-mx-6 md:-mt-6";
 
-/** The chapter's photos, filling the screen behind the search bar. Hidden until a post is approved. */
+/** The chapter's photos, on the top half of the screen behind the search bar. Opens into every post, full screen. */
 export function FeaturedPosts() {
   const { activeChapter } = useAuth();
   const { data: posts, isLoading } = usePosts("featured");
+  const { data: all = [] } = usePosts("feed");
   const { data: people = [] } = useDirectory();
   const url = useFeedUrls(posts);
   const [index, setIndex] = useState(0);
@@ -31,7 +32,7 @@ export function FeaturedPosts() {
     return () => window.clearTimeout(timer);
   }, [playing, open, count, index]);
 
-  if (isLoading) return <div className={`${BLEED} h-[100svh] animate-pulse bg-muted/50 lg:h-[calc(100svh-6rem)]`} role="status" aria-label="Loading" />;
+  if (isLoading) return <div className={`${BLEED} h-[50svh] min-h-[18rem] animate-pulse bg-muted/50`} role="status" aria-label="Loading" />;
   // Room for the search bar, which sits over the photo when there is one.
   if (!count) return <div className="h-[calc(4rem+env(safe-area-inset-top))]" />;
   const post = posts![index % count];
@@ -75,7 +76,7 @@ export function FeaturedPosts() {
           )}
         />
       </div>
-      {open && <PostViewer post={post} url={url} onClose={() => setOpen(false)} />}
+      {open && <Reels posts={[post, ...all.filter((p) => p.id !== post.id)]} onClose={() => setOpen(false)} />}
     </section>
   );
 }
