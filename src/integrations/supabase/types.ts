@@ -1359,6 +1359,31 @@ export type Database = {
         }
         Relationships: []
       }
+      push_config: {
+        Row: {
+          function_url: string
+          hook_secret: string
+          id: boolean
+          vapid_private: string | null
+          vapid_public: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          function_url: string
+          hook_secret?: string
+          id?: boolean
+          vapid_private?: string | null
+          vapid_public?: string | null
+        }
+        Update: {
+          function_url?: string
+          hook_secret?: string
+          id?: boolean
+          vapid_private?: string | null
+          vapid_public?: string | null
+        }
+        Relationships: []
+      }
       push_subscriptions: {
         Row: {
           auth: string
@@ -1605,8 +1630,6 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      get_push_public_key: { Args: never; Returns: string }
-      save_push_subscription: { Args: { _auth: string; _endpoint: string; _p256dh: string }; Returns: undefined }
       add_chapter_alias: {
         Args: { _alias: string; _chapter_id: string }
         Returns: undefined
@@ -1855,6 +1878,7 @@ export type Database = {
           permission: string
         }[]
       }
+      get_push_public_key: { Args: Record<PropertyKey, never>; Returns: string }
       guest_check_in: {
         Args: {
           _email?: string
@@ -1969,6 +1993,10 @@ export type Database = {
       rotate_chapter_join_code: {
         Args: { _chapter_id: string }
         Returns: string
+      }
+      save_push_subscription: {
+        Args: { _auth: string; _endpoint: string; _p256dh: string }
+        Returns: undefined
       }
       set_attendance: {
         Args: {

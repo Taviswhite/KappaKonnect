@@ -35,7 +35,7 @@
 - [ ] Requirements with deadlines, progress and exceptions
 - [ ] Subtasks, committee assignment, task history and attachments
 - [ ] Document category permissions
-- [x] Phone notifications for announcements, events, tasks and post reviews (migration and `send-push` not yet live)
+- [x] Phone notifications for announcements, events, tasks and post reviews
 - [ ] Scheduled reminders
 - [ ] Notifications in the native iPhone/Android app (needs Apple and Google push credentials)
 - [ ] Leadership analytics
