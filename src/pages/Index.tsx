@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { UpcomingEvents } from "@/components/dashboard/UpcomingEvents";
 import { SendAnnouncementDialog } from "@/components/dialogs/SendAnnouncementDialog";
-import { CreateEventDialog } from "@/components/dialogs/CreateEventDialog";
+import { EventDialog } from "@/components/events/EventDialog";
 import { Calendar, Megaphone } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuery } from "@tanstack/react-query";
@@ -19,9 +19,9 @@ import {
 import { FeaturedAlumni } from "@/components/dashboard/FeaturedAlumni";
 import { RecentActivity } from "@/components/dashboard/RecentActivity";
 import { TaskList } from "@/components/dashboard/TaskList";
-import { AttendanceCheckInCard } from "@/components/dashboard/AttendanceCheckInCard";
 import { EBoardCard } from "@/components/dashboard/EBoardCard";
 import { ChapterAdvisors } from "@/components/dashboard/ChapterAdvisors";
+import { useCanCreateEvents } from "@/lib/events";
 import { fetchAlumniList } from "@/lib/alumni-data";
 
 const Index = () => {
@@ -41,10 +41,7 @@ const Index = () => {
 
   const canViewSensitiveStats =
     hasRole("admin") || hasRole("e_board") || hasRole("committee_chairman");
-  // Matches the "E-Board and admins can create events" INSERT policy
-  // (admin, e_board, committee_chairman) — kept distinct from
-  // canViewSensitiveStats in case either definition changes independently.
-  const canCreateEvents = canViewSensitiveStats;
+  const canCreateEvents = useCanCreateEvents();
   // Matches create_announcement's own authorization check (admin/e_board
   // only — notably not committee_chairman).
   const canSendAnnouncements = hasRole("admin") || hasRole("e_board");
@@ -112,9 +109,9 @@ const Index = () => {
                 return (
                   <div key={key} className="flex flex-wrap gap-2">
                     {canCreateEvents && (
-                      <CreateEventDialog>
+                      <EventDialog>
                         <Button variant="outline" className="h-11 flex-1"><Calendar className="mr-2 h-4 w-4" />Add event</Button>
-                      </CreateEventDialog>
+                      </EventDialog>
                     )}
                     {canSendAnnouncements && (
                       <SendAnnouncementDialog>
@@ -158,12 +155,6 @@ const Index = () => {
                 return (
                   <section key={key}>
                     <UpcomingEvents />
-                  </section>
-                );
-              case "attendanceCheckIn":
-                return (
-                  <section key={key}>
-                    <AttendanceCheckInCard />
                   </section>
                 );
               case "featuredAlumni":

@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Navigate, Routes, Route } from "react-router-dom";
 import { ThemeProvider } from "next-themes";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ProtectedRoute } from "@/components/layout/ProtectedRoute";
@@ -13,8 +13,9 @@ import ResetPassword from "./pages/ResetPassword";
 import Events from "./pages/Events";
 import Members from "./pages/Members";
 import Tasks from "./pages/Tasks";
-import Meetings from "./pages/Meetings";
-import Attendance from "./pages/Attendance";
+import EventDetail from "./pages/EventDetail";
+import CheckIn from "./pages/CheckIn";
+import Scan from "./pages/Scan";
 import Alumni from "./pages/Alumni";
 import AlumniProfile from "./pages/AlumniProfile";
 import Documents from "./pages/Documents";
@@ -54,10 +55,13 @@ const App = () => (
                 />
                 <Route path="/" element={<ProtectedRoute><Index /></ProtectedRoute>} />
                 <Route path="/events" element={<ProtectedRoute><Events /></ProtectedRoute>} />
+                <Route path="/events/:id" element={<ProtectedRoute><EventDetail /></ProtectedRoute>} />
+                <Route path="/scan" element={<ProtectedRoute><Scan /></ProtectedRoute>} />
+                <Route path="/c/:code" element={<CheckIn />} />
                 <Route path="/members" element={<ProtectedRoute><Members /></ProtectedRoute>} />
                 <Route path="/tasks" element={<ProtectedRoute><Tasks /></ProtectedRoute>} />
-                <Route path="/meetings" element={<ProtectedRoute><Meetings /></ProtectedRoute>} />
-                <Route path="/attendance" element={<ProtectedRoute><Attendance /></ProtectedRoute>} />
+                <Route path="/meetings" element={<Navigate to="/events?view=meetings" replace />} />
+                <Route path="/attendance" element={<Navigate to="/scan" replace />} />
                 <Route path="/alumni" element={<ProtectedRoute><Alumni /></ProtectedRoute>} />
                 <Route path="/alumni/:id" element={<ProtectedRoute><AlumniProfile /></ProtectedRoute>} />
                 <Route path="/documents" element={<ProtectedRoute><Documents /></ProtectedRoute>} />

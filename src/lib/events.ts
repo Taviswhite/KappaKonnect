@@ -1,43 +1,82 @@
+import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
+import type { Tables } from "@/integrations/supabase/types";
+import { activeChapterId } from "@/lib/active-chapter";
 
-export const EVENT_TYPES = ["meeting", "service", "social", "executive"] as const;
-export type EventType = (typeof EVENT_TYPES)[number];
+export type ChapterEvent = Tables<"events">;
 
-export type EventScope = "all" | "upcoming" | "past";
+export const MEETING_TYPES = { general: "General meeting", e_board: "E-Board meeting", committee: "Committee meeting", special: "Special meeting" } as const;
+export const CATEGORIES = { service: "Service", social: "Social", program: "Program", fundraiser: "Fundraiser", other: "Other" } as const;
 
-export interface EventFilters {
-  type: EventType | "all";
-  scope: EventScope;
+export const EVENT_VIEWS = { upcoming: "Upcoming", meetings: "Meetings", chapter: "Chapter events", past: "Past", mine: "My RSVPs" } as const;
+export type EventView = keyof typeof EVENT_VIEWS;
+
+type Kind = Pick<ChapterEvent, "event_type" | "meeting_type">;
+
+// Older records only have event_type, where a missing value meant a meeting.
+export const isMeeting = (e: Kind) => !!e.meeting_type || ["meeting", "executive", "committee"].includes(e.event_type ?? "meeting");
+
+export function kindLabel(e: Kind): string {
+  if (e.meeting_type) return MEETING_TYPES[e.meeting_type as keyof typeof MEETING_TYPES] ?? "Meeting";
+  if (e.event_type === "executive") return MEETING_TYPES.e_board;
+  if (e.event_type === "committee") return MEETING_TYPES.committee;
+  if (isMeeting(e)) return "Meeting";
+  return CATEGORIES[e.event_type as keyof typeof CATEGORIES] ?? "Event";
 }
 
-export const DEFAULT_EVENT_FILTERS: EventFilters = { type: "all", scope: "all" };
+export const hasEnded = (e: Pick<ChapterEvent, "start_time" | "end_time">, now = new Date()) => new Date(e.end_time || e.start_time) < now;
 
-/**
- * `<input type="datetime-local">` yields a wall-clock string with no zone.
- * Sending it as-is makes Postgres read it as UTC, shifting events by the
- * user's offset. Interpret it in the device's zone and send an ISO instant.
- */
-export function localInputToIso(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) throw new Error(`Invalid date: ${value}`);
-  return date.toISOString();
+/** Same default window as the database, which has the final say. */
+export function checkInWindowOpen(e: Pick<ChapterEvent, "start_time" | "end_time" | "checkin_opens_at" | "checkin_closes_at" | "status">, now = Date.now()) {
+  const start = Date.parse(e.start_time);
+  const opens = e.checkin_opens_at ? Date.parse(e.checkin_opens_at) : start - 30 * 60_000;
+  const closes = e.checkin_closes_at ? Date.parse(e.checkin_closes_at) : (e.end_time ? Date.parse(e.end_time) : start + 120 * 60_000) + 15 * 60_000;
+  return e.status !== "cancelled" && now >= opens && now <= closes;
 }
 
-export function filterEvents<T extends { start_time: string; end_time?: string | null; event_type: string | null }>(
-  events: T[],
-  filters: EventFilters,
-  now: Date = new Date(),
-): T[] {
-  return events.filter((e) => {
-    const type = (e.event_type || "meeting") as string;
-    if (filters.type !== "all" && type !== filters.type) return false;
-    if (filters.scope === "all") return true;
-    const ends = new Date(e.end_time || e.start_time).getTime();
-    return filters.scope === "upcoming" ? ends >= now.getTime() : ends < now.getTime();
-  });
+/** Upcoming soonest first, then past most recent first. */
+export function eventsInView<T extends Kind & Pick<ChapterEvent, "id" | "start_time" | "end_time">>(
+  events: T[], view: EventView | "all", rsvps: Map<string, string>, now = new Date(),
+): { upcoming: T[]; past: T[] } {
+  const shown = events
+    .filter((e) => {
+      if (view === "meetings") return isMeeting(e);
+      if (view === "chapter") return !isMeeting(e);
+      if (view === "mine") return ["going", "maybe"].includes(rsvps.get(e.id) ?? "");
+      return true;
+    })
+    .sort((a, b) => Date.parse(a.start_time) - Date.parse(b.start_time));
+  return {
+    upcoming: view === "past" ? [] : shown.filter((e) => !hasEnded(e, now)),
+    past: view === "upcoming" ? [] : shown.filter((e) => hasEnded(e, now)).reverse(),
+  };
 }
 
+/** Shows or hides the entry point; the database applies the same rule to every insert. */
 export function useCanCreateEvents(): boolean {
-  const { hasRole } = useAuth();
-  return hasRole("admin") || hasRole("e_board") || hasRole("committee_chairman");
+  const { user, activeChapter } = useAuth();
+  const { data = false } = useQuery({
+    queryKey: ["can-add-events", user?.id, activeChapter?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("can_add_events", { _chapter_id: activeChapterId() });
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!user && !!activeChapter,
+  });
+  return data;
+}
+
+export function useMyRsvps() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["my-rsvps", user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("rsvps").select("event_id, status").eq("user_id", user!.id);
+      if (error) throw error;
+      return new Map(data.map((r) => [r.event_id, r.status]));
+    },
+  });
 }

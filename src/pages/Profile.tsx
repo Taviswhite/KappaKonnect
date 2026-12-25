@@ -1,3 +1,4 @@
+import { MyAttendance } from "@/components/profile/MyAttendance";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -154,6 +155,8 @@ export default function Profile() {
             My Profile
           </h1>
         </div>
+
+        <MyAttendance />
 
         {/* Profile Card */}
         <Card className="glass-card overflow-hidden">

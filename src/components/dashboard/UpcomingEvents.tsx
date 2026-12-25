@@ -39,7 +39,7 @@ export function UpcomingEvents() {
       <div className="bg-crimson px-3 pb-3 pt-1 text-crimson-foreground">
         <div className="flex min-h-11 items-center justify-between">
           <h2 id="calendar-heading" className="text-base font-semibold">{format(today, "MMMM yyyy")}</h2>
-          <Link to="/events" className="flex min-h-11 items-center text-sm underline-offset-4 hover:underline">Calendar</Link>
+          <Link to="/events?layout=calendar" className="flex min-h-11 items-center text-sm underline-offset-4 hover:underline">Calendar</Link>
         </div>
         <div className="grid grid-cols-7 gap-1">
           {days.map((day) => {
@@ -70,7 +70,7 @@ export function UpcomingEvents() {
         {(event) => {
           const start = new Date(event.start_time);
           return (
-            <Link to="/events" className="grid min-h-16 grid-cols-[4.75rem_1fr] items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50">
+            <Link to={`/events/${event.id}`} className="grid min-h-16 grid-cols-[4.75rem_1fr] items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50">
               <span className="text-sm tabular-nums leading-snug">
                 <span className="block font-semibold text-gold">{format(start, "MMM d")}</span>
                 <span className="block text-muted-foreground">{format(start, "h:mm a")}</span>

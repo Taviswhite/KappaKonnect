@@ -19,6 +19,8 @@ interface UserRole {
 export interface UserChapter {
   id: string;
   name: string;
+  /** Default for new events. */
+  timezone: string;
   role: AppRole;
   isPrimary: boolean;
 }
@@ -73,12 +75,12 @@ async function fetchUserChapters(userId: string): Promise<UserChapter[]> {
   // Chapters the user cannot read (inactive ones) drop out of the inner join.
   const { data, error } = await supabase
     .from("chapter_memberships")
-    .select("role, is_primary, chapters!inner(id, name)")
+    .select("role, is_primary, chapters!inner(id, name, timezone)")
     .eq("user_id", userId)
     .eq("status", "active");
   if (error) throw new Error(error.message);
   return data
-    .map((m) => ({ id: m.chapters.id, name: m.chapters.name, role: m.role, isPrimary: m.is_primary }))
+    .map((m) => ({ id: m.chapters.id, name: m.chapters.name, timezone: m.chapters.timezone, role: m.role, isPrimary: m.is_primary }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 

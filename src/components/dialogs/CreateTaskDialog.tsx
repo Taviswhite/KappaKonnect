@@ -17,7 +17,7 @@ import { toast } from "sonner";
 import { ListTodo, Pencil } from "lucide-react";
 import { formatCrossingDisplay } from "@/lib/utils";
 import { useMemberDirectory } from "@/hooks/use-member-directory";
-import { localInputToIso } from "@/lib/events";
+import { deviceTimeZone, zonedInputToIso } from "@/lib/time";
 
 type TaskRow = Database["public"]["Tables"]["tasks"]["Row"];
 
@@ -104,7 +104,7 @@ export function CreateTaskDialog({ children, task }: TaskFormDialogProps) {
       title: data.title.trim(),
       description: data.description?.trim() || null,
       priority: data.priority,
-      due_date: data.due_date ? localInputToIso(data.due_date) : null,
+      due_date: data.due_date ? zonedInputToIso(data.due_date, deviceTimeZone()) : null,
       committee: data.committee?.trim() || null,
     };
 

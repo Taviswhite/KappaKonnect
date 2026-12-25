@@ -159,7 +159,7 @@ describe("events, check-in and attendance", () => {
     const c = (await code(await event(-1, 1, { guest_access: "public" }))).code;
     await db.asAnon();
     expect(Object.keys(await open(c)).sort()).toEqual(
-      ["chapter", "guest_access", "guest_email", "guest_organization", "member", "needs_location", "status", "ticket", "title"]);
+      ["chapter", "guest_access", "guest_email", "guest_organization", "member", "needs_location", "retention_days", "status", "ticket", "title"]);
   });
 
   it("requires a reason for corrections and audits them", async () => {
@@ -244,6 +244,45 @@ describe("events, check-in and attendance", () => {
     await db.asUser(admin);
     await expectDenied(db.query("UPDATE public.events SET created_by = $1 WHERE id = $2", [member, id]), /creator cannot change/);
     await expectDenied(db.query("UPDATE public.events SET flyer_path = 'other/x.png' WHERE id = $1", [id]), /uploaded to this chapter/);
+  });
+
+  it("keeps event images private to people who can see the event", async () => {
+    const put = (name: string) => db.query("INSERT INTO storage.objects (bucket_id, name) VALUES ('chapter-media', $1)", [name]);
+    const file = (owner: string, chapter = xi) => `${chapter}/${owner}/${crypto.randomUUID()}.webp`;
+    await db.asUser(late);
+    await expectDenied(put(file(late)), /row-level security/);
+    await db.asUser(admin);
+    await expectDenied(put(file(eboard)), /row-level security/);
+    await expectDenied(put(file(admin, crypto.randomUUID())), /row-level security/);
+    await expectDenied(put(`${xi}/${admin}/../x.webp`), /row-level security/);
+    const path = file(admin);
+    await put(path);
+    const sees = async (user: string) => {
+      await db.asUser(user);
+      return (await db.query("SELECT 1 FROM storage.objects WHERE name = $1", [path])).rows.length === 1;
+    };
+    expect(await sees(member)).toBe(false);
+    const id = await event(1, 2, { flyer_path: path, audience: "e_board" });
+    expect(await sees(member)).toBe(true);
+    expect(await sees(alum)).toBe(false);
+    expect(await sees(outsider)).toBe(false);
+    await db.asUser(member);
+    await db.query("DELETE FROM storage.objects WHERE name = $1", [path]);
+    expect(await sees(admin)).toBe(true);
+    await db.asSuperuser();
+    await db.query("DELETE FROM public.events WHERE id = $1", [id]);
+  });
+
+  it("deletes guest records once the chapter's retention period passes", async () => {
+    const old = await event(-24 * 200, -24 * 200 + 1);
+    const recent = await event(-24 * 10, -24 * 10 + 1);
+    await db.asSuperuser();
+    for (const id of [old, recent]) await db.query("INSERT INTO public.event_guests (event_id, chapter_id, name) VALUES ($1, $2, 'Test Guest')", [id, xi]);
+    await db.query("SELECT public.purge_old_guests()");
+    const { rows } = await db.query("SELECT event_id FROM public.event_guests WHERE event_id IN ($1, $2)", [old, recent]);
+    expect(rows).toEqual([{ event_id: recent }]);
+    await db.asUser(admin);
+    await expectDenied(db.query("SELECT public.purge_old_guests()"), /permission denied/);
   });
 
   it("validates time zones", async () => {

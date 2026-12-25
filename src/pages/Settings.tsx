@@ -56,7 +56,6 @@ const DASHBOARD_SECTION_CONFIG: Record<
   quickActions: { icon: CheckSquare, label: "Quick Actions", description: "Shortcuts to common tasks" },
   advisors: { icon: Shield, label: "Chapter Advisors", description: "Your advisory team at a glance" },
   upcomingEvents: { icon: Calendar, label: "Upcoming Events", description: "List of upcoming events" },
-  attendanceCheckIn: { icon: CheckSquare, label: "Attendance Check-In", description: "Card to open attendance check-in for the next event" },
   featuredAlumni: { icon: GraduationCap, label: "Featured Alumni", description: "Highlighted alumni from your chapter" },
   eBoard: { icon: Users, label: "Executive Board", description: "Highlight chapter E-board members" },
   taskList: { icon: ListTodo, label: "My Tasks", description: "Your personal task list" },

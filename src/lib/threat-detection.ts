@@ -52,30 +52,10 @@ const THREAT_PATTERNS = [
 export function detectThreats(url?: string): boolean {
   const urlToCheck = url || window.location.href;
   const urlObj = new URL(urlToCheck);
-  const queryString = urlObj.search; // Includes the '?' character
-  
-  if (!queryString || queryString.length <= 1) {
-    return false; // No query parameters
+  // Checked one parameter at a time: the "&" between parameters is not a threat.
+  for (const [name, value] of urlObj.searchParams) {
+    if (THREAT_PATTERNS.some((pattern) => value.search(pattern) !== -1 || `${name}=`.search(pattern) !== -1)) return true;
   }
-  
-  // Remove the '?' for checking
-  const queryWithoutQuestion = queryString.substring(1);
-  
-  // Check both encoded and decoded versions
-  let decodedQuery = queryWithoutQuestion;
-  try {
-    decodedQuery = decodeURIComponent(queryWithoutQuestion);
-  } catch {
-    // If decoding fails, use original
-    decodedQuery = queryWithoutQuestion;
-  }
-  
-  for (const pattern of THREAT_PATTERNS) {
-    if (pattern.test(queryWithoutQuestion) || pattern.test(decodedQuery)) {
-      return true;
-    }
-  }
-  
   return false;
 }
 
@@ -86,23 +66,6 @@ export function detectThreats(url?: string): boolean {
 export function checkURLForThreats(): boolean {
   if (typeof window === 'undefined') {
     return false; // SSR check
-  }
-
-  const currentUrl = new URL(window.location.href);
-
-  // Allow known-safe QR check-in URLs for Attendance page
-  // Example: /attendance?event=<uuid>&checkin=true
-  if (currentUrl.pathname === '/attendance') {
-    const params = currentUrl.searchParams;
-    const keys = Array.from(params.keys());
-    const isQrCheckin =
-      params.has('event') &&
-      params.has('checkin') &&
-      keys.every((k) => k === 'event' || k === 'checkin');
-
-    if (isQrCheckin) {
-      return false;
-    }
   }
 
   const hasThreat = detectThreats();

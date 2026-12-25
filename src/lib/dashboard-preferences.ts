@@ -6,7 +6,6 @@ export type DashboardSectionKey =
   | "featuredAlumni"
   | "recentActivity"
   | "taskList"
-  | "attendanceCheckIn"
   | "eBoard";
 
 export type DashboardPreferences = Record<DashboardSectionKey, boolean>;
@@ -19,7 +18,6 @@ export const DASHBOARD_SECTIONS: DashboardSectionKey[] = [
   "stats",
   "advisors",
   "eBoard",
-  "attendanceCheckIn",
   "featuredAlumni",
 ];
 
@@ -31,7 +29,6 @@ export const defaultDashboardPreferences: DashboardPreferences = {
   featuredAlumni: true,
   recentActivity: true,
   taskList: true,
-  attendanceCheckIn: true,
   eBoard: true,
 };
 

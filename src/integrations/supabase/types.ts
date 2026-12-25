@@ -14,6 +14,68 @@ export type Database = {
   }
   public: {
     Tables: {
+      committees: {
+        Row: {
+          chapter_id: string
+          created_at: string
+          id: string
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          chapter_id?: string
+          created_at?: string
+          id?: string
+          name?: string
+        }
+        Update: {
+          chapter_id?: string
+          created_at?: string
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
+      event_guests: {
+        Row: {
+          chapter_id: string
+          checked_in_at: string | null
+          created_at: string
+          email: string | null
+          event_id: string
+          id: string
+          invited: boolean
+          method: string | null
+          name: string
+          organization: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          chapter_id?: string
+          checked_in_at?: string | null
+          created_at?: string
+          email?: string | null
+          event_id?: string
+          id?: string
+          invited?: boolean
+          method?: string | null
+          name?: string
+          organization?: string | null
+        }
+        Update: {
+          chapter_id?: string
+          checked_in_at?: string | null
+          created_at?: string
+          email?: string | null
+          event_id?: string
+          id?: string
+          invited?: boolean
+          method?: string | null
+          name?: string
+          organization?: string | null
+        }
+        Relationships: []
+      }
       alumni: {
         Row: {
           chapter_id: string
@@ -98,6 +160,10 @@ export type Database = {
       }
       attendance: {
         Row: {
+          method: string
+          reason: string | null
+          recorded_by: string | null
+          status: string
           checked_in_at: string
           event_id: string
           id: string
@@ -105,12 +171,20 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          method?: string
+          reason?: string | null
+          recorded_by?: string | null
+          status?: string
           checked_in_at?: string
           event_id: string
           id?: string
           user_id: string
         }
         Update: {
+          method?: string
+          reason?: string | null
+          recorded_by?: string | null
+          status?: string
           checked_in_at?: string
           event_id?: string
           id?: string
@@ -330,6 +404,9 @@ export type Database = {
       }
       chapters: {
         Row: {
+          attendance_threshold: number
+          guest_retention_days: number
+          timezone: string
           chapter_type: string
           created_at: string
           description: string | null
@@ -343,6 +420,9 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          attendance_threshold?: number
+          guest_retention_days?: number
+          timezone?: string
           chapter_type?: string
           created_at?: string
           description?: string | null
@@ -355,6 +435,9 @@ export type Database = {
           university?: string | null
         }
         Update: {
+          attendance_threshold?: number
+          guest_retention_days?: number
+          timezone?: string
           chapter_type?: string
           created_at?: string
           description?: string | null
@@ -489,6 +572,24 @@ export type Database = {
       }
       events: {
         Row: {
+          attendance_required: boolean
+          audience: string
+          checkin_closes_at: string | null
+          checkin_lat: number | null
+          checkin_lng: number | null
+          checkin_opens_at: string | null
+          checkin_paused: boolean
+          checkin_radius_m: number | null
+          committee_id: string | null
+          cover_path: string | null
+          flyer_path: string | null
+          guest_access: string
+          guest_email: string
+          guest_organization: string
+          media_limit: number
+          meeting_type: string | null
+          status: string
+          timezone: string | null
           chapter_id: string
           created_at: string
           created_by: string | null
@@ -504,6 +605,24 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          attendance_required?: boolean
+          audience?: string
+          checkin_closes_at?: string | null
+          checkin_lat?: number | null
+          checkin_lng?: number | null
+          checkin_opens_at?: string | null
+          checkin_paused?: boolean
+          checkin_radius_m?: number | null
+          committee_id?: string | null
+          cover_path?: string | null
+          flyer_path?: string | null
+          guest_access?: string
+          guest_email?: string
+          guest_organization?: string
+          media_limit?: number
+          meeting_type?: string | null
+          status?: string
+          timezone?: string | null
           chapter_id?: string
           created_at?: string
           created_by?: string | null
@@ -518,6 +637,24 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          attendance_required?: boolean
+          audience?: string
+          checkin_closes_at?: string | null
+          checkin_lat?: number | null
+          checkin_lng?: number | null
+          checkin_opens_at?: string | null
+          checkin_paused?: boolean
+          checkin_radius_m?: number | null
+          committee_id?: string | null
+          cover_path?: string | null
+          flyer_path?: string | null
+          guest_access?: string
+          guest_email?: string
+          guest_organization?: string
+          media_limit?: number
+          meeting_type?: string | null
+          status?: string
+          timezone?: string | null
           chapter_id?: string
           created_at?: string
           created_by?: string | null
@@ -1020,6 +1157,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      add_event_guest: { Args: { _checked_in?: boolean; _email?: string; _event_id: string; _name: string; _organization?: string }; Returns: string }
+      attendance_report: { Args: { _chapter_id: string; _from?: string; _to?: string }; Returns: { attended: number; eligible: number; excused: number; rate: number; user_id: string }[] }
+      can_add_events: { Args: { _chapter_id: string }; Returns: boolean }
+      can_manage_event: { Args: { _event_id: string }; Returns: boolean }
+      check_in: { Args: { _lat?: number; _lng?: number; _ticket: string }; Returns: Json }
+      event_roster: { Args: { _event_id: string }; Returns: { avatar_url: string; checked_in_at: string; expected: boolean; full_name: string; method: string; reason: string; status: string; user_id: string }[] }
+      guest_check_in: { Args: { _email?: string; _lat?: number; _lng?: number; _name: string; _organization?: string; _ticket: string }; Returns: Json }
+      issue_checkin_code: { Args: { _event_id: string }; Returns: Json }
+      open_checkin: { Args: { _code: string }; Returns: Json }
+      set_attendance: { Args: { _event_id: string; _reason: string; _status: string; _user_id: string }; Returns: undefined }
       add_chapter_alias: { Args: { _alias: string; _chapter_id: string }; Returns: undefined }
       assign_chapter_admin: { Args: { _chapter_id: string; _email: string }; Returns: undefined }
       create_chapter: {

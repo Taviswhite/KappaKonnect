@@ -1,5 +1,5 @@
 import {
-  Bell, Calendar, CalendarDays, CheckSquare, FileText, GraduationCap, Home, QrCode, Settings, Shield, User, Users,
+  Bell, Calendar, CheckSquare, FileText, GraduationCap, Home, Settings, Shield, User, Users,
   type LucideIcon,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
@@ -62,8 +62,6 @@ export function useNavigation(): { main: NavItem[]; more: NavItem[] } {
 
   const more: NavItem[] = [
     { label: "Alumni", path: "/alumni", icon: GraduationCap },
-    { label: "Meetings", path: "/meetings", icon: CalendarDays },
-    { label: "Check-in", path: "/attendance", icon: QrCode },
     { label: "Documents", path: "/documents", icon: FileText },
     { label: "Notifications", path: "/notifications", icon: Bell },
     { label: "Profile", path: "/profile", icon: User },

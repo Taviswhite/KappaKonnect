@@ -2,6 +2,7 @@ import { ChapterAccessCard } from "@/components/admin/ChapterAccessCard";
 import { fetchMemberDirectory } from "@/hooks/use-member-directory";
 import { fetchChapterRoles } from "@/lib/chapter-roles";
 import { activeChapterId } from "@/lib/active-chapter";
+import { combinedRate, useAttendanceReport } from "@/lib/attendance";
 import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { AppLayout } from "@/components/layout/AppLayout";
@@ -123,6 +124,16 @@ const AdminPanel = () => {
     },
   });
 
+  const { data: attendanceReport = [] } = useAttendanceReport();
+  const { data: attendanceThreshold = 70 } = useQuery({
+    queryKey: ["attendance-threshold"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("chapters").select("attendance_threshold").eq("id", activeChapterId()).single();
+      if (error) throw error;
+      return data.attendance_threshold;
+    },
+  });
+
   // Fetch attendance records with user and event details
   const { data: attendanceRecords = [], isLoading: attendanceLoading } = useQuery({
     queryKey: ["attendance-records"],
@@ -132,6 +143,7 @@ const AdminPanel = () => {
         .from("attendance")
         .select("id, user_id, event_id, checked_in_at, events!inner(chapter_id)")
         .eq("events.chapter_id", activeChapterId())
+        .eq("status", "present")
         .order("checked_in_at", { ascending: false })
         .limit(100);
       
@@ -405,26 +417,16 @@ const AdminPanel = () => {
     const upcomingThisMonth = upcomingEvents.filter(
       (e) => e.start_time && new Date(e.start_time) <= monthEnd
     ).length;
-    // Last event attendance: most recent event that has check-ins
-    const byEvent = new Map<string, number>();
-    attendanceRecords.forEach((r: { event_id: string }) => {
-      byEvent.set(r.event_id, (byEvent.get(r.event_id) || 0) + 1);
-    });
-    let lastEventPct: number | null = null;
-    if (byEvent.size > 0 && activeMembers > 0) {
-      const maxCheckedIn = Math.max(...byEvent.values());
-      lastEventPct = Math.round((maxCheckedIn / activeMembers) * 100);
-    }
     return {
       activeMembers,
       alumniCount: stats.alumni,
       upcomingThisWeek,
       upcomingThisMonth,
-      lastEventAttendancePct: lastEventPct,
+      attendanceRate: combinedRate(attendanceReport),
       overdueTasks: overdueTasksCount,
       pendingApprovals: 0,
     };
-  }, [stats.members, stats.e_board, stats.committee_chairmen, stats.alumni, upcomingEvents, attendanceRecords, overdueTasksCount]);
+  }, [stats.members, stats.e_board, stats.committee_chairmen, stats.alumni, upcomingEvents, attendanceReport, overdueTasksCount]);
 
   const handleRefresh = () => {
     queryClient.invalidateQueries({ queryKey: ["all-profiles"] });
@@ -485,26 +487,11 @@ const AdminPanel = () => {
       }));
   }, [profiles, recentEvents, attendanceRecords, recentTasks]);
 
-  const memberAttendanceRate = useMemo(() => {
-    const byUser = new Map<string, Set<string>>();
-    let totalEventsWithAttendance = 0;
-    const eventIds = new Set<string>();
-    attendanceRecords.forEach((r: { user_id: string; event_id: string }) => {
-      eventIds.add(r.event_id);
-      if (!byUser.has(r.user_id)) byUser.set(r.user_id, new Set());
-      byUser.get(r.user_id)!.add(r.event_id);
-    });
-    totalEventsWithAttendance = eventIds.size;
-    const rateByUser = new Map<string, number>();
-    byUser.forEach((eventIdsForUser, userId) => {
-      const rate = totalEventsWithAttendance > 0 ? eventIdsForUser.size / totalEventsWithAttendance : 1;
-      rateByUser.set(userId, rate);
-    });
-    return { rateByUser, totalEventsWithAttendance };
-  }, [attendanceRecords]);
-
-  const ATTENDANCE_WARNING_THRESHOLD = 0.7;
-  const AUTOMATED_VIOLATION_ATTENDANCE_THRESHOLD = 0.7;
+  // A member with nothing counted yet has no rate, so is never "low".
+  const lowAttendance = (userId: string) => {
+    const summary = attendanceReport.find((r) => r.user_id === userId);
+    return summary && summary.rate !== null && summary.rate < attendanceThreshold ? summary : null;
+  };
 
   // Open violations by (user_id, violation_type) to avoid duplicate auto-violations
   const openViolationTypesByUser = useMemo(() => {
@@ -634,25 +621,18 @@ const AdminPanel = () => {
         return role !== "admin" && role !== "alumni";
       });
 
-      // Rule 1: Low attendance — active members below threshold with at least one event tracked
-      if (memberAttendanceRate.totalEventsWithAttendance >= 1) {
-        for (const member of activeMembers) {
-          const rate = memberAttendanceRate.rateByUser.get(member.user_id) ?? 1;
-          if (rate < AUTOMATED_VIOLATION_ATTENDANCE_THRESHOLD) {
-            const hasOpen = openViolationTypesByUser.get(member.user_id)?.has("Low attendance");
-            if (!hasOpen) {
-              const { error } = await supabase.from("violations").insert({
-                chapter_id: activeChapterId(),
-                user_id: member.user_id,
-                violation_type: "Low attendance",
-                description: `Auto: attendance below ${Math.round(AUTOMATED_VIOLATION_ATTENDANCE_THRESHOLD * 100)}% (current: ${Math.round(rate * 100)}% of ${memberAttendanceRate.totalEventsWithAttendance} events).`,
-                severity: "medium",
-                created_by: null,
-              });
-              if (!error) created++;
-            }
-          }
-        }
+      for (const member of activeMembers) {
+        const low = lowAttendance(member.user_id);
+        if (!low || openViolationTypesByUser.get(member.user_id)?.has("Low attendance")) continue;
+        const { error } = await supabase.from("violations").insert({
+          chapter_id: activeChapterId(),
+          user_id: member.user_id,
+          violation_type: "Low attendance",
+          description: `Auto: attendance ${low.rate}%, below ${attendanceThreshold}% (${low.attended} of ${low.eligible - low.excused} events).`,
+          severity: "medium",
+          created_by: null,
+        });
+        if (!error) created++;
       }
 
       // Rule 2: Overdue task — members with overdue assigned tasks
@@ -911,7 +891,7 @@ const AdminPanel = () => {
                 <LineGraphStatistics
                   title="Key Metrics"
                   members={atAGlance.activeMembers}
-                  attendance={atAGlance.lastEventAttendancePct}
+                  attendance={atAGlance.attendanceRate}
                   events={atAGlance.upcomingThisMonth}
                   tasks={atAGlance.overdueTasks}
                 />
@@ -1146,8 +1126,7 @@ const AdminPanel = () => {
                             </Select>
                           </TableCell>
                           <TableCell>
-                            {memberAttendanceRate.totalEventsWithAttendance > 0 &&
-                            (memberAttendanceRate.rateByUser.get(member.user_id) ?? 1) < ATTENDANCE_WARNING_THRESHOLD ? (
+                            {lowAttendance(member.user_id) ? (
                               <Badge variant="outline" className="text-xs border-amber-500/50 text-amber-600 dark:text-amber-400">
                                 Low attendance
                               </Badge>
@@ -1290,7 +1269,7 @@ const AdminPanel = () => {
               <CardContent className="space-y-6">
                 <ChapterHealthChart
                   title="Chapter Health"
-                  attendance={atAGlance.lastEventAttendancePct}
+                  attendance={atAGlance.attendanceRate}
                   members={atAGlance.activeMembers}
                   events={atAGlance.upcomingThisMonth}
                   tasks={atAGlance.overdueTasks}

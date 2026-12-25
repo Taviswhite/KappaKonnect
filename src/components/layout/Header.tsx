@@ -123,7 +123,7 @@ export function Header() {
             <Search className="h-5 w-5" />
           </Button>
           <Button variant="ghost" size="icon" className="h-11 w-11" aria-label="Check in" asChild>
-            <Link to="/attendance"><QrCode className="h-5 w-5" /></Link>
+            <Link to="/scan"><QrCode className="h-5 w-5" /></Link>
           </Button>
           <Button variant="ghost" size="icon" className="relative h-11 w-11" asChild>
             <Link to="/notifications" aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : "Notifications"}>

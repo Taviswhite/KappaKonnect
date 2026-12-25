@@ -1,38 +1,98 @@
 import { describe, expect, it, vi } from "vitest";
-import { filterEvents, localInputToIso } from "./events";
+import { combinedRate } from "./attendance";
+import { codeFromScan } from "./checkin";
+import { toCsv } from "./csv";
+import { eventsInView } from "./events";
+import { detectThreats } from "./threat-detection";
+import { formatRange, toZonedInput, zonedInputToIso } from "./time";
 import { validateNewPassword } from "./password-policy";
 
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({}) }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
 
-describe("event time handling", () => {
-  it("interprets datetime-local values in the device time zone, not UTC", () => {
-    const iso = localInputToIso("2026-11-05T18:30");
-    expect(new Date(iso).getHours()).toBe(18);
-    expect(new Date(iso).getMinutes()).toBe(30);
+describe("event times", () => {
+  it("reads a wall clock in the chosen zone on both sides of a clock change", () => {
+    expect(zonedInputToIso("2027-01-15T18:00", "America/New_York")).toBe("2027-01-15T23:00:00.000Z");
+    expect(zonedInputToIso("2027-07-15T18:00", "America/New_York")).toBe("2027-07-15T22:00:00.000Z");
+    expect(zonedInputToIso("2027-03-14T03:00", "America/New_York")).toBe("2027-03-14T07:00:00.000Z");
+    expect(zonedInputToIso("2027-01-15T18:00", "Asia/Kolkata")).toBe("2027-01-15T12:30:00.000Z");
   });
 
-  it("rejects invalid input instead of storing garbage", () => {
-    expect(() => localInputToIso("not a date")).toThrow();
+  it("rejects a time that daylight saving skips, and nonsense", () => {
+    expect(() => zonedInputToIso("2027-03-14T02:30", "America/New_York")).toThrow(/does not exist/);
+    expect(() => zonedInputToIso("soon", "UTC")).toThrow();
+  });
+
+  it("returns what was typed when an event is edited", () => {
+    for (const value of ["2027-11-07T01:30", "2027-12-31T23:59", "2027-06-01T00:00"]) {
+      expect(toZonedInput(zonedInputToIso(value, "America/Chicago"), "America/Chicago")).toBe(value);
+    }
+  });
+
+  it("names the event's zone", () => {
+    expect(formatRange("2027-01-15T23:00:00Z", "2027-01-16T01:00:00Z", "America/New_York")).toBe("Fri, Jan 15, 6:00 PM – 8:00 PM EST");
   });
 });
 
-describe("event filters", () => {
+describe("event views", () => {
   const now = new Date("2026-10-25T12:00:00Z");
+  const e = (id: string, start: string, event_type: string | null, end: string | null = null, meeting_type: string | null = null) =>
+    ({ id, start_time: start, end_time: end, event_type, meeting_type });
   const events = [
-    { id: "past-social", start_time: "2026-10-01T18:00:00Z", end_time: null, event_type: "social" },
-    { id: "running", start_time: "2026-10-25T10:00:00Z", end_time: "2026-10-25T14:00:00Z", event_type: "meeting" },
-    { id: "future-service", start_time: "2026-11-01T18:00:00Z", end_time: null, event_type: "service" },
-    { id: "untyped", start_time: "2026-11-02T18:00:00Z", end_time: null, event_type: null },
+    e("social", "2026-10-01T18:00:00Z", "social"),
+    e("running", "2026-10-25T10:00:00Z", "meeting", "2026-10-25T14:00:00Z"),
+    e("service", "2026-11-01T18:00:00Z", "service"),
+    e("untyped", "2026-11-02T18:00:00Z", null),
+    e("eboard", "2026-09-01T18:00:00Z", "executive"),
   ];
-  const ids = (xs: { id: string }[]) => xs.map((x) => x.id);
+  const ids = (view: Parameters<typeof eventsInView>[1], rsvps = new Map<string, string>()) => {
+    const { upcoming, past } = eventsInView(events, view, rsvps, now);
+    return [upcoming.map((x) => x.id), past.map((x) => x.id)];
+  };
 
-  it("filters by type, treating a missing type as meeting", () => {
-    expect(ids(filterEvents(events, { type: "meeting", scope: "all" }, now))).toEqual(["running", "untyped"]);
+  it("keeps a running event upcoming and orders each side", () => {
+    expect(ids("upcoming")).toEqual([["running", "service", "untyped"], []]);
+    expect(ids("past")).toEqual([[], ["social", "eboard"]]);
   });
 
-  it("treats an event that has started but not ended as upcoming", () => {
-    expect(ids(filterEvents(events, { type: "all", scope: "upcoming" }, now))).toEqual(["running", "future-service", "untyped"]);
-    expect(ids(filterEvents(events, { type: "all", scope: "past" }, now))).toEqual(["past-social"]);
+  it("splits meetings from chapter events without losing old records", () => {
+    expect(ids("meetings")).toEqual([["running", "untyped"], ["eboard"]]);
+    expect(ids("chapter")).toEqual([["service"], ["social"]]);
+  });
+
+  it("shows only events I said yes or maybe to", () => {
+    expect(ids("mine", new Map([["service", "going"], ["social", "maybe"], ["running", "not_going"]]))).toEqual([["service"], ["social"]]);
+  });
+});
+
+describe("check-in codes, exports and rates", () => {
+  const code = "0123456789abcdef0123456789abcdef";
+  it("accepts only this app's check-in links", () => {
+    expect(codeFromScan(`https://kappakonnect.vercel.app/c/${code}`)).toBe(code);
+    for (const bad of [`javascript:alert(1)//x/c/${code}`, "https://x.test/attendance?event=1&checkin=true", `https://x.test/c/${code}/more`, code]) {
+      expect(codeFromScan(bad)).toBeNull();
+    }
+  });
+
+  it("stops spreadsheet formulas in exports", () => {
+    expect(toCsv([["=1+1", 'a "b"', null]])).toBe('"\'=1+1","a ""b""",""');
+  });
+
+  it("leaves excused out and reports nothing when nothing counted", () => {
+    const r = (eligible: number, attended: number, excused: number) => ({ user_id: "u", eligible, attended, excused, rate: null });
+    expect(combinedRate([r(4, 2, 1), r(4, 3, 0)])).toBe(71.4);
+    expect(combinedRate([r(2, 0, 2)])).toBeNull();
+    expect(combinedRate([])).toBeNull();
+  });
+});
+
+describe("suspicious links", () => {
+  const threat = (query: string) => detectThreats(`https://x.test/events?${query}`);
+  it("allows ordinary links with several parameters", () => {
+    expect(threat("layout=calendar&view=meetings")).toBe(false);
+  });
+  it("still blocks what it blocked before", () => {
+    for (const q of ["a=1&b=<script>x</script>", "q=%27%20or%201=1", "q=x%26y", "q=a;ls", "onload=1", "q=../../etc", "q=javascript:alert(1)"]) expect(threat(q), q).toBe(true);
   });
 });
 

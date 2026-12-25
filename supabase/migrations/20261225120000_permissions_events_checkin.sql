@@ -424,7 +424,8 @@ BEGIN
   RETURN jsonb_build_object('status', 'ok', 'ticket', public.new_checkin_token(_e.id, 'ticket', interval '10 minutes'),
     'title', _e.title, 'chapter', (SELECT name FROM public.chapters WHERE id = _e.chapter_id),
     'member', public.in_event_chapter(_e.id), 'guest_access', _e.guest_access, 'guest_email', CASE WHEN _e.guest_access = 'invited' THEN 'required' ELSE _e.guest_email END,
-    'guest_organization', _e.guest_organization, 'needs_location', _e.checkin_lat IS NOT NULL);
+    'guest_organization', _e.guest_organization, 'needs_location', _e.checkin_lat IS NOT NULL,
+    'retention_days', (SELECT guest_retention_days FROM public.chapters WHERE id = _e.chapter_id));
 END $$;
 
 CREATE FUNCTION public.near_event(_e public.events, _lat double precision, _lng double precision)
