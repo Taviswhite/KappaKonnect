@@ -97,7 +97,7 @@ const Documents = () => {
         )}
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <Input type="search" aria-label="Search documents" placeholder="Search documents" className="h-11 pl-10" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <Input type="search" aria-label="Search documents" placeholder="Search documents" className="h-11 min-h-11 pl-10" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
         <HomeList items={shown} isLoading={isLoading} isError={isError} onRetry={refetch} empty={term ? "No matches" : "No documents"}>
           {(d) => {

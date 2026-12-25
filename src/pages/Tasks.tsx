@@ -61,20 +61,18 @@ const Tasks = () => {
 
   return (
     <AppLayout>
+      <h1 className="sr-only">Tasks</h1>
       <div className="mx-auto max-w-3xl space-y-4">
-        <div className="flex min-h-11 items-center justify-between gap-2">
-          <h1 className="page-title">Tasks</h1>
-          <TaskDialog><Button className="h-11 bg-crimson text-crimson-foreground hover:bg-crimson/90"><Plus className="mr-1 h-5 w-5" />New</Button></TaskDialog>
-        </div>
         <div className="flex gap-2">
           <div className="relative min-w-0 flex-1">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-            <Input type="search" aria-label="Search tasks" placeholder="Search tasks" className="h-11 pl-10" value={search} onChange={(e) => setSearch(e.target.value)} />
+            <Input type="search" aria-label="Search tasks" placeholder="Search tasks" className="h-11 min-h-11 pl-10" value={search} onChange={(e) => setSearch(e.target.value)} />
           </div>
-          <FilterMenu className="max-w-[50%]" sections={[
+          <FilterMenu className="max-w-[40%]" sections={[
             { label: "Show", value: view, onChange: (v) => set("view", v, home), options: views.map((v) => [v, TASK_VIEWS[v]]) },
             { label: "Group by", value: by, onChange: (v) => set("by", v, "due"), options: Object.entries(TASK_GROUPS) },
           ]} />
+          <TaskDialog><Button size="icon" className="shrink-0" aria-label="New task"><Plus className="!size-5" /></Button></TaskDialog>
         </div>
         {sections.length ? sections.map((g) => (
           <section key={g.heading} className="space-y-2">

@@ -164,23 +164,19 @@ const Members = () => {
 
   return (
     <AppLayout>
+      <h1 className="sr-only">Members</h1>
       <div className="mx-auto max-w-3xl space-y-4">
-        <div className="flex min-h-11 items-center justify-between gap-2">
-          <h1 className="page-title">Members</h1>
-          {view === "alumni" && (hasRole("admin") || hasRole("e_board")) && (
-            <CreateAlumniDialog><Button className="h-11 bg-crimson text-crimson-foreground hover:bg-crimson/90"><Plus className="mr-1 h-5 w-5" />Alumni</Button></CreateAlumniDialog>
-          )}
-        </div>
         <div className="flex gap-2">
           <div className="relative min-w-0 flex-1">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-            <Input type="search" aria-label="Search members" placeholder="Search members" className="h-11 pl-10" value={search} onChange={(e) => setSearch(e.target.value)} />
+            <Input type="search" aria-label="Search members" placeholder="Search members" className="h-11 min-h-11 pl-10" value={search} onChange={(e) => setSearch(e.target.value)} />
           </div>
           <FilterMenu className="max-w-[50%]" sections={[
             { label: "Show", value: view, onChange: (v) => { setSearch(""); setParams(v === "all" ? {} : { view: v }, { replace: true }); }, options: Object.entries(MEMBER_VIEWS) },
             ...(committees.length > 0 && view !== "alumni"
               ? [{ label: "Committee", value: committee, onChange: setCommittee, options: [["", "All committees"], ...committees.map((c) => [c, c])] as [string, string][] }] : []),
           ]} />
+          {view === "alumni" && (hasRole("admin") || hasRole("e_board")) && <CreateAlumniDialog><Button size="icon" className="shrink-0" aria-label="Add alumni"><Plus className="!size-5" /></Button></CreateAlumniDialog>}
         </div>
         {isLoading ? <div className="h-64 animate-pulse rounded-lg bg-muted/50" role="status" aria-label="Loading" />
           : isError ? <div role="alert" className="flex items-center justify-between py-4"><p className="font-medium">Could not load members</p><Button variant="outline" className="h-11" onClick={() => refetch()}>Retry</Button></div>

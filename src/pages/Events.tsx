@@ -49,31 +49,26 @@ const Events = () => {
 
   return (
     <AppLayout>
+      <h1 className="sr-only">Events</h1>
       <div className="mx-auto max-w-3xl space-y-4">
-        <div className="flex min-h-11 items-center justify-between gap-2">
-          <h1 className="page-title">Events</h1>
-          <EventDialog defaultStart={asCalendar && day ? new Date(`${day}T18:00`) : undefined}>
-            <Button className="h-11 bg-crimson text-crimson-foreground hover:bg-crimson/90"><Plus className="mr-1 h-5 w-5" />New</Button>
-          </EventDialog>
-        </div>
-
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
           <FilterMenu sections={[
             { label: "Show", value: view, onChange: (v) => set("view", v === "upcoming" ? null : v), options: Object.entries(EVENT_VIEWS) },
             { label: "Type", value: type, onChange: (v) => set("type", v || null), options: [["", "All types"], ...types.map((t): [string, string] => [t, t])] },
           ]} />
-          <div role="group" aria-label="Layout" className="flex shrink-0 overflow-hidden rounded-md border border-input">
+          <div role="group" aria-label="Layout" className="ml-auto flex shrink-0 overflow-hidden rounded-xl border border-border">
             {([["List", List, null], ["Calendar", CalendarDays, "calendar"]] as const).map(([label, Icon, value]) => {
               const active = asCalendar === (value === "calendar");
               return (
                 <button key={label} type="button" aria-pressed={active} onClick={() => set("layout", value)}
                   className={cn("flex h-11 items-center gap-2 px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                     active ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground")}>
-                  <Icon className="h-4 w-4" aria-hidden="true" />{label}
+                  <Icon className="h-4 w-4" aria-hidden="true" /><span className="sr-only sm:not-sr-only">{label}</span>
                 </button>
               );
             })}
           </div>
+          <EventDialog defaultStart={asCalendar && day ? new Date(`${day}T18:00`) : undefined}><Button size="icon" className="shrink-0" aria-label="New event"><Plus className="!size-5" /></Button></EventDialog>
         </div>
 
         {asCalendar ? (
