@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { Camera } from "lucide-react";
 import { AutoVideo } from "@/components/feed/AutoVideo";
 import { NewPostDialog } from "@/components/feed/NewPostDialog";
 import { Reels } from "@/components/feed/Reels";
 import { EventCard } from "@/components/ui/card-24";
+import defaultLogo from "@/assets/logo.jpeg";
+import { useChapterProfile } from "@/lib/chapter";
 import { personById, useDirectory } from "@/lib/directory";
 import { useFeedUrls, usePosts, type Post } from "@/lib/feed";
 import { cn } from "@/lib/utils";
@@ -18,6 +19,7 @@ export function FeaturedPosts() {
   const { data: all = [] } = usePosts("feed");
   const { data: people = [] } = useDirectory();
   const url = useFeedUrls(posts);
+  const { logo } = useChapterProfile();
   const [index, setIndex] = useState(0);
   const still = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   // The posts as they were when opened, so the one on screen never shifts.
@@ -35,12 +37,14 @@ export function FeaturedPosts() {
   }, [still, open, count, index, showsVideo]);
 
   if (isLoading) return <div className={`${BLEED} h-[50svh] min-h-[18rem] animate-pulse bg-muted/50`} role="status" aria-label="Loading" />;
-  // The viewer has the add button, so an empty chapter needs one here.
+  // Nothing to show yet: just the chapter's logo. Tapping it adds the first photo.
   if (!count) {
     return (
-      <div className="pb-3 pt-[env(safe-area-inset-top)]">
-        <NewPostDialog><button type="button" className="flex h-40 w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border font-medium transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Camera className="h-7 w-7 text-brand" aria-hidden="true" />Add the first photo</button></NewPostDialog>
-      </div>
+      <NewPostDialog>
+        <button type="button" aria-label="Add the first photo" className={`${BLEED} flex h-[50svh] min-h-[18rem] w-[calc(100%+1.5rem)] items-center justify-center bg-black pt-[env(safe-area-inset-top)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white sm:w-[calc(100%+2rem)] md:w-[calc(100%+3rem)]`}>
+          <img src={logo ?? defaultLogo} alt="" className="h-3/5 max-w-[70%] object-contain" />
+        </button>
+      </NewPostDialog>
     );
   }
   const post = posts![index % count];
