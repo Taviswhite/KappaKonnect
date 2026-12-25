@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
 import { FeaturedPosts } from "@/components/dashboard/FeaturedPosts";
-import { HomeAnnouncements } from "@/components/dashboard/HomeNotices";
+import { HomeTabs } from "@/components/dashboard/HomeTabs";
 import { NotificationPrompt } from "@/components/dashboard/NotificationPrompt";
 import { PendingActions } from "@/components/dashboard/PendingActions";
-import { TaskList } from "@/components/dashboard/TaskList";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { useAuth } from "@/contexts/AuthContext";
 import { getDashboardOrder, getDashboardPreferences, type DashboardSectionKey } from "@/lib/dashboard-preferences";
@@ -19,21 +18,14 @@ const Index = () => {
     setShown(getDashboardOrder(user?.id).filter((key) => preferences[key]));
   }, [user?.id]);
 
-  const sections: Record<DashboardSectionKey, React.ReactNode> = {
-    announcements: <HomeAnnouncements />,
-    taskList: usesTasks ? <TaskList /> : null,
-  };
-
   return (
     <AppLayout>
       <h1 className="sr-only">Home</h1>
       <FeaturedPosts />
-      <div className="mx-auto max-w-5xl space-y-6">
+      <div className="mx-auto max-w-3xl space-y-6">
         <NotificationPrompt />
         <PendingActions />
-        <div className="grid items-start gap-x-10 gap-y-6 lg:grid-cols-2">
-          {shown.map((key) => sections[key] && <div key={key}>{sections[key]}</div>)}
-        </div>
+        <HomeTabs shown={shown.filter((key) => key !== "taskList" || usesTasks)} />
       </div>
     </AppLayout>
   );

@@ -1,26 +1,5 @@
 import type { ReactNode } from "react";
-import { ArrowRight } from "lucide-react";
-import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-
-export function HomeSection({ title, to, action, children }: { title: string; to?: string; action?: ReactNode; children: ReactNode }) {
-  return (
-    <section>
-      <div className="flex min-h-11 items-center justify-between">
-        <h2 className="text-base font-semibold text-foreground">{title}</h2>
-        <div className="flex items-center">
-        {action}
-        {to && (
-          <Link to={to} aria-label={`Open ${title}`} className="flex h-11 w-11 items-center justify-end text-muted-foreground transition-colors hover:text-foreground">
-            <ArrowRight className="h-5 w-5" aria-hidden="true" />
-          </Link>
-        )}
-        </div>
-      </div>
-      {children}
-    </section>
-  );
-}
 
 export function HomeList<T extends { id: string }>({ items, isLoading, isError, onRetry, empty, children }: {
   items: T[] | undefined;

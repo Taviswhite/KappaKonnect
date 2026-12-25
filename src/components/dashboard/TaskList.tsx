@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { activeChapterId } from "@/lib/active-chapter";
 import { cn } from "@/lib/utils";
-import { HomeList, HomeSection } from "./HomeSection";
+import { HomeList } from "./HomeSection";
 
 export function TaskList() {
   const { user } = useAuth();
@@ -28,7 +28,6 @@ export function TaskList() {
   });
 
   return (
-    <HomeSection title="My tasks" to="/tasks">
       <HomeList items={tasks} isLoading={isLoading} isError={isError} onRetry={refetch} empty="No open tasks">
         {(task) => {
           const Icon = task.status === "in_progress" ? Clock : Circle;
@@ -47,6 +46,5 @@ export function TaskList() {
           );
         }}
       </HomeList>
-    </HomeSection>
   );
 }
