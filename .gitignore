@@ -31,3 +31,6 @@ config.json
 .vercel
 .env*
 !.env.example
+
+# Supabase CLI working files
+supabase/.temp/
