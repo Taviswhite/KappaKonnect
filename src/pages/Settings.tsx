@@ -63,8 +63,6 @@ export default function Settings() {
 
   const [preferences, setPreferences] = useState({
     theme: theme || "system",
-    language: "en",
-    timezone: "America/New_York",
   });
 
   // Sync preferences with theme
@@ -301,43 +299,6 @@ export default function Settings() {
                         <SelectItem value="light">Light</SelectItem>
                         <SelectItem value="dark">Dark</SelectItem>
                         <SelectItem value="system">System</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="language">Language</Label>
-                    <Select
-                      value={preferences.language}
-                      onValueChange={(value) =>
-                        setPreferences((p) => ({ ...p, language: value }))
-                      }
-                    >
-                      <SelectTrigger className="bg-secondary/30">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="en">English</SelectItem>
-                        <SelectItem value="es">Spanish</SelectItem>
-                        <SelectItem value="fr">French</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2 sm:col-span-2">
-                    <Label htmlFor="timezone">Timezone</Label>
-                    <Select
-                      value={preferences.timezone}
-                      onValueChange={(value) =>
-                        setPreferences((p) => ({ ...p, timezone: value }))
-                      }
-                    >
-                      <SelectTrigger className="bg-secondary/30">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="America/New_York">Eastern Time</SelectItem>
-                        <SelectItem value="America/Chicago">Central Time</SelectItem>
-                        <SelectItem value="America/Denver">Mountain Time</SelectItem>
-                        <SelectItem value="America/Los_Angeles">Pacific Time</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>

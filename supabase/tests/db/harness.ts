@@ -1,11 +1,12 @@
 import { PGlite } from "@electric-sql/pglite";
-import { readFileSync, readdirSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { randomUUID } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { basename, join, resolve } from "node:path";
+import { createHash, randomUUID } from "node:crypto";
 
 const ROOT = resolve(__dirname, "../../..");
 const MIGRATIONS_DIR = join(ROOT, "supabase/migrations");
 const FIXTURES_DIR = join(ROOT, "supabase/tests/fixtures");
+const CACHE_DIR = join(ROOT, "node_modules/.cache/test-db");
 
 // Latest version recorded in the live project's migration history. Everything
 // newer is "pending" and is applied on top of the live-baseline snapshot.
@@ -26,20 +27,48 @@ export type Db = PGlite & {
   createUser: (opts?: { role?: string; fullName?: string; email?: string; phone?: string; noChapter?: boolean }) => Promise<string>;
 };
 
-export async function createDb(options: { applyPending?: boolean } = {}): Promise<Db> {
-  const { applyPending = true } = options;
+async function buildDb(files: string[]): Promise<PGlite> {
   const pg = new PGlite();
-  await pg.exec(readFileSync(join(FIXTURES_DIR, "supabase_stubs.sql"), "utf8"));
-  await pg.exec(readFileSync(join(FIXTURES_DIR, "live_baseline.sql"), "utf8"));
-  if (applyPending) {
-    for (const file of pendingMigrationFiles()) {
-      try {
-        await pg.exec(readFileSync(join(MIGRATIONS_DIR, file), "utf8"));
-      } catch (e) {
-        throw new Error(`Migration ${file} failed: ${(e as Error).message}`);
-      }
+  for (const file of files) {
+    try {
+      await pg.exec(readFileSync(file, "utf8"));
+    } catch (e) {
+      throw new Error(`Migration ${basename(file)} failed: ${(e as Error).message}`);
     }
   }
+  return pg;
+}
+
+/**
+ * Every test gets its own database, but applying all the SQL takes seconds.
+ * The first one built is saved under a name made from the SQL itself, and the
+ * rest are copies of it. Changing any file changes the name.
+ */
+async function freshDb(files: string[]): Promise<PGlite> {
+  const hash = createHash("sha256");
+  for (const file of files) hash.update(basename(file)).update(readFileSync(file));
+  const saved = join(CACHE_DIR, `${hash.digest("hex").slice(0, 32)}.tar`);
+  if (!existsSync(saved)) {
+    const pg = await buildDb(files);
+    const dump = Buffer.from(await (await pg.dumpDataDir("none")).arrayBuffer());
+    await pg.close();
+    mkdirSync(CACHE_DIR, { recursive: true });
+    // Written aside and moved, so a parallel run never reads half a file.
+    const partial = `${saved}.${randomUUID()}`;
+    writeFileSync(partial, dump);
+    renameSync(partial, saved);
+    for (const old of readdirSync(CACHE_DIR)) if (old.endsWith(".tar") && join(CACHE_DIR, old) !== saved) rmSync(join(CACHE_DIR, old), { force: true });
+  }
+  return PGlite.create({ loadDataDir: new Blob([readFileSync(saved)]) });
+}
+
+export async function createDb(options: { applyPending?: boolean } = {}): Promise<Db> {
+  const { applyPending = true } = options;
+  const pg = await freshDb([
+    join(FIXTURES_DIR, "supabase_stubs.sql"),
+    join(FIXTURES_DIR, "live_baseline.sql"),
+    ...(applyPending ? pendingMigrationFiles().map((f) => join(MIGRATIONS_DIR, f)) : []),
+  ]);
 
   const db = pg as Db;
 

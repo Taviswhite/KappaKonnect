@@ -834,6 +834,8 @@ export type Database = {
       }
       document_folders: {
         Row: {
+          access: string
+          committee_id: string | null
           chapter_id: string
           created_at: string
           created_by: string | null
@@ -842,6 +844,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          access?: string
+          committee_id?: string | null
           chapter_id?: string
           created_at?: string
           created_by?: string | null
@@ -849,6 +853,8 @@ export type Database = {
           name: string
         }
         Update: {
+          access?: string
+          committee_id?: string | null
           chapter_id?: string
           created_at?: string
           created_by?: string | null
@@ -1410,6 +1416,8 @@ export type Database = {
       }
       posts: {
         Row: {
+          achievement: boolean
+          event_id: string | null
           author_id: string | null
           caption: string | null
           chapter_id: string
@@ -1423,6 +1431,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          achievement?: boolean
+          event_id?: string | null
           author_id?: string | null
           caption?: string | null
           chapter_id: string
@@ -1435,6 +1445,8 @@ export type Database = {
           status?: string
         }
         Update: {
+          achievement?: boolean
+          event_id?: string | null
           author_id?: string | null
           caption?: string | null
           chapter_id?: string
@@ -1818,6 +1830,9 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      chapter_analytics: { Args: { _chapter_id: string; _from: string; _to: string }; Returns: Json }
+      flag_violations: { Args: { _chapter_id: string }; Returns: number }
+      submit_post: { Args: { _achievement?: boolean; _caption: string; _chapter_id: string; _event_id?: string; _paths: string[] }; Returns: string }
       manages_task: { Args: { _task_id: string }; Returns: boolean }
       requirement_progress: { Args: { _chapter_id: string; _requirement_id?: string }; Returns: { due_at: string; requirement_id: string; status: string; user_id: string; value: number }[] }
       save_requirement: { Args: { _chapter_id: string; _fields: Json; _id: string; _people?: string[] }; Returns: string }
@@ -2234,10 +2249,6 @@ export type Database = {
         Returns: undefined
       }
       shares_chapter_with: { Args: { _user_id: string }; Returns: boolean }
-      submit_post: {
-        Args: { _caption: string; _chapter_id: string; _paths: string[] }
-        Returns: string
-      }
       update_chapter_identity: {
         Args: {
           _chapter_id: string

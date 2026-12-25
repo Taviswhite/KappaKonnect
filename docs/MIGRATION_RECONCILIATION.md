@@ -1,5 +1,7 @@
 # Supabase Migration Reconciliation (finding AR-1)
 
+**Correction, 2026-12-25:** where this page says `npm test` replays the migrations against an empty database, read "against a saved copy of the October 2026 live structure" (`supabase/tests/fixtures/live_baseline.sql`). A rebuild from empty has never been shown to work. Everything since `20261225084052` was applied live in order, and each file is named after the version the live database recorded.
+
 **Date:** 2026-10-25
 **Live project:** `tlvtqddkoqljabjvythl` ("KappaKonnect Demo")
 **How this was checked:** read-only catalog queries (`pg_policies`, `pg_get_functiondef`, `pg_trigger`, `information_schema.columns`, `pg_constraint`, `pg_indexes`, `storage.buckets`, `pg_publication_tables`, `supabase_migrations.schema_migrations`) through the Supabase MCP `execute_sql` tool. No DDL or DML was run, no Supabase CLI command contacted the remote project, and no user rows were read. Data migrations were therefore **not** checked row by row.

@@ -9,6 +9,8 @@ export type Post = Tables<"posts"> & { post_media: Pick<Tables<"post_media">, "i
 export const FEED_VIEWS = { feed: "Feed", mine: "My posts", review: "To review", archived: "Archived" } as const;
 export type FeedView = keyof typeof FEED_VIEWS;
 
+export const sortMedia = (posts: Post[]): Post[] => posts.map((p) => ({ ...p, post_media: [...p.post_media].sort((a, b) => a.position - b.position) }));
+
 const BUCKET = "chapter-feed";
 const VIDEO: Record<string, string> = { "video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm" };
 const MAX_VIDEO = 50 * 1024 * 1024;
@@ -36,7 +38,7 @@ export function usePosts(view: FeedView | "featured") {
       if (error) throw error;
       // Home shows what leaders featured, or the latest approved posts until they do.
       const chosen = view === "featured" && data.some((p) => p.featured) ? data.filter((p) => p.featured) : data;
-      return chosen.map((p) => ({ ...p, post_media: [...p.post_media].sort((a, b) => a.position - b.position) })) as Post[];
+      return sortMedia(chosen as Post[]);
     },
   });
 }
@@ -58,7 +60,7 @@ export function useFeedUrls(posts: Post[] | undefined) {
 
 export const removeFeedFiles = (paths: string[]) => supabase.storage.from(BUCKET).remove(paths);
 
-export async function submitPost(files: File[], caption: string, userId: string, onProgress: (done: number) => void) {
+export async function submitPost(files: File[], caption: string, userId: string, onProgress: (done: number) => void, extra: { eventId?: string; achievement?: boolean } = {}) {
   const chapter = activeChapterId();
   const paths: string[] = [];
   try {
@@ -70,8 +72,8 @@ export async function submitPost(files: File[], caption: string, userId: string,
       paths.push(path);
       onProgress(paths.length);
     }
-    const { error } = await supabase.rpc("submit_post", { _chapter_id: chapter, _caption: caption, _paths: paths });
-    if (error) throw new Error(error.code === "54000" ? "You have 10 posts waiting for review" : "Could not submit your post");
+    const { error } = await supabase.rpc("submit_post", { _chapter_id: chapter, _caption: caption, _paths: paths, _event_id: extra.eventId, _achievement: extra.achievement });
+    if (error) throw new Error(error.code === "54000" ? error.message : "Could not submit your post");
   } catch (e) {
     if (paths.length) void removeFeedFiles(paths);
     throw e;

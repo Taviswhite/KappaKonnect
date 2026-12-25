@@ -72,7 +72,7 @@ function Reel({ post, url, start, active, near, muted }: {
           {author && <AlumniAvatar alum={author} className="h-9 w-9 shrink-0" />}
           <div className="min-w-0">
             <p className="truncate font-semibold">{author?.full_name ?? "Former member"}</p>
-            <p className="text-sm text-white/80">{formatIn(post.created_at, activeChapter!.timezone, { month: "short", day: "numeric" })}</p>
+            <p className="text-sm text-white/80">{formatIn(post.created_at, activeChapter!.timezone, { month: "short", day: "numeric" })}{post.achievement && " · Achievement"}</p>
           </div>
         </div>
         {post.caption && (

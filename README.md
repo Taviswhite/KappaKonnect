@@ -9,7 +9,8 @@ A modern fraternity management portal built with React, TypeScript, and Supabase
 - **Task Management** - Assign and track tasks with due dates
 - **Attendance System** - QR code-based attendance tracking
 - **Document Management** - Store and organize chapter documents
-- **Real-time Chat** - Communicate with chapter members
+- **Requirements** - Set goals and track progress from real records
+- **Photo Feed** - Share moderated photos and videos
 - **Notifications** - Stay updated with chapter activities
 - **Role-based Access** - Admin, E-Board, committee chair, and member roles
 
@@ -102,7 +103,7 @@ src/
 ├── integrations/       # Third-party integrations (Supabase)
 ├── lib/                # Utility functions
 ├── pages/              # Page components
-└── routes.tsx          # Route configuration
+└── App.tsx             # Routes
 ```
 
 ## 🔐 Authentication
@@ -118,7 +119,9 @@ The app uses Supabase Authentication with email/password. Users can:
 - **E-Board** - Access to sensitive statistics and management features
 - **Committee Chair** - Access to committee-specific features
 - **Member** - Standard member access
-- **Advisor** - Advisor-level access
+- **Alumni** - Directory, events, feed and announcements
+
+How it all fits together: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 
 ## 🐛 Troubleshooting
 

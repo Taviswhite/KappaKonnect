@@ -1,17 +1,24 @@
 # Backup & Recovery
 
-**Status as of 2026-12-13 (updated):** investigated and documented. A live
-*paid* restore drill (a billed Supabase branch, ~$0.013/hr) was proposed and
-declined. However, a genuine **unpaid** from-scratch rebuild drill happened
-as a side effect of normal work later the same day: `npm test` runs a
-PGlite-based harness (`supabase/tests/db/harness.ts`) that replays every
-file in `supabase/migrations/` against a fresh, empty, in-memory Postgres
-instance before running any test. Two newly-added migration files broke
-that replay (47 of 104 tests failed — see `docs/MIGRATION_RECONCILIATION.md`
-update below); the fix was archiving them, and a subsequent full test run
-replayed all 17 CLI-visible migrations against an empty database cleanly
-(104/104 passed). **That is a real, repeatable, free rebuild-from-scratch
-verification — it happens on every `npm test` run, including in CI.**
+**Correction, 2026-12-25.** Earlier versions of this page said the test suite
+rebuilds the database from an empty Postgres. That was wrong. The tests load
+`supabase/tests/fixtures/live_baseline.sql`, a hand-made copy of the live
+structure as of October 2026, and then apply every migration newer than
+`20261007163127`. So:
+
+- **Proven on every test run:** the newer migrations apply cleanly, in order,
+  on top of that copy.
+- **Not proven:** that this repository alone can recreate the live database.
+  The copy holds the tables and rules the tests need, not everything.
+
+A dump of the live structure (below) is the only complete source.
+
+## Copy made on 2026-12-25
+
+The schema `backup_20261225`, inside the live database, holds the rows as they
+were before the December changes. It helps undo a mistake in the data. It does
+not help if the whole project is lost, and it cannot bring back deleted
+logins. No app user can read it. Remove it once it is no longer wanted.
 
 ## Current state: no managed backups exist
 
@@ -81,8 +88,11 @@ run:
 # Requires the Supabase CLI linked to the project, or a direct Postgres
 # connection string from Supabase Dashboard -> Project Settings -> Database.
 supabase link --project-ref tlvtqddkoqljabjvythl
-supabase db dump --data-only -f backup_$(date +%Y%m%d_%H%M%S).sql
+supabase db dump -f schema_$(date +%Y%m%d).sql
+supabase db dump --data-only -f data_$(date +%Y%m%d).sql
 ```
+
+Keep both files outside this repository: it is public, and the data is private.
 
 This was **not** run during this session — it requires either the Supabase
 CLI authenticated locally (not available to this session; only the
@@ -96,7 +106,7 @@ store the output somewhere durable (not in this git repo — it would contain
 real member PII). This costs nothing and closes the data-recovery gap
 without needing a plan upgrade.
 
-## Storage (avatars, documents, chat-attachments buckets)
+## Storage (avatars, documents, chapter-media, chapter-feed, task-files)
 
 Supabase Storage files are **not** included in `db dump` and have no
 separate backup mechanism on the Free plan either. If file loss matters,
@@ -122,13 +132,12 @@ dashboard) is the only option today.
 - ✅ Verified: applying the current timestamped migration set, in order,
   against the live project succeeds cleanly (done as part of today's
   deployment, not a separate drill).
-- ✅ Verified (free, via `npm test`'s PGlite harness): the full migration set
-  replays cleanly against a genuinely empty, fresh Postgres instance — a
-  real schema-rebuild drill, not a paid Supabase branch. This caught and
+- ⚠️ Partly verified (via `npm test`): the newer migrations replay cleanly on top
+  of the saved copy of the live structure. Not a rebuild from empty. This caught and
   led to fixing a real reproducibility bug the same day (two migrations
   that replayed in the wrong order relative to an already-superseding one —
   see `docs/MIGRATION_RECONCILIATION.md`).
 - ❌ Not verified: an actual data-restore drill (no data export exists yet
-  to restore from — see "Data recovery" above). The PGlite rebuild above
-  proves the *schema* reproduces; it starts from an empty database, so it
-  says nothing about recovering real member/event/message data.
+  to restore from — see "Data recovery" above). The test
+  run above starts without data, so it says nothing about recovering real
+  member, event or document data.

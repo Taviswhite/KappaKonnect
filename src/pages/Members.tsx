@@ -5,6 +5,7 @@ import { ChevronRight, Linkedin, Mail, Phone, Plus, Search, Star } from "lucide-
 import { toast } from "sonner";
 import { AlumniAvatar } from "@/components/AlumniAvatar";
 import { CreateAlumniDialog } from "@/components/dialogs/CreateAlumniDialog";
+import { PersonRole } from "@/components/members/PersonRole";
 import { PersonPermissions } from "@/components/members/PersonPermissions";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -122,6 +123,7 @@ function PersonDialog({ person, onClose }: { person: Person | null; onClose: () 
           </div>
         )}
         {person.alumni_id && <Button variant="outline" className="h-11" asChild><Link to={`/alumni/${person.alumni_id}`}>Alumni profile</Link></Button>}
+        {hasRole("admin") && person.key.startsWith("m:") && <PersonRole key={`${person.key}:${person.role}`} person={person} onRemoved={onClose} />}
         {hasRole("admin") && person.key.startsWith("m:") && person.role !== "admin" && <PersonPermissions userId={person.user_id!} />}
         {canManage && <ManagePerson key={person.key} person={person} onSaved={onClose} />}
       </DialogContent>

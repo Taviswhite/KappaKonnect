@@ -1,489 +1,147 @@
-import { activeChapterId } from "@/lib/active-chapter";
-import { useState, useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/contexts/AuthContext";
-import { AppLayout } from "@/components/layout/AppLayout";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Search, Filter, FileText, Upload, Download, PenTool, CheckCircle, Clock, AlertCircle, FolderOpen, FolderPlus, FileCheck, Trash2, ExternalLink } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { CreateFolderDialog } from "@/components/dialogs/CreateFolderDialog";
-import { CreateDocumentDialog } from "@/components/dialogs/CreateDocumentDialog";
-import { RequestSignatureDialog } from "@/components/dialogs/RequestSignatureDialog";
+import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { FileText, FolderPlus, Lock, MoreVertical, Search, Upload } from "lucide-react";
 import { toast } from "sonner";
-
-const statusConfig = {
-  signed: { label: "Completed", icon: CheckCircle, className: "bg-green-500/20 text-green-400 border-green-500/30" },
-  pending: { label: "In Progress", icon: Clock, className: "bg-accent/20 text-accent border-accent/30" },
-  action_required: { label: "Action Required", icon: AlertCircle, className: "bg-destructive/20 text-destructive border-destructive/30" },
-};
-
-function formatFileSize(bytes: string | null | undefined): string {
-  if (!bytes) return "—";
-  const n = parseInt(bytes, 10);
-  if (Number.isNaN(n)) return bytes;
-  if (n >= 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
-  if (n >= 1024) return `${(n / 1024).toFixed(1)} KB`;
-  return `${n} B`;
-}
-
-function formatDate(iso: string | null | undefined): string {
-  if (!iso) return "—";
-  try {
-    return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
-  } catch {
-    return iso;
-  }
-}
-
-// 'documents' is a private bucket; file_url stores the storage path, so we
-// exchange it for a short-lived signed URL right before opening/downloading.
-async function openDocumentFile(path: string, download: boolean) {
-  const { data, error } = await supabase.storage.from("documents").createSignedUrl(path, 60);
-  if (error || !data?.signedUrl) {
-    toast.error("Unable to access this file.");
-    return;
-  }
-  const a = document.createElement("a");
-  a.href = data.signedUrl;
-  a.target = "_blank";
-  a.rel = "noopener noreferrer";
-  if (download) a.download = "";
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-}
+import { HomeList } from "@/components/dashboard/HomeSection";
+import { FolderDialog, UploadDialog } from "@/components/documents/DocumentDialogs";
+import { AppLayout } from "@/components/layout/AppLayout";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
+import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
+import type { TablesUpdate } from "@/integrations/supabase/types";
+import { useCommittees } from "@/lib/committees";
+import { useDirectory } from "@/lib/directory";
+import { FOLDER_ACCESS, sizeLabel, useDocuments, type ChapterDocument, type Folder } from "@/lib/documents";
+import { useCan } from "@/lib/permissions";
+import { formatIn } from "@/lib/time";
+import { cn } from "@/lib/utils";
 
 const Documents = () => {
-  const { user, hasRole } = useAuth();
+  const { user, activeChapter } = useAuth();
   const queryClient = useQueryClient();
+  const managesAll = useCan("manage_documents");
+  const { data, isLoading, isError, refetch } = useDocuments();
+  const { data: people = [] } = useDirectory();
+  const { data: committees = [] } = useCommittees();
+  const [folderId, setFolderId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
-  const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null);
+  const [editing, setEditing] = useState<Folder | null>(null);
+  const [removing, setRemoving] = useState<{ kind: "folder" | "document"; id: string; name: string; path?: string | null } | null>(null);
+  const [signers, setSigners] = useState<ChapterDocument | null>(null);
+  const folders = data?.folders ?? [];
+  const folder = folders.find((f) => f.id === folderId);
+  const runsFolder = !!folder && (managesAll || (folder.access === "committee" && !!committees.find((c) => c.id === folder.committee_id)?.committee_members.some((m) => m.user_id === user?.id && m.is_chair)));
+  const term = search.trim().toLowerCase();
+  const shown = data?.documents.filter((d) => (term ? d.name.toLowerCase().includes(term) : !folder || d.folder_id === folder.id));
+  const refresh = () => Promise.all([queryClient.invalidateQueries({ queryKey: ["documents"] }), queryClient.invalidateQueries({ queryKey: ["pending-actions"] })]);
 
-  const { data: folders = [], isLoading: foldersLoading } = useQuery({
-    queryKey: ["document_folders"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("document_folders")
-        .select("id, name, created_by")
-        .eq("chapter_id", activeChapterId())
-        .order("name", { ascending: true });
-      if (error) throw error;
-      return data ?? [];
-    },
-    enabled: !!user,
-  });
-
-  const { data: allDocuments = [], isLoading: documentsLoading } = useQuery({
-    queryKey: ["documents"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("documents")
-        .select("id, name, file_type, file_size, file_url, folder_id, requires_signature, total_signers, updated_at, created_by")
-        .eq("chapter_id", activeChapterId())
-        .order("updated_at", { ascending: false });
-      if (error) throw error;
-      return data ?? [];
-    },
-    enabled: !!user,
-  });
-
-  const { data: signaturesData } = useQuery({
-    queryKey: ["document_signatures", allDocuments.map((d) => d.id).filter(Boolean)],
-    queryFn: async () => {
-      const docIds = allDocuments.map((d) => d.id).filter(Boolean);
-      if (docIds.length === 0) return { count: {} as Record<string, number>, userIdsByDoc: {} as Record<string, string[]> };
-      const { data, error } = await supabase
-        .from("document_signatures")
-        .select("document_id, user_id")
-        .in("document_id", docIds);
-      if (error) throw error;
-      const count: Record<string, number> = {};
-      const userIdsByDoc: Record<string, string[]> = {};
-      (data ?? []).forEach((row) => {
-        count[row.document_id] = (count[row.document_id] ?? 0) + 1;
-        if (!userIdsByDoc[row.document_id]) userIdsByDoc[row.document_id] = [];
-        userIdsByDoc[row.document_id].push(row.user_id);
-      });
-      return { count, userIdsByDoc };
-    },
-    enabled: !!user && allDocuments.length > 0,
-  });
-
-  const signatureCount = (docId: string) => signaturesData?.count?.[docId] ?? 0;
-  const userHasSigned = (docId: string) =>
-    !!user && (signaturesData?.userIdsByDoc?.[docId] ?? []).includes(user.id);
-
-  const documents = useMemo(() => {
-    if (!selectedFolderId) return allDocuments;
-    return allDocuments.filter((d) => d.folder_id === selectedFolderId);
-  }, [allDocuments, selectedFolderId]);
-
-  const folderCounts = useMemo(() => {
-    const counts: Record<string, number> = {};
-    allDocuments.forEach((d) => {
-      const fid = d.folder_id ?? "__none__";
-      counts[fid] = (counts[fid] ?? 0) + 1;
-    });
-    folders.forEach((f) => {
-      if (!(f.id in counts)) counts[f.id] = 0;
-    });
-    return counts;
-  }, [allDocuments, folders]);
-
-  const filteredDocuments = useMemo(() => {
-    if (!search.trim()) return documents;
-    const s = search.toLowerCase().trim();
-    return documents.filter((d) => d.name?.toLowerCase().includes(s));
-  }, [documents, search]);
-
-  const docStatus = (
-    doc: { id: string; requires_signature?: boolean | null; total_signers?: number | null }
-  ) => {
-    if (!doc.requires_signature || (doc.total_signers ?? 0) === 0) return "signed";
-    const signed = signatureCount(doc.id);
-    if (signed >= (doc.total_signers ?? 0)) return "signed";
-    return "pending";
+  const open = async (d: ChapterDocument, download: boolean) => {
+    // Opened first: a window opened after waiting is blocked as a pop-up on phones.
+    const tab = download ? null : window.open("", "_blank");
+    const { data: link, error } = await supabase.storage.from("documents").createSignedUrl(d.file_url!, 60, download ? { download: d.name } : undefined);
+    if (error) { tab?.close(); return void toast.error("Could not open the file"); }
+    if (tab) { tab.opener = null; tab.location.href = link.signedUrl; } else window.location.assign(link.signedUrl);
   };
-
-  const signDoc = async (documentId: string) => {
-    if (!user) return;
-    try {
-      const { error } = await supabase.from("document_signatures").insert({
-        document_id: documentId,
-        user_id: user.id,
-      });
-      if (error) {
-        if (error.code === "23505") {
-          toast.info("You have already signed this document.");
-        } else {
-          toast.error(error.message || "Failed to sign document.");
-        }
-        return;
-      }
-      toast.success("Document signed.");
-      queryClient.invalidateQueries({ queryKey: ["documents"] });
-      queryClient.invalidateQueries({ queryKey: ["document_signatures"] });
-    } catch (err) {
-      console.error(err);
-      toast.error("Failed to sign document.");
-    }
+  const sign = async (d: ChapterDocument) => {
+    const { error } = await supabase.from("document_signatures").insert({ document_id: d.id, user_id: user!.id });
+    if (error && error.code !== "23505") toast.error("Could not sign the document"); else toast.success("Signed");
+    await refresh();
   };
-
-  const canDeleteDoc = (doc: { created_by?: string | null }) =>
-    !!user && (hasRole("admin") || hasRole("e_board") || doc.created_by === user.id);
-
-  const deleteDoc = async (doc: { id: string; name: string; created_by?: string | null; file_url?: string | null }) => {
-    if (!canDeleteDoc(doc)) return;
-    if (!window.confirm(`Delete "${doc.name}"? This cannot be undone.`)) return;
-    try {
-      const { data: deleted, error } = await supabase.from("documents").delete().eq("id", doc.id).select("id");
-      if (error || !deleted?.length) {
-        toast.error("You don't have permission to delete this document.");
-        return;
-      }
-      if (doc.file_url) {
-        const { error: storageError } = await supabase.storage.from("documents").remove([doc.file_url]);
-        if (storageError) console.error("Document file cleanup failed:", storageError.message);
-      }
-      toast.success("Document deleted.");
-      queryClient.invalidateQueries({ queryKey: ["documents"] });
-      queryClient.invalidateQueries({ queryKey: ["document_signatures"] });
-    } catch (err) {
-      console.error(err);
-      toast.error("Failed to delete document.");
-    }
+  const update = async (id: string, row: TablesUpdate<"documents">) => {
+    const { data: rows, error } = await supabase.from("documents").update(row).eq("id", id).select("id");
+    if (error || !rows.length) toast.error("Could not update the document");
+    await refresh();
   };
-
-  const canDeleteFolder = (folder: { created_by?: string | null }) =>
-    !!user && (hasRole("admin") || hasRole("e_board") || folder.created_by === user.id);
-
-  const deleteFolder = async (folder: { id: string; name: string; created_by?: string | null }) => {
-    if (!canDeleteFolder(folder)) return;
-    const count = folderCounts[folder.id] ?? 0;
-    const message =
-      count > 0
-        ? `Delete folder "${folder.name}"? ${count} document(s) inside will be moved out of this folder (not deleted).`
-        : `Delete folder "${folder.name}"?`;
-    if (!window.confirm(message)) return;
-    try {
-      const { error } = await supabase.from("document_folders").delete().eq("id", folder.id);
-      if (error) {
-        toast.error(error.message || "Failed to delete folder.");
-        return;
-      }
-      toast.success("Folder deleted.");
-      if (selectedFolderId === folder.id) setSelectedFolderId(null);
-      queryClient.invalidateQueries({ queryKey: ["document_folders"] });
-      queryClient.invalidateQueries({ queryKey: ["documents"] });
-    } catch (err) {
-      console.error(err);
-      toast.error("Failed to delete folder.");
-    }
+  const remove = async () => {
+    const { kind, id, path } = removing!;
+    setRemoving(null);
+    const { data: rows, error } = await supabase.from(kind === "folder" ? "document_folders" : "documents").delete().eq("id", id).select("id");
+    if (error || !rows.length) return void toast.error(`Could not delete the ${kind}`);
+    if (path) void supabase.storage.from("documents").remove([path]);
+    if (id === folderId) setFolderId(null);
+    await refresh();
   };
+  const members = people.filter((p) => p.key.startsWith("m:") && p.role !== "alumni");
 
   return (
     <AppLayout>
-      <div className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground">Documents</h1>
-          </div>
-          <div className="flex items-center gap-3 flex-wrap">
-            <CreateFolderDialog>
-              <Button variant="outline" size="sm">
-                <FolderPlus className="w-4 h-4 mr-2" />
-                New Folder
-              </Button>
-            </CreateFolderDialog>
-            <CreateDocumentDialog folderId={selectedFolderId ?? undefined}>
-              <Button variant="outline" size="sm">
-                <Upload className="w-4 h-4 mr-2" />
-                Upload
-              </Button>
-            </CreateDocumentDialog>
-            {(hasRole("admin") || hasRole("e_board")) && (
-              <RequestSignatureDialog documents={allDocuments}>
-                <Button variant="hero" size="sm">
-                  <PenTool className="w-4 h-4 mr-2" />
-                  Request Signature
-                </Button>
-              </RequestSignatureDialog>
-            )}
+      <div className="mx-auto max-w-3xl space-y-4">
+        <div className="flex min-h-11 items-center justify-between gap-2">
+          <h1 className="text-2xl font-bold">Documents</h1>
+          <div className="flex gap-2">
+            <FolderDialog><Button variant="outline" size="icon" className="h-11 w-11" aria-label="New folder"><FolderPlus className="h-5 w-5" /></Button></FolderDialog>
+            <UploadDialog folders={folders} folderId={folderId}><Button className="h-11 bg-crimson text-crimson-foreground hover:bg-crimson/90"><Upload className="mr-2 h-4 w-4" />Upload</Button></UploadDialog>
           </div>
         </div>
-
-        <div className="flex items-center gap-4">
-          <div className="relative flex-1 max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input
-              placeholder="Search documents..."
-              className="pl-10 bg-secondary/50"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
+        {folders.length > 0 && (
+          <nav aria-label="Folders" className="-mx-3 flex gap-2 overflow-x-auto px-3 [scrollbar-width:none]">
+            {[null, ...folders].map((f) => (
+              <button key={f?.id ?? "all"} type="button" aria-pressed={folderId === (f?.id ?? null)} onClick={() => { setFolderId(f?.id ?? null); setSearch(""); }}
+                className={cn("flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition-colors", folderId === (f?.id ?? null) ? "border-crimson bg-crimson text-crimson-foreground" : "border-border text-muted-foreground hover:text-foreground")}>
+                {f && f.access !== "everyone" && <Lock className="h-3.5 w-3.5" aria-hidden="true" />}{f?.name ?? "All"}
+              </button>
+            ))}
+          </nav>
+        )}
+        {folder && (
+          <div className="flex min-h-11 items-center justify-between gap-2 text-sm text-muted-foreground">
+            <p>{folder.access === "committee" ? `${committees.find((c) => c.id === folder.committee_id)?.name ?? "No"} committee` : FOLDER_ACCESS[folder.access as keyof typeof FOLDER_ACCESS]}</p>
+            {(runsFolder || folder.created_by === user?.id) && <div className="flex">{runsFolder && <Button variant="ghost" className="h-11" onClick={() => setEditing(folder)}>Edit</Button>}<Button variant="ghost" className="h-11" onClick={() => setRemoving({ kind: "folder", id: folder.id, name: folder.name })}>Delete</Button></div>}
           </div>
-          <Button variant="outline" size="sm">
-            <Filter className="w-4 h-4 mr-2" />
-            Filter
-          </Button>
+        )}
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <Input type="search" aria-label="Search documents" placeholder="Search documents" className="h-11 pl-10" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-          <div className="glass-card rounded-xl p-4">
-            <h3 className="font-display font-bold mb-4">Folders</h3>
-            {foldersLoading ? (
-              <div className="space-y-2">
-                {[1, 2, 3].map((i) => (
-                  <div key={i} className="h-10 rounded-lg bg-muted/50 animate-pulse" />
-                ))}
-              </div>
-            ) : (
-              <div className="space-y-2">
-                <button
-                  onClick={() => setSelectedFolderId(null)}
-                  className={cn(
-                    "w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-secondary transition-colors text-left",
-                    selectedFolderId === null && "bg-secondary"
-                  )}
-                >
-                  <FolderOpen className="w-5 h-5 text-muted-foreground" />
-                  <span className="flex-1 text-foreground">All documents</span>
-                  <Badge variant="outline" className="text-xs">
-                    {allDocuments.length}
-                  </Badge>
+        <HomeList items={shown} isLoading={isLoading} isError={isError} onRetry={refetch} empty={term ? "No matches" : "No documents"}>
+          {(d) => {
+            const signed = d.document_signatures.some((s) => s.user_id === user?.id);
+            const mine = managesAll || d.created_by === user?.id;
+            const detail = [d.file_type, sizeLabel(d.file_size), formatIn(d.updated_at, activeChapter!.timezone, { month: "short", day: "numeric", year: "numeric" }),
+              d.visibility === "private" ? "Private" : null, d.requires_signature ? `${d.document_signatures.length} signed` : null].filter(Boolean).join(" · ");
+            return (
+              <div className="flex min-h-16 items-center gap-2 py-2">
+                <FileText className="h-5 w-5 shrink-0 text-gold" aria-hidden="true" />
+                <button type="button" disabled={!d.file_url} onClick={() => open(d, false)} className="min-h-11 min-w-0 flex-1 text-left">
+                  <span className="block truncate font-semibold">{d.name}</span><span className="block truncate text-sm text-muted-foreground">{d.file_url ? detail : "No file attached"}</span>
                 </button>
-                {folders.map((folder) => (
-                  <div
-                    key={folder.id}
-                    className={cn(
-                      "w-full flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-secondary transition-colors group",
-                      selectedFolderId === folder.id && "bg-secondary"
-                    )}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setSelectedFolderId(folder.id)}
-                      className="flex flex-1 min-w-0 items-center gap-3 text-left"
-                    >
-                      <FolderOpen className="w-5 h-5 text-accent shrink-0" />
-                      <span className="flex-1 text-foreground truncate">{folder.name}</span>
-                      <Badge variant="outline" className="text-xs shrink-0">
-                        {folderCounts[folder.id] ?? 0}
-                      </Badge>
-                    </button>
-                    {canDeleteFolder(folder) && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 shrink-0 text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          deleteFolder(folder);
-                        }}
-                        title="Delete folder"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
-                    )}
-                  </div>
-                ))}
+                {d.requires_signature && (signed ? <span className="shrink-0 text-sm font-medium text-gold">Signed</span> : <Button variant="outline" className="h-11 shrink-0" onClick={() => sign(d)}>Sign</Button>)}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-11 w-11 shrink-0" aria-label={`Options for ${d.name}`}><MoreVertical className="h-5 w-5" /></Button></DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="min-w-[190px]">
+                    {d.file_url && <DropdownMenuItem className="min-h-11" onSelect={() => open(d, true)}>Download</DropdownMenuItem>}
+                    {managesAll && <DropdownMenuItem className="min-h-11" onSelect={() => update(d.id, { requires_signature: !d.requires_signature })}>{d.requires_signature ? "Stop asking for signatures" : "Ask for signatures"}</DropdownMenuItem>}
+                    {managesAll && d.requires_signature && <DropdownMenuItem className="min-h-11" onSelect={() => setSigners(d)}>Who has signed</DropdownMenuItem>}
+                    {mine && <DropdownMenuItem className="min-h-11 text-destructive" onSelect={() => setRemoving({ kind: "document", id: d.id, name: d.name, path: d.file_url })}>Delete</DropdownMenuItem>}
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
-            )}
-          </div>
-
-          <div className="lg:col-span-3 space-y-4">
-            {documentsLoading ? (
-              <div className="glass-card rounded-xl p-4 space-y-4">
-                {[1, 2, 3, 4].map((i) => (
-                  <div key={i} className="h-14 rounded-lg bg-muted/50 animate-pulse" />
-                ))}
-              </div>
-            ) : filteredDocuments.length === 0 ? (
-              <div className="glass-card rounded-xl p-12 text-center">
-                <FileText className="w-12 h-12 mx-auto text-muted-foreground mb-4" />
-                <p className="font-medium text-foreground">{search ? "No documents found" : "No documents yet"}</p>
-                {!search && (
-                  <CreateDocumentDialog folderId={selectedFolderId ?? undefined}>
-                    <Button variant="hero" size="sm" className="mt-4">
-                      <Upload className="w-4 h-4 mr-2" />
-                      Upload document
-                    </Button>
-                  </CreateDocumentDialog>
-                )}
-              </div>
-            ) : (
-              <div className="glass-card rounded-xl overflow-x-auto">
-                <div className="min-w-[640px]">
-                <div className="grid grid-cols-12 gap-4 p-4 bg-secondary/50 text-sm font-semibold text-muted-foreground">
-                  <div className="col-span-5">Document</div>
-                  <div className="col-span-2">Status</div>
-                  <div className="col-span-2">Signatures</div>
-                  <div className="col-span-2">Modified</div>
-                  <div className="col-span-1"></div>
-                </div>
-                {filteredDocuments.map((doc) => {
-                  const status = docStatus(doc);
-                  const config = statusConfig[status as keyof typeof statusConfig] ?? statusConfig.pending;
-                  const total = doc.total_signers ?? 0;
-                  const signed = signatureCount(doc.id);
-                  const progress = total > 0 ? Math.min(100, (signed / total) * 100) : 100;
-                  const canSign = doc.requires_signature && !userHasSigned(doc.id);
-                  return (
-                    <div
-                      key={doc.id}
-                      className="grid grid-cols-12 gap-4 p-4 items-center hover:bg-secondary/30 transition-colors cursor-pointer border-t border-border"
-                    >
-                      <div className="col-span-5 flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                          <FileText className="w-5 h-5 text-primary" />
-                        </div>
-                        <div className="min-w-0">
-                          {doc.file_url ? (
-                            <button
-                              type="button"
-                              onClick={() => openDocumentFile(doc.file_url!, false)}
-                              className="font-medium text-foreground truncate block hover:text-primary hover:underline text-left"
-                              title="View file"
-                            >
-                              {doc.name}
-                            </button>
-                          ) : (
-                            <p className="font-medium text-foreground truncate">{doc.name}</p>
-                          )}
-                          <p className="text-xs text-muted-foreground">
-                            {doc.file_type ?? "PDF"} • {formatFileSize(doc.file_size)}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="col-span-2">
-                        <Badge variant="outline" className={cn("text-xs", config.className)}>
-                          <config.icon className="w-3 h-3 mr-1" />
-                          {config.label}
-                        </Badge>
-                      </div>
-                      <div className="col-span-2">
-                        <div className="flex items-center gap-2">
-                          <div className="flex-1 h-1.5 bg-secondary rounded-full overflow-hidden min-w-0">
-                            <div
-                              className="h-full bg-primary rounded-full"
-                              style={{ width: `${progress}%` }}
-                            />
-                          </div>
-                          <span className="text-xs text-muted-foreground shrink-0">
-                            {signed}/{doc.total_signers ?? 0}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="col-span-2 text-sm text-muted-foreground">{formatDate(doc.updated_at)}</div>
-                      <div className="col-span-1 flex items-center justify-end gap-1">
-                        {doc.file_url && (
-                          <>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8"
-                              title="View file"
-                              onClick={() => openDocumentFile(doc.file_url!, false)}
-                            >
-                              <ExternalLink className="w-4 h-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8"
-                              title="Download"
-                              onClick={() => openDocumentFile(doc.file_url!, true)}
-                            >
-                              <Download className="w-4 h-4" />
-                            </Button>
-                          </>
-                        )}
-                        {canSign && (
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-primary"
-                            onClick={() => signDoc(doc.id)}
-                            title="Sign document"
-                          >
-                            <FileCheck className="w-4 h-4" />
-                          </Button>
-                        )}
-                        {status !== "signed" && (hasRole("admin") || hasRole("e_board")) && (
-                          <RequestSignatureDialog
-                            preselectedDocumentId={doc.id}
-                            documents={allDocuments}
-                          >
-                            <Button variant="ghost" size="icon" className="h-8 w-8" title="Request signatures">
-                              <PenTool className="w-4 h-4" />
-                            </Button>
-                          </RequestSignatureDialog>
-                        )}
-                        {canDeleteDoc(doc) && (
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-destructive hover:text-destructive"
-                            onClick={() => deleteDoc(doc)}
-                            title="Delete document"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
+            );
+          }}
+        </HomeList>
       </div>
+      {editing && <FolderDialog folder={editing} onClose={() => setEditing(null)} />}
+      <Dialog open={!!signers} onOpenChange={(o) => !o && setSigners(null)}>
+        <DialogContent className="max-h-[100dvh] overflow-y-auto sm:max-w-md">
+          <DialogHeader><DialogTitle>{signers?.name}</DialogTitle><DialogDescription>{signers?.document_signatures.length} signed</DialogDescription></DialogHeader>
+          <ul className="divide-y divide-border">{members.map((p) => {
+            const s = signers?.document_signatures.find((x) => x.user_id === p.user_id);
+            return <li key={p.key} className="flex min-h-11 items-center justify-between gap-3"><span className="truncate">{p.full_name}</span><span className={cn("shrink-0 text-sm", s ? "text-gold" : "text-muted-foreground")}>{s ? formatIn(s.signed_at, activeChapter!.timezone, { month: "short", day: "numeric" }) : "Not signed"}</span></li>;
+          })}</ul>
+        </DialogContent>
+      </Dialog>
+      <AlertDialog open={!!removing} onOpenChange={(o) => !o && setRemoving(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader><AlertDialogTitle>Delete {removing?.name}?</AlertDialogTitle><AlertDialogDescription>{removing?.kind === "folder" ? "Its documents are kept, but outside the folder everyone they are shared with can open them." : "The file and its signatures are deleted. This cannot be undone."}</AlertDialogDescription></AlertDialogHeader>
+          <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={remove}>Delete</AlertDialogAction></AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </AppLayout>
   );
 };

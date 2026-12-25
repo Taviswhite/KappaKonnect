@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { CheckInCode } from "@/components/events/CheckInCode";
 import { EventDialog } from "@/components/events/EventDialog";
 import { Guests, Roster } from "@/components/events/EventPeople";
+import { EventGallery } from "@/components/events/EventGallery";
 import { EventTasks } from "@/components/tasks/EventTasks";
 import { AppLayout } from "@/components/layout/AppLayout";
 import {
@@ -185,6 +186,8 @@ const EventDetail = () => {
             </div>
           </section>
         )}
+
+        <EventGallery event={event} />
 
         <EventTasks eventId={event.id} canAdd={canManage && !cancelled} />
 

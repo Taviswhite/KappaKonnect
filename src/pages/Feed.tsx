@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { MoreVertical, Plus, Star } from "lucide-react";
-import { useSearchParams } from "react-router-dom";
+import { MoreVertical, Plus, Star, Trophy } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { NewPostDialog } from "@/components/feed/NewPostDialog";
 import { PostMedia } from "@/components/feed/PostMedia";
@@ -103,7 +103,9 @@ const Feed = () => {
                         )}
                       </div>
                       <PostMedia post={p} url={url} posts={posts} />
+                      {p.achievement && <p className="flex items-center gap-1.5 text-sm font-medium text-gold"><Trophy className="h-4 w-4" aria-hidden="true" />Achievement</p>}
                       {p.caption && <p className="whitespace-pre-line break-words">{p.caption}</p>}
+                      {p.event_id && <Link to={`/events/${p.event_id}`} className="inline-flex min-h-11 items-center text-sm font-medium text-muted-foreground underline underline-offset-4">View event</Link>}
                       {p.reject_reason && <p className="text-sm text-muted-foreground">Reason: {p.reject_reason}</p>}
                       {view === "review" && (
                         <div className="flex gap-2 pt-1">
