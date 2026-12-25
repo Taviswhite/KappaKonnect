@@ -35,7 +35,7 @@ export function TaskList() {
           const due = task.due_date ? new Date(task.due_date) : null;
           const overdue = !!due && isPast(due);
           return (
-            <Link to="/tasks" className="flex min-h-14 items-center gap-3 p-3 transition-colors hover:bg-muted/50">
+            <Link to="/tasks" className="flex min-h-14 items-center gap-3 py-3 transition-colors hover:bg-muted/50">
               <Icon className="h-5 w-5 shrink-0 text-gold" aria-label={task.status === "in_progress" ? "In progress" : "To do"} />
               <span className="line-clamp-2 min-w-0 flex-1 font-semibold text-foreground">{task.title}</span>
               {due && (

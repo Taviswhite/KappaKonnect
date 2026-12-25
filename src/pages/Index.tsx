@@ -84,6 +84,7 @@ const Index = () => {
   return (
     <AppLayout>
       <div className="mx-auto max-w-5xl space-y-6">
+        <h1 className="sr-only">Home</h1>
         {/* Ordered dashboard sections */}
         {dashboardOrder
           .filter((key) => dashboardPreferences[key])

@@ -154,7 +154,7 @@ export function RecentActivity() {
     .slice(0, 4);
 
   return (
-    <HomeSection title="Latest" to="/notifications">
+    <HomeSection title="Activity" to="/notifications">
       <HomeList
         items={realActivities}
         isLoading={notificationsQuery.isLoading || assignedTasksQuery.isLoading}
@@ -170,7 +170,7 @@ export function RecentActivity() {
               if (activity.link.startsWith("http")) window.open(activity.link, "_blank", "noopener");
               else navigate(activity.link);
             }}
-            className="flex min-h-[72px] w-full items-center gap-3 p-3 text-left transition-colors hover:bg-muted/50"
+            className="flex min-h-[72px] w-full items-center gap-3 py-3 text-left transition-colors hover:bg-muted/50"
           >
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-muted">{getActivityIcon(activity.type)}</span>
             <span className="min-w-0 flex-1">

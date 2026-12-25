@@ -15,9 +15,8 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/contexts/AuthContext";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useUnreadCount } from "@/lib/navigation";
-import { cn } from "@/lib/utils";
 import { formatCrossingDisplay, resolveAvatarUrl } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -32,12 +31,6 @@ export function Header() {
   const [searchQuery, setSearchQuery] = useState("");
 
   const unreadCount = useUnreadCount();
-  const isHome = useLocation().pathname === "/";
-  const hour = new Date().getHours();
-  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
-  // Accounts made without a name fall back to the part before the @.
-  const firstName = profile?.full_name?.split(" ")[0].split("@")[0] || "Member";
-
   const handleSignOut = async () => {
     await signOut();
     navigate("/auth");
@@ -118,26 +111,11 @@ export function Header() {
   };
 
   return (
-    <header
-      className={cn(
-        "z-30 pt-[env(safe-area-inset-top)]",
-        isHome
-          ? "rounded-b-3xl bg-crimson text-crimson-foreground lg:rounded-none"
-          : "sticky top-0 border-b border-border bg-background/95 backdrop-blur-md",
-      )}
-    >
-      <div className={cn("flex items-center justify-between gap-3 px-3 sm:px-6", isHome ? "h-24" : "h-14 sm:h-16")}>
-        <div className="min-w-0 pl-1">
-          {isHome ? (
-            <>
-              <p className="text-sm opacity-90">{greeting},</p>
-              <h1 className="truncate font-body text-2xl font-bold tracking-normal">{firstName}</h1>
-              {activeChapter && <p className="truncate text-sm opacity-90">{activeChapter.name}</p>}
-            </>
-          ) : (
-            <span className="block truncate font-display text-lg font-bold text-foreground">KappaKonnect</span>
-          )}
-        </div>
+    <header className="sticky top-0 z-30 border-b border-border bg-background/95 pt-[env(safe-area-inset-top)] backdrop-blur-md">
+      <div className="flex h-14 items-center justify-between gap-3 px-3 sm:h-16 sm:px-6">
+        <span className="truncate font-display text-lg font-bold text-foreground">
+          {activeChapter ? activeChapter.name.replace(/( chapter)?$/i, " Chapter") : "KappaKonnect"}
+        </span>
 
         {/* Right Section */}
         <div className="ml-auto flex shrink-0 items-center sm:gap-2">
@@ -287,7 +265,7 @@ export function Header() {
                 </Avatar>
                 <div className="hidden md:block text-left">
                   <p className="text-sm font-medium">{profile?.full_name || "Member"}</p>
-                  <Badge variant="outline" className={cn("text-xs", isHome && "border-current text-current")}>
+                  <Badge variant="outline" className="text-xs">
                     {roleLabel}
                   </Badge>
                 </div>
