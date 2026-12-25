@@ -31,7 +31,7 @@
 
 ## Outstanding features
 - [x] Announcements: edit, pin, archive
-- [x] Moderated activity feed with photos and video (migration `activity_feed` not yet applied live)
+- [x] Moderated activity feed with photos and video
 - [ ] Requirements with deadlines, progress and exceptions
 - [ ] Subtasks, committee assignment, task history and attachments
 - [ ] Document category permissions

@@ -14,71 +14,6 @@ export type Database = {
   }
   public: {
     Tables: {
-      posts: {
-        Row: {
-          author_id: string | null
-          caption: string | null
-          chapter_id: string
-          created_at: string
-          featured: boolean
-          id: string
-          reject_reason: string | null
-          reviewed_at: string | null
-          reviewed_by: string | null
-          status: string
-        }
-        ComputedFields: never
-        Insert: {
-          author_id?: string | null
-          caption?: string | null
-          chapter_id: string
-          created_at?: string
-          featured?: boolean
-          id?: string
-          reject_reason?: string | null
-          reviewed_at?: string | null
-          reviewed_by?: string | null
-          status?: string
-        }
-        Update: {
-          author_id?: string | null
-          caption?: string | null
-          chapter_id?: string
-          created_at?: string
-          featured?: boolean
-          id?: string
-          reject_reason?: string | null
-          reviewed_at?: string | null
-          reviewed_by?: string | null
-          status?: string
-        }
-        Relationships: []
-      }
-      post_media: {
-        Row: {
-          id: string
-          kind: string
-          path: string
-          position: number
-          post_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          id?: string
-          kind: string
-          path: string
-          position: number
-          post_id: string
-        }
-        Update: {
-          id?: string
-          kind?: string
-          path?: string
-          position?: number
-          post_id?: string
-        }
-        Relationships: [{ foreignKeyName: "post_media_post_id_fkey"; columns: ["post_id"]; isOneToOne: false; referencedRelation: "posts"; referencedColumns: ["id"] }]
-      }
       alumni: {
         Row: {
           avatar_url: string | null
@@ -1270,6 +1205,87 @@ export type Database = {
         }
         Relationships: []
       }
+      post_media: {
+        Row: {
+          id: string
+          kind: string
+          path: string
+          position: number
+          post_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          kind: string
+          path: string
+          position: number
+          post_id: string
+        }
+        Update: {
+          id?: string
+          kind?: string
+          path?: string
+          position?: number
+          post_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "post_media_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      posts: {
+        Row: {
+          author_id: string | null
+          caption: string | null
+          chapter_id: string
+          created_at: string
+          featured: boolean
+          id: string
+          reject_reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id?: string | null
+          caption?: string | null
+          chapter_id: string
+          created_at?: string
+          featured?: boolean
+          id?: string
+          reject_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+        }
+        Update: {
+          author_id?: string | null
+          caption?: string | null
+          chapter_id?: string
+          created_at?: string
+          featured?: boolean
+          id?: string
+          reject_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "posts_chapter_id_fkey"
+            columns: ["chapter_id"]
+            isOneToOne: false
+            referencedRelation: "chapters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -1589,8 +1605,6 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      moderate_post: { Args: { _action: string; _post_id: string; _reason?: string }; Returns: undefined }
-      submit_post: { Args: { _caption: string; _chapter_id: string; _paths: string[] }; Returns: string }
       add_chapter_alias: {
         Args: { _alias: string; _chapter_id: string }
         Returns: undefined
@@ -1641,6 +1655,7 @@ export type Database = {
       can_access_channel: { Args: { _channel_id: string }; Returns: boolean }
       can_access_channel_folder: { Args: { _folder: string }; Returns: boolean }
       can_add_events: { Args: { _chapter_id: string }; Returns: boolean }
+      can_delete_feed: { Args: { _name: string }; Returns: boolean }
       can_delete_media: { Args: { _name: string }; Returns: boolean }
       can_manage_channel: { Args: { _channel_id: string }; Returns: boolean }
       can_manage_event: { Args: { _event_id: string }; Returns: boolean }
@@ -1648,6 +1663,7 @@ export type Database = {
         Args: { _object_name: string }
         Returns: boolean
       }
+      can_upload_feed: { Args: { _name: string }; Returns: boolean }
       can_upload_media: { Args: { _name: string }; Returns: boolean }
       can_view_document: {
         Args: {
@@ -1909,6 +1925,10 @@ export type Database = {
         Args: { _chapter_id: string; _permission: string; _user_id: string }
         Returns: boolean
       }
+      moderate_post: {
+        Args: { _action: string; _post_id: string; _reason?: string }
+        Returns: undefined
+      }
       my_permissions: { Args: { _chapter_id: string }; Returns: string[] }
       near_event: {
         Args: {
@@ -1992,6 +2012,10 @@ export type Database = {
         Returns: undefined
       }
       shares_chapter_with: { Args: { _user_id: string }; Returns: boolean }
+      submit_post: {
+        Args: { _caption: string; _chapter_id: string; _paths: string[] }
+        Returns: string
+      }
       update_chapter_identity: {
         Args: {
           _chapter_id: string
