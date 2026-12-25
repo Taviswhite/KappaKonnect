@@ -36,7 +36,7 @@ export function PendingActions() {
       return [
         ...(events.data ?? []).filter((e) => !e.checkin_paused && checkInWindowOpen(e) && !attended.has(e.id))
           .map((e) => ({ key: e.id, label: `Check in to ${e.title}`, to: "/scan", icon: QrCode })),
-        ...(joining ? [{ key: "requests", label: `${joining} join ${joining === 1 ? "request" : "requests"}`, to: "/admin", icon: UserPlus }] : []),
+        ...(joining ? [{ key: "requests", label: `${joining} join ${joining === 1 ? "request" : "requests"}`, to: "/admin/chapter", icon: UserPlus }] : []),
         ...(unsigned ? [{ key: "documents", label: `${unsigned} ${unsigned === 1 ? "document" : "documents"} to sign`, to: "/documents", icon: FileText }] : []),
       ];
     },

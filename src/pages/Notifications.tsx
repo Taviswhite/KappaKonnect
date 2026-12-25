@@ -22,7 +22,6 @@ import { supabase } from "@/integrations/supabase/client";
 import type { TablesInsert } from "@/integrations/supabase/types";
 import { useAuth } from "@/contexts/AuthContext";
 import { formatDistanceToNow } from "date-fns";
-import { SendAnnouncementDialog } from "@/components/dialogs/SendAnnouncementDialog";
 
 interface Notification {
   id: string;
@@ -54,9 +53,8 @@ const getNotificationIcon = (type: Notification["type"]) => {
 };
 
 export default function Notifications() {
-  const { user, hasRole } = useAuth();
+  const { user } = useAuth();
   const queryClient = useQueryClient();
-  const isAdminOrEBoard = hasRole("admin") || hasRole("e_board");
 
   // Fetch notifications from database
   const { data: notifications = [], isLoading } = useQuery({
@@ -249,14 +247,6 @@ export default function Notifications() {
             </h1>
           </div>
           <div className="flex gap-2 flex-wrap">
-            {isAdminOrEBoard && (
-              <SendAnnouncementDialog>
-                <Button variant="hero" size="sm">
-                  <Megaphone className="w-4 h-4 mr-2" />
-                  Send Announcement
-                </Button>
-              </SendAnnouncementDialog>
-            )}
             {unreadCount > 0 && (
               <Button variant="outline" onClick={markAllAsRead} disabled={markAllAsReadMutation.isPending}>
                 <Check className="w-4 h-4 mr-2" />

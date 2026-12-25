@@ -5,6 +5,7 @@ import { ChevronRight, Linkedin, Mail, Phone, Plus, Search, Star } from "lucide-
 import { toast } from "sonner";
 import { AlumniAvatar } from "@/components/AlumniAvatar";
 import { CreateAlumniDialog } from "@/components/dialogs/CreateAlumniDialog";
+import { PersonPermissions } from "@/components/members/PersonPermissions";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -88,6 +89,7 @@ function ManagePerson({ person, onSaved }: { person: Person; onSaved: () => void
 
 function PersonDialog({ person, onClose }: { person: Person | null; onClose: () => void }) {
   const canManage = useCan("manage_members");
+  const { hasRole } = useAuth();
   if (!person) return null;
   const facts = ([
     ["Line", person.line_label ? lineName(person) : null], ["Crossing", formatCrossingDisplay(person)], ["Committees", person.committees.join(", ")],
@@ -120,6 +122,7 @@ function PersonDialog({ person, onClose }: { person: Person | null; onClose: () 
           </div>
         )}
         {person.alumni_id && <Button variant="outline" className="h-11" asChild><Link to={`/alumni/${person.alumni_id}`}>Alumni profile</Link></Button>}
+        {hasRole("admin") && person.key.startsWith("m:") && person.role !== "admin" && <PersonPermissions userId={person.user_id!} />}
         {canManage && <ManagePerson key={person.key} person={person} onSaved={onClose} />}
       </DialogContent>
     </Dialog>

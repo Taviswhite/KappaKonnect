@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { HomeNotices } from "@/components/dashboard/HomeNotices";
+import { HomeActivity, HomeAnnouncements } from "@/components/dashboard/HomeNotices";
 import { PendingActions } from "@/components/dashboard/PendingActions";
 import { TaskList } from "@/components/dashboard/TaskList";
 import { UpcomingEvents } from "@/components/dashboard/UpcomingEvents";
@@ -20,9 +20,9 @@ const Index = () => {
 
   const sections: Record<DashboardSectionKey, React.ReactNode> = {
     upcomingEvents: <UpcomingEvents />,
-    announcements: <HomeNotices kind="announcements" />,
+    announcements: <HomeAnnouncements />,
     taskList: usesTasks ? <TaskList /> : null,
-    recentActivity: <HomeNotices kind="activity" />,
+    recentActivity: <HomeActivity />,
   };
 
   return (

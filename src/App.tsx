@@ -13,6 +13,8 @@ import ResetPassword from "./pages/ResetPassword";
 import Events from "./pages/Events";
 import Members from "./pages/Members";
 import Tasks from "./pages/Tasks";
+import Announcements from "./pages/Announcements";
+import ChapterSettings from "./pages/ChapterSettings";
 import EventDetail from "./pages/EventDetail";
 import CheckIn from "./pages/CheckIn";
 import Scan from "./pages/Scan";
@@ -55,6 +57,8 @@ const App = () => (
                 <Route path="/" element={<ProtectedRoute><Index /></ProtectedRoute>} />
                 <Route path="/events" element={<ProtectedRoute><Events /></ProtectedRoute>} />
                 <Route path="/events/:id" element={<ProtectedRoute><EventDetail /></ProtectedRoute>} />
+                <Route path="/announcements" element={<ProtectedRoute><Announcements /></ProtectedRoute>} />
+                <Route path="/admin/chapter" element={<ProtectedRoute requireAnyRole={["admin", "e_board"]}><ChapterSettings /></ProtectedRoute>} />
                 <Route path="/scan" element={<ProtectedRoute><Scan /></ProtectedRoute>} />
                 <Route path="/c/:code" element={<CheckIn />} />
                 <Route path="/members" element={<ProtectedRoute><Members /></ProtectedRoute>} />

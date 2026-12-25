@@ -7,7 +7,7 @@
 - [x] Platform ownership and exclusive chapter creation
 - [x] Permissions with per-member overrides, committees, audited changes
 - [x] Messaging and payments removed from the app
-- [ ] Permission, committee and chapter-settings screens (time zone, attendance threshold, guest retention)
+- [x] Permission, committee and chapter-settings screens (time zone, attendance threshold, guest retention)
 
 ## Home and navigation
 - [x] Home limited to pending actions, events, announcements, tasks and activity
@@ -30,7 +30,7 @@
 - [ ] Physical-device camera test (owner)
 
 ## Outstanding features
-- [ ] Announcements: edit, pin, archive
+- [x] Announcements: edit, pin, archive (migration `announcements` not yet applied live)
 - [ ] Moderated activity feed with photos and video
 - [ ] Requirements with deadlines, progress and exceptions
 - [ ] Subtasks, committee assignment, task history and attachments

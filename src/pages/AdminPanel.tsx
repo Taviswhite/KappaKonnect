@@ -1,10 +1,9 @@
-import { ChapterAccessCard } from "@/components/admin/ChapterAccessCard";
 import { fetchMemberDirectory } from "@/hooks/use-member-directory";
 import { fetchChapterRoles } from "@/lib/chapter-roles";
 import { activeChapterId } from "@/lib/active-chapter";
 import { combinedRate, useAttendanceReport } from "@/lib/attendance";
 import { useState, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -795,7 +794,7 @@ const AdminPanel = () => {
     <AppLayout>
       <div className="space-y-8 sm:space-y-10">
         {/* Header */}
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground flex items-center gap-2">
               <Shield className="w-8 h-8 text-primary" />
@@ -803,6 +802,7 @@ const AdminPanel = () => {
             </h1>
           </div>
           <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" asChild><Link to="/admin/chapter"><Settings className="w-4 h-4 mr-2" />Chapter</Link></Button>
             <Button variant="outline" size="sm" onClick={handleRefresh}>
               <RefreshCw className="w-4 h-4 mr-2" />
               Refresh
@@ -1004,7 +1004,6 @@ const AdminPanel = () => {
           </CardContent>
         </Card>
 
-        {hasRole("admin") && <ChapterAccessCard />}
 
         {/* Users Table */}
         <Card className="glass-card border-0">
