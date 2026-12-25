@@ -14,9 +14,10 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/contexts/AuthContext";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useUnreadCount } from "@/lib/navigation";
-import { formatCrossingDisplay, resolveAvatarUrl } from "@/lib/utils";
+import { useHideOnScroll } from "@/hooks/use-hide-on-scroll";
+import { cn, formatCrossingDisplay, resolveAvatarUrl } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Calendar, CheckSquare, Users, FileText } from "lucide-react";
@@ -26,6 +27,8 @@ import { useDirectory } from "@/lib/directory";
 export function Header() {
   const { profile, roles, signOut, chapters, activeChapter, switchChapter, isPlatformOwner } = useAuth();
   const navigate = useNavigate();
+  const overlay = useLocation().pathname === "/";
+  const [hidden, show] = useHideOnScroll();
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -92,10 +95,13 @@ export function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-30 bg-background/95 pt-[env(safe-area-inset-top)] backdrop-blur-md">
+    // On Home it takes no room of its own, so the photo starts at the very top.
+    <header onFocusCapture={show} className={cn("sticky top-0 z-30", overlay && "h-0")}>
+      <div className={cn("pt-[env(safe-area-inset-top)] transition-transform duration-200", hidden && !searchOpen && "-translate-y-full", !overlay && "bg-background/95 backdrop-blur-md")}>
       <div className="flex h-16 items-center gap-2 px-3 sm:px-6">
         <button type="button" onClick={() => setSearchOpen(true)}
-          className="flex h-11 min-w-0 flex-1 items-center gap-3 rounded-full border border-border bg-card px-4 text-left text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:max-w-xl">
+          className={cn("flex h-11 min-w-0 flex-1 items-center gap-3 rounded-full border px-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:max-w-xl",
+            overlay ? "border-white/30 bg-black/15 font-medium text-white backdrop-blur-sm hover:bg-black/30" : "border-border bg-card text-muted-foreground hover:text-foreground")}>
           <Search className="h-5 w-5 shrink-0" aria-hidden="true" />Search
         </button>
         <div className="ml-auto flex shrink-0 items-center">
@@ -226,9 +232,9 @@ export function Header() {
                     {profile?.full_name ? getInitials(profile.full_name) : "?"}
                   </AvatarFallback>
                 </Avatar>
-                <div className="hidden md:block text-left">
+                <div className={cn("hidden text-left md:block", overlay && "rounded-full bg-black/30 px-3 py-1 text-white backdrop-blur-sm")}>
                   <p className="text-sm font-medium">{profile?.full_name || "Member"}</p>
-                  <Badge variant="outline" className="text-xs">
+                  <Badge variant="outline" className={cn("text-xs", overlay && "border-white/40 text-white")}>
                     {roleLabel}
                   </Badge>
                 </div>
@@ -288,6 +294,7 @@ export function Header() {
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
+      </div>
       </div>
     </header>
   );

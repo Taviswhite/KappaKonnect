@@ -10,11 +10,13 @@ import { formatIn } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
 const ROTATE_MS = 6000;
+// Cancels the page padding, to reach every edge of the screen.
+const BLEED = "-mx-3 -mt-3 mb-6 sm:-mx-4 sm:-mt-4 md:-mx-6 md:-mt-6";
 
-/** The chapter's photos, filling most of the screen. Hidden until a post is approved. */
+/** The chapter's photos, filling the screen behind the search bar. Hidden until a post is approved. */
 export function FeaturedPosts() {
   const { activeChapter } = useAuth();
-  const { data: posts } = usePosts("featured");
+  const { data: posts, isLoading } = usePosts("featured");
   const { data: people = [] } = useDirectory();
   const url = useFeedUrls(posts);
   const [index, setIndex] = useState(0);
@@ -29,7 +31,9 @@ export function FeaturedPosts() {
     return () => window.clearTimeout(timer);
   }, [playing, open, count, index]);
 
-  if (!count) return null;
+  if (isLoading) return <div className={`${BLEED} h-[100svh] animate-pulse bg-muted/50 lg:h-[calc(100svh-6rem)]`} role="status" aria-label="Loading" />;
+  // Room for the search bar, which sits over the photo when there is one.
+  if (!count) return <div className="h-[calc(4rem+env(safe-area-inset-top))]" />;
   const post = posts![index % count];
   const cover = post.post_media[0];
   const src = cover && url(cover.path);
@@ -38,7 +42,7 @@ export function FeaturedPosts() {
   const move = (by: number) => { setPlaying(false); setIndex((i) => (i + by + count) % count); };
 
   return (
-    <section aria-label="Chapter photos">
+    <section aria-label="Chapter photos" className={BLEED}>
       <div
         onTouchStart={(e) => setTouch(e.touches[0].clientX)}
         onTouchEnd={(e) => { const by = touch === null ? 0 : e.changedTouches[0].clientX - touch; setTouch(null); if (count > 1 && Math.abs(by) > 50) move(by < 0 ? 1 : -1); }}>
@@ -52,22 +56,24 @@ export function FeaturedPosts() {
           month={formatIn(post.created_at, zone, { month: "short" })}
           day={formatIn(post.created_at, zone, { day: "numeric" })}
           attendeeLabel={author?.full_name}
+          footer={
+            <div className="flex min-h-11 items-center justify-between">
+              <div className="-ml-2 flex">
+                {count > 1 && posts!.map((p, i) => (
+                  <button key={p.id} type="button" aria-label={`Post ${i + 1} of ${count}`} aria-current={i === index % count} onClick={() => { setPlaying(false); setIndex(i); }} className="flex h-11 w-8 items-center justify-center">
+                    <span className={cn("h-2 rounded-full transition-all duration-200", i === index % count ? "w-5 bg-accent" : "w-2 bg-white/50")} />
+                  </button>
+                ))}
+              </div>
+              <Link to="/feed" className="flex min-h-11 items-center text-sm font-medium text-white underline-offset-4 hover:underline">All photos</Link>
+            </div>
+          }
           action={count > 1 && (
             <button type="button" onClick={() => setPlaying((p) => !p)} aria-label={playing ? "Pause rotation" : "Play rotation"} className="flex h-11 w-11 items-center justify-center rounded-full bg-black/50 text-white hover:bg-black/70">
               {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
             </button>
           )}
         />
-      </div>
-      <div className="flex min-h-11 items-center justify-between">
-        <div className="-ml-2 flex">
-          {count > 1 && posts!.map((p, i) => (
-            <button key={p.id} type="button" aria-label={`Post ${i + 1} of ${count}`} aria-current={i === index % count} onClick={() => { setPlaying(false); setIndex(i); }} className="flex h-11 w-8 items-center justify-center">
-              <span className={cn("h-2 rounded-full transition-all duration-200", i === index % count ? "w-5 bg-accent" : "w-2 bg-muted-foreground/50")} />
-            </button>
-          ))}
-        </div>
-        <Link to="/feed" className="flex min-h-11 items-center text-sm font-medium text-muted-foreground hover:text-foreground">All photos</Link>
       </div>
       {open && <PostViewer post={post} url={url} onClose={() => setOpen(false)} />}
     </section>

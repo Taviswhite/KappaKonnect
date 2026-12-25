@@ -29,8 +29,10 @@ export interface EventCardProps {
   /** Sits above the card's own link, so it can be pressed separately. */
   action?: ReactNode;
   muted?: boolean;
-  /** Fills most of a phone screen, with the text over the picture. */
+  /** Fills the screen edge to edge, with the text over the picture. */
   hero?: boolean;
+  /** Under the text of a hero card. */
+  footer?: ReactNode;
   className?: string;
 }
 
@@ -39,7 +41,7 @@ const item = { hidden: { opacity: 0, y: 8 }, visible: { opacity: 1, y: 0, transi
 const MotionSeparator = motion.create(Separator);
 
 export function EventCard({
-  title, to, onOpen, category, description, image, media, month, day, time, location, attendees = [], attendeeLabel, action, muted, hero, className,
+  title, to, onOpen, category, description, image, media, month, day, time, location, attendees = [], attendeeLabel, action, muted, hero, footer, className,
 }: EventCardProps) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, amount: 0.15 });
@@ -47,11 +49,11 @@ export function EventCard({
   const shown = inView || !!still;
   const hasImage = !!image || !!media;
   // Stretches over the card, so there is one large target and one link to read out.
-  const cover = "text-left after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring";
+  const cover = "text-left after:absolute after:inset-0 after:rounded-[inherit] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring";
 
-  const badge = (
+  const badge = (at: string) => (
     <motion.div initial={still ? false : { opacity: 0, scale: 0.6 }} animate={shown ? { opacity: 1, scale: 1 } : {}} transition={{ type: "spring", stiffness: 260, damping: 18, delay: 0.1 }}
-      className="absolute left-3 top-3 flex w-[3.25rem] flex-col items-center overflow-hidden rounded-lg bg-card">
+      className={cn("absolute left-3 flex w-[3.25rem] flex-col items-center overflow-hidden rounded-lg bg-card", at)}>
       <span className="w-full bg-accent py-0.5 text-center text-[11px] font-semibold uppercase tracking-wide text-accent-foreground">{month}</span>
       <span className="py-1 text-lg font-bold leading-none tabular-nums text-foreground">{day}</span>
     </motion.div>
@@ -60,11 +62,13 @@ export function EventCard({
   if (hero) {
     return (
       <motion.div ref={ref} initial={still ? false : { opacity: 0 }} animate={shown ? { opacity: 1 } : {}} transition={{ duration: 0.25 }}
-        className={cn("group relative w-full overflow-hidden rounded-2xl bg-crimson lg:h-[34rem]",
-          "h-[calc(100dvh-13rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-[22rem] max-h-[46rem]", className)}>
+        className={cn("group relative h-[100svh] min-h-[26rem] w-full overflow-hidden bg-crimson lg:h-[calc(100svh-6rem)]", className)}>
         {media ?? (image && <img src={image} alt="" className="h-full w-full object-cover" />)}
-        {badge}
-        <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-gradient-to-t from-black/90 via-black/60 to-transparent p-4 pt-16 text-white">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-black/60 to-transparent" />
+        {badge("top-[calc(4.75rem+env(safe-area-inset-top))]")}
+        {/* Clears the floating bottom bar on phones. */}
+        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-20 text-white lg:px-6 lg:pb-4">
+        <div className="flex items-end justify-between gap-3">
           <div className="min-w-0">
             <h2 className="line-clamp-3 font-body text-lg font-semibold">
               {to ? <Link to={to} className={cover}>{title}</Link> : <button type="button" onClick={onOpen} className={cover}>{title}</button>}
@@ -72,6 +76,8 @@ export function EventCard({
             {attendeeLabel && <p className="mt-1 truncate text-sm text-white/85">{attendeeLabel}</p>}
           </div>
           {action && <div className="relative z-10 shrink-0">{action}</div>}
+        </div>
+        {footer && <div className="relative z-10">{footer}</div>}
         </div>
       </motion.div>
     );
@@ -82,7 +88,7 @@ export function EventCard({
       <Card className="group relative flex h-full flex-col gap-0 overflow-hidden rounded-2xl border-border p-0 shadow-none">
         <div className={cn("relative w-full shrink-0 overflow-hidden bg-crimson", hasImage ? "h-44" : "h-20", muted && "opacity-60")}>
           {media ?? (image && <img src={image} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-300 ease-out motion-safe:group-hover:scale-105" />)}
-          {badge}
+          {badge("top-3")}
         </div>
         <CardContent className="flex flex-1 flex-col p-5">
           <motion.div variants={content} initial={still ? false : "hidden"} animate={shown ? "visible" : "hidden"} className="flex flex-1 flex-col gap-4">

@@ -27,8 +27,8 @@ const Index = () => {
   return (
     <AppLayout>
       <h1 className="sr-only">Home</h1>
+      <FeaturedPosts />
       <div className="mx-auto max-w-5xl space-y-6">
-        <FeaturedPosts />
         <NotificationPrompt />
         <PendingActions />
         <div className="grid items-start gap-x-10 gap-y-6 lg:grid-cols-2">
