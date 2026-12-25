@@ -1,7 +1,9 @@
 import { useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { ChevronLeft, ChevronRight, Menu, QrCode, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, QrCode, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { AccountAvatar, AccountMenu } from "@/components/layout/AccountMenu";
+import { useAuth } from "@/contexts/AuthContext";
 import logo from "@/assets/logo.jpeg";
 import { isCurrent, useNavigation } from "@/lib/navigation";
 
@@ -14,7 +16,10 @@ interface SidebarProps {
 
 export function Sidebar({ mobileOpen, setMobileOpen, collapsed, setCollapsed }: SidebarProps) {
   const location = useLocation();
-  const { main: navItems, more: bottomItems } = useNavigation();
+  const { profile } = useAuth();
+  const { main: navItems, more } = useNavigation();
+  // These three are in the account menu.
+  const bottomItems = more.filter((i) => !["/profile", "/notifications", "/settings"].includes(i.path));
 
   // Close mobile menu on route change
   useEffect(() => {
@@ -141,6 +146,12 @@ export function Sidebar({ mobileOpen, setMobileOpen, collapsed, setCollapsed }: 
             );
           })}
 
+          <AccountMenu>
+            <button type="button" aria-label="Profile and account" className={cn("flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors hover:bg-sidebar-accent", collapsed && !mobileOpen && "justify-center")}>
+              <AccountAvatar className="h-8 w-8" />
+              {!(collapsed && !mobileOpen) && <span className="min-w-0 truncate font-medium">{profile?.full_name || "Account"}</span>}
+            </button>
+          </AccountMenu>
           {/* Collapse Button - Desktop only */}
           <button
             onClick={() => setCollapsed(!collapsed)}
@@ -158,17 +169,5 @@ export function Sidebar({ mobileOpen, setMobileOpen, collapsed, setCollapsed }: 
         </div>
       </aside>
     </>
-  );
-}
-
-// Mobile menu trigger component for the header
-export function MobileMenuTrigger({ onClick }: { onClick: () => void }) {
-  return (
-    <button
-      onClick={onClick}
-      className="lg:hidden p-2 rounded-lg text-muted-foreground hover:bg-secondary transition-colors"
-    >
-      <Menu className="w-5 h-5" />
-    </button>
   );
 }

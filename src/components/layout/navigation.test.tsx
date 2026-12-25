@@ -5,12 +5,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 let role = "member";
-vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "u1" }, hasRole: (r: string) => r === role }) }));
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "u1" }, profile: { full_name: "Test Member" }, chapters: [], hasRole: (r: string) => r === role }) }));
 vi.mock("@/lib/active-chapter", () => ({ activeChapterId: () => "c1" }));
 vi.mock("@/integrations/supabase/client", () => {
   const q: Record<string, unknown> = { then: (ok: (v: unknown) => void) => ok({ count: 3, error: null }) };
   for (const m of ["from", "select", "eq", "neq"]) q[m] = () => q;
-  return { supabase: q };
+  return { supabase: q, SUPABASE_URL: "" };
 });
 import { AppNavBar } from "./AppNavBar";
 
@@ -28,13 +28,14 @@ describe("mobile navigation", () => {
     role = "member";
     show("/events");
     expect(await screen.findByText("3 open")).toBeTruthy();
-    expect(screen.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/", "/events", "/members", "/tasks", "/scan"]);
+    expect(screen.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/", "/events", "/members", "/tasks"]);
     expect(screen.getByRole("link", { current: "page" }).getAttribute("href")).toBe("/events");
   });
 
-  it("keeps the scanner apart from the menu and marks a section from inside it", () => {
+  it("puts the profile button beside the menu and marks a section from inside it", () => {
     show("/events/abc");
-    expect(screen.getByRole("navigation").contains(screen.getByRole("link", { name: "Scan to check in" }))).toBe(false);
+    expect(screen.getByRole("navigation").contains(screen.getByRole("button", { name: "Profile and account" }))).toBe(false);
+    expect(screen.queryByRole("link", { name: /Scan/ })).toBeNull();
     expect(screen.getByRole("link", { current: "page" }).textContent).toBe("Events");
     expect(screen.getByText("Members")).toBeTruthy();
     expect(screen.queryByText("People")).toBeNull();

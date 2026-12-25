@@ -1,5 +1,6 @@
 import { Link, useLocation } from "react-router-dom";
-import { Menu, QrCode } from "lucide-react";
+import { Menu } from "lucide-react";
+import { AccountAvatar, AccountMenu } from "@/components/layout/AccountMenu";
 import { cn } from "@/lib/utils";
 import { isCurrent, useNavigation, type NavItem } from "@/lib/navigation";
 import {
@@ -32,7 +33,9 @@ function TabContent({ item }: { item: Pick<NavItem, "label" | "icon" | "badge"> 
 
 export function AppNavBar() {
   const { pathname } = useLocation();
-  const { main, more } = useNavigation();
+  const { main, more: all } = useNavigation();
+  // These three are behind the profile button.
+  const more = all.filter((i) => !["/profile", "/notifications", "/settings"].includes(i.path));
   const moreActive = more.some((i) => isCurrent(i.path, pathname));
 
   return (
@@ -66,10 +69,12 @@ export function AppNavBar() {
         </DropdownMenuContent>
       </DropdownMenu>
     </nav>
-      <Link to="/scan" aria-label="Scan to check in"
-        className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground shadow-lg transition-colors duration-200 hover:bg-accent/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
-        <QrCode className="h-7 w-7" aria-hidden="true" />
-      </Link>
+      <AccountMenu>
+        <button type="button" aria-label="Profile and account"
+          className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-border bg-card/95 shadow-lg backdrop-blur-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <AccountAvatar className="h-12 w-12" />
+        </button>
+      </AccountMenu>
     </div>
   );
 }
