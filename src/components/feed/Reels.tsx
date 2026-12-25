@@ -111,7 +111,7 @@ function Reel({ post, url, start, active, near, muted, first, last, onStep }: {
         )}
         {media.length > 1 && (
           <div aria-hidden="true" className="mt-3 flex justify-center gap-1.5">
-            {media.map((m, i) => <span key={m.id} className={cn("h-1.5 rounded-full transition-all duration-200", i === index ? "w-4 bg-accent" : "w-1.5 bg-white/50")} />)}
+            {media.map((m, i) => <span key={m.id} className={cn("h-1.5 rounded-full transition-all duration-200", i === index ? "w-4 bg-white" : "w-1.5 bg-white/50")} />)}
           </div>
         )}
       </div>

@@ -48,7 +48,7 @@ export default {
           DEFAULT: "hsl(var(--crimson))",
           foreground: "hsl(var(--crimson-foreground))",
         },
-        gold: "hsl(var(--gold))",
+        brand: "hsl(var(--brand))",
         popover: {
           DEFAULT: "hsl(var(--popover))",
           foreground: "hsl(var(--popover-foreground))",

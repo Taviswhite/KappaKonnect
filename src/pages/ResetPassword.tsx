@@ -74,7 +74,7 @@ function RequestNewLink({ reason }: { reason: string }) {
         {sending ? "Sending..." : "Send a new reset link"}
       </Button>
       <p className="text-center text-sm">
-        <Link to="/auth" className="text-gold hover:underline">
+        <Link to="/auth" className="text-brand hover:underline">
           Back to sign in
         </Link>
       </p>

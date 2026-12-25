@@ -86,7 +86,7 @@ const Violations = () => {
         <HomeList boxed items={data} isLoading={isLoading} isError={isError} onRetry={refetch} empty={resolved ? "None resolved" : "No open violations"}>
           {(v) => (
             <div className="flex items-start gap-3 py-3">
-              <div className="min-w-0 flex-1"><p className="font-semibold">{personById(people, v.user_id)?.full_name ?? "Former member"}</p><p className={cn("text-sm", v.severity === "high" ? "text-destructive" : "text-gold")}>{v.violation_type}</p>
+              <div className="min-w-0 flex-1"><p className="font-semibold">{personById(people, v.user_id)?.full_name ?? "Former member"}</p><p className={cn("text-sm", v.severity === "high" ? "text-destructive" : "text-foreground/80")}>{v.violation_type}</p>
                 {v.description && <p className="break-words text-sm">{v.description}</p>}
                 <p className="text-sm text-muted-foreground">{formatIn(v.created_at, activeChapter!.timezone, { month: "short", day: "numeric", year: "numeric" })}{v.resolved_at && ` · Resolved ${formatIn(v.resolved_at, activeChapter!.timezone, { month: "short", day: "numeric" })}`}</p></div>
               <Button variant="outline" className="h-11 shrink-0" disabled={busy} onClick={() => run(supabase.from("violations").update(v.resolved_at ? { resolved_at: null, resolved_by: null } : { resolved_at: new Date().toISOString(), resolved_by: user!.id }).eq("id", v.id), "Could not save")}>{v.resolved_at ? "Reopen" : "Resolve"}</Button>

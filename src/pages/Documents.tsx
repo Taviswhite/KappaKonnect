@@ -107,11 +107,11 @@ const Documents = () => {
               d.visibility === "private" ? "Private" : null, d.requires_signature ? `${d.document_signatures.length} signed` : null].filter(Boolean).join(" · ");
             return (
               <div className="flex min-h-16 items-center gap-2 py-2">
-                <FileText className="h-5 w-5 shrink-0 text-gold" aria-hidden="true" />
+                <FileText className="h-5 w-5 shrink-0 text-brand" aria-hidden="true" />
                 <button type="button" disabled={!d.file_url} onClick={() => open(d, false)} className="min-h-11 min-w-0 flex-1 text-left">
                   <span className="block truncate font-semibold">{d.name}</span><span className="block truncate text-sm text-muted-foreground">{d.file_url ? detail : "No file attached"}</span>
                 </button>
-                {d.requires_signature && (signed ? <span className="shrink-0 text-sm font-medium text-gold">Signed</span> : <Button variant="outline" className="h-11 shrink-0" onClick={() => sign(d)}>Sign</Button>)}
+                {d.requires_signature && (signed ? <span className="shrink-0 text-sm font-medium text-muted-foreground">Signed</span> : <Button variant="outline" className="h-11 shrink-0" onClick={() => sign(d)}>Sign</Button>)}
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-11 w-11 shrink-0" aria-label={`Options for ${d.name}`}><MoreVertical className="h-5 w-5" /></Button></DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="min-w-[190px]">
@@ -132,7 +132,7 @@ const Documents = () => {
           <DialogHeader><DialogTitle>{signers?.name}</DialogTitle><DialogDescription>{signers?.document_signatures.length} signed</DialogDescription></DialogHeader>
           <ul className="divide-y divide-border">{members.map((p) => {
             const s = signers?.document_signatures.find((x) => x.user_id === p.user_id);
-            return <li key={p.key} className="flex min-h-11 items-center justify-between gap-3"><span className="truncate">{p.full_name}</span><span className={cn("shrink-0 text-sm", s ? "text-gold" : "text-muted-foreground")}>{s ? formatIn(s.signed_at, activeChapter!.timezone, { month: "short", day: "numeric" }) : "Not signed"}</span></li>;
+            return <li key={p.key} className="flex min-h-11 items-center justify-between gap-3"><span className="truncate">{p.full_name}</span><span className={cn("shrink-0 text-sm", s ? "text-foreground" : "text-muted-foreground")}>{s ? formatIn(s.signed_at, activeChapter!.timezone, { month: "short", day: "numeric" }) : "Not signed"}</span></li>;
           })}</ul>
         </DialogContent>
       </Dialog>

@@ -62,7 +62,7 @@ const AdminPosts = () => {
                       <div className="flex min-h-11 items-center justify-between gap-2">
                         <div className="min-w-0">
                           <h2 className="flex items-center gap-1.5 font-body text-base font-semibold"><span className="truncate">{personById(people, p.author_id)?.full_name ?? "Former member"}</span>
-                            {p.featured && <Star className="h-4 w-4 shrink-0 fill-current text-gold" aria-label="Featured" />}</h2>
+                            {p.featured && <Star className="h-4 w-4 shrink-0 fill-current text-brand" aria-label="Featured" />}</h2>
                           <p className="text-sm text-muted-foreground">{[formatIn(p.created_at, activeChapter!.timezone, { month: "short", day: "numeric" }), STATUS[p.status]].filter(Boolean).join(" · ")}</p>
                         </div>
                         <div className="flex shrink-0">
@@ -78,7 +78,7 @@ const AdminPosts = () => {
                         </div>
                       </div>
                       <PostMedia post={p} url={url} posts={posts} />
-                      {p.achievement && <p className="flex items-center gap-1.5 text-sm font-medium text-gold"><Trophy className="h-4 w-4" aria-hidden="true" />Achievement</p>}
+                      {p.achievement && <p className="flex items-center gap-1.5 text-sm font-medium text-brand"><Trophy className="h-4 w-4" aria-hidden="true" />Achievement</p>}
                       {p.caption && <p className="whitespace-pre-line break-words">{p.caption}</p>}
                       {p.event_id && <Link to={`/events/${p.event_id}`} className="inline-flex min-h-11 items-center text-sm font-medium text-muted-foreground underline underline-offset-4">View event</Link>}
                       {p.reject_reason && <p className="text-sm text-muted-foreground">Reason: {p.reject_reason}</p>}

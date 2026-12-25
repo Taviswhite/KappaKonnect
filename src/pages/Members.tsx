@@ -36,9 +36,9 @@ function PersonRow({ person, onOpen }: { person: Person; onOpen: () => void }) {
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1.5">
           <span className="truncate font-semibold">{person.full_name}</span>
-          {person.is_featured && <Star className="h-3.5 w-3.5 shrink-0 fill-current text-gold" aria-label="Featured" />}
+          {person.is_featured && <Star className="h-3.5 w-3.5 shrink-0 fill-current text-brand" aria-label="Featured" />}
         </span>
-        {position && <span className="block truncate text-sm text-gold">{position}</span>}
+        {position && <span className="block truncate text-sm text-brand">{position}</span>}
         {detail && <span className="block truncate text-sm text-muted-foreground">{detail}</span>}
       </span>
       <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -121,7 +121,7 @@ function PersonDialog({ person, onClose }: { person: Person | null; onClose: () 
           <AlumniAvatar alum={person} className="h-16 w-16 shrink-0" />
           <div className="min-w-0">
             <DialogTitle className="break-words text-xl">{person.full_name}</DialogTitle>
-            <DialogDescription className="text-gold">{positionLabel(person) ?? (person.role === "alumni" ? "Alumni" : "Member")}</DialogDescription>
+            <DialogDescription className="text-brand">{positionLabel(person) ?? (person.role === "alumni" ? "Alumni" : "Member")}</DialogDescription>
           </div>
         </DialogHeader>
         {person.bio && <p className="whitespace-pre-line">{person.bio}</p>}

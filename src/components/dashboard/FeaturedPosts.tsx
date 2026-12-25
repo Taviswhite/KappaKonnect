@@ -59,7 +59,7 @@ export function FeaturedPosts() {
               <div className="-ml-2 flex">
                 {posts!.map((p, i) => (
                   <button key={p.id} type="button" aria-label={`Post ${i + 1} of ${count}`} aria-current={i === index % count} onClick={() => { setPlaying(false); setIndex(i); }} className="flex h-11 w-8 items-center justify-center">
-                    <span className={cn("h-2 rounded-full transition-all duration-200", i === index % count ? "w-5 bg-accent" : "w-2 bg-white/50")} />
+                    <span className={cn("h-2 rounded-full transition-all duration-200", i === index % count ? "w-5 bg-white" : "w-2 bg-white/50")} />
                   </button>
                 ))}
               </div>

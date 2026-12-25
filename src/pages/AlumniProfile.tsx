@@ -103,7 +103,7 @@ const AlumniProfile = () => {
             <h1 className="page-title break-words">{person.full_name}</h1>
             {work && <p className="mt-1 text-muted-foreground">{work}</p>}
             {(person.is_featured || person.is_advisor) && (
-              <p className="mt-2 flex items-center justify-center gap-1.5 text-sm font-medium text-gold">
+              <p className="mt-2 flex items-center justify-center gap-1.5 text-sm font-medium text-brand">
                 {person.is_featured && <Star className="h-4 w-4 fill-current" aria-hidden="true" />}{[person.is_advisor && "Chapter advisor", person.is_featured && "Featured"].filter(Boolean).join(" · ")}
               </p>
             )}

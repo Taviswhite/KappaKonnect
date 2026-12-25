@@ -16,7 +16,7 @@ function TabContent({ item }: { item: NavItem }) {
       <span className="relative">
         <item.icon className="h-5 w-5" aria-hidden="true" />
         {!!item.badge && (
-          <span className="absolute -right-3.5 -top-1.5 min-w-[18px] rounded-full bg-accent px-1 text-center text-[10px] font-semibold leading-[18px] text-accent-foreground">
+          <span className="absolute -right-3.5 -top-1.5 min-w-[18px] rounded-full bg-accent ring-2 ring-card px-1 text-center text-[10px] font-semibold leading-[18px] text-accent-foreground">
             <span aria-hidden="true">{item.badge > 99 ? "99+" : item.badge}</span>
             <span className="sr-only">{item.badge} open</span>
           </span>

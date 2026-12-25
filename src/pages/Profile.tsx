@@ -172,11 +172,11 @@ export default function Profile() {
                   {profileData.full_name || "Member"}
                 </h2>
                 <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mt-2">
-                  <Badge className="border-gold/50 bg-transparent text-gold">
+                  <Badge className="border-border bg-transparent text-foreground">
                     {primaryRole.replace("_", " ").replace(/\b\w/g, (l) => l.toUpperCase())}
                   </Badge>
                   {profileData.chapter && (
-                    <Badge variant="outline" className="border-accent/50 text-accent">
+                    <Badge variant="outline" className="border-border text-muted-foreground">
                       {profileData.chapter}
                     </Badge>
                   )}

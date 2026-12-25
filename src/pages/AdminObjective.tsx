@@ -132,7 +132,7 @@ const AdminObjective = () => {
             {rows.map(({ s, name }) => (
               <li key={s.user_id}><button type="button" onClick={() => setOpen(s.user_id)} className="flex min-h-14 w-full items-center justify-between gap-3 py-2 text-left transition-colors hover:bg-muted/50">
                 <span className="min-w-0"><span className="block truncate font-medium">{name}</span><span className="block text-sm text-muted-foreground">{amountLabel(r, s.value === null ? null : Number(s.value))}{s.due_at !== r.due_at && ` · Due ${date(s.due_at)}`}</span></span>
-                <span className={cn("shrink-0 text-sm font-medium", s.status === "missed" ? "text-destructive" : s.status === "open" ? "text-muted-foreground" : "text-gold")}>{statusLabel(r, s)}</span></button></li>
+                <span className={cn("shrink-0 text-sm font-medium", s.status === "missed" ? "text-destructive" : s.status === "open" ? "text-muted-foreground" : "text-foreground")}>{statusLabel(r, s)}</span></button></li>
             ))}
           </ul>
         </section>

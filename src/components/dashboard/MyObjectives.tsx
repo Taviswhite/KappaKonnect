@@ -36,13 +36,13 @@ export function MyObjectives() {
   return (
     <section aria-labelledby="objectives" className="rounded-lg border border-border px-3 py-1">
       <div className="flex min-h-9 items-center justify-between gap-3 text-sm">
-        <h2 id="objectives" className="font-body text-sm font-semibold">Objectives <span className="ml-1 font-medium text-gold">{done} of {total}</span></h2>
+        <h2 id="objectives" className="font-body text-sm font-semibold">Objectives <span className="ml-1 font-medium text-brand">{done} of {total}</span></h2>
         {total > left.slice(0, FEW).length && <button type="button" aria-expanded={all} onClick={() => setAll((a) => !a)} className="-mr-2 min-h-9 px-2 text-muted-foreground hover:text-foreground">{all ? "Show less" : "Show all"}</button>}
       </div>
       {shown.map(({ r, s }) => (
         <button key={r.id} type="button" onClick={() => setOpen(r.id)} className="flex min-h-9 w-full items-center gap-3 text-left text-sm transition-colors hover:bg-muted/50">
           <span className="min-w-0 flex-1 truncate">{r.title}</span>
-          {s.status === "met" ? <Check className="h-4 w-4 text-gold" aria-label="Done" /> : (
+          {s.status === "met" ? <Check className="h-4 w-4 text-foreground" aria-label="Done" /> : (
             <>
               <span className={cn("shrink-0 text-xs tabular-nums text-muted-foreground", s.status === "missed" && "font-medium text-destructive")}>{s.status === "missed" ? "Missed" : shortAmount(r, value(s.value))}</span>
               <span className="w-14 shrink-0"><RequirementBar value={Number(s.value ?? 0)} max={r.target} label={r.title} bad={s.status === "missed"} /></span>

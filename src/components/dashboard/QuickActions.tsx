@@ -3,8 +3,8 @@ import { Link } from "react-router-dom";
 import { NewPostDialog } from "@/components/feed/NewPostDialog";
 import { useUnsignedCount } from "@/lib/navigation";
 
-const TILE = "flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl border border-border bg-card text-sm font-medium transition-colors duration-200 hover:border-gold/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
-const ICON = "h-6 w-6 text-gold";
+const TILE = "flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl border border-border bg-card text-sm font-medium transition-colors duration-200 hover:border-foreground/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+const ICON = "h-6 w-6 text-brand";
 
 export function QuickActions() {
   const unsigned = useUnsignedCount();

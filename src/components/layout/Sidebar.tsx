@@ -86,7 +86,7 @@ export function Sidebar({ mobileOpen, setMobileOpen, collapsed, setCollapsed }: 
         {/* Navigation */}
         <div className="p-3 pb-0">
           <Link to="/scan" aria-label="Scan to check in"
-            className="flex h-11 items-center justify-center gap-2 rounded-lg bg-accent font-semibold text-accent-foreground transition-colors hover:bg-accent/90">
+            className="flex h-11 items-center justify-center gap-2 rounded-xl bg-accent font-semibold text-accent-foreground transition-colors hover:bg-accent/90">
             <QrCode className="h-5 w-5 shrink-0" aria-hidden="true" />
             {!(collapsed && !mobileOpen) && "Scan to check in"}
           </Link>

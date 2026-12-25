@@ -27,16 +27,16 @@
 
     --crimson: 356 72% 34%;
     --crimson-foreground: 40 60% 97%;
-    --gold: 40 90% 28%;
-    --accent: 45 93% 58%;
-    --accent-foreground: 0 0% 7%;
+    --brand: 356 72% 40%;
+    --accent: 356 72% 44%;
+    --accent-foreground: 0 0% 100%;
 
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 98%;
 
     --border: 0 0% 90%;
     --input: 0 0% 90%;
-    --ring: var(--gold);
+    --ring: var(--foreground);
 
     --radius: 0.75rem;
 
@@ -47,18 +47,10 @@
     --sidebar-accent: 0 0% 96%;
     --sidebar-accent-foreground: 0 0% 7%;
     --sidebar-border: 0 0% 90%;
-    --sidebar-ring: var(--gold);
+    --sidebar-ring: var(--foreground);
 
     /* Custom tokens */
-    --gradient-primary: linear-gradient(135deg, hsl(0 84% 50%) 0%, hsl(0 70% 35%) 100%);
-    --gradient-accent: linear-gradient(135deg, hsl(45 93% 58%) 0%, hsl(35 90% 50%) 100%);
-    --gradient-dark: linear-gradient(180deg, hsl(0 0% 98%) 0%, hsl(0 0% 95%) 100%);
-    --gradient-card: linear-gradient(145deg, hsl(0 0% 98%) 0%, hsl(0 0% 96%) 100%);
     
-    --shadow-glow: 0 0 30px hsl(0 84% 50% / 0.2);
-    --shadow-gold: 0 0 20px hsl(45 93% 58% / 0.15);
-    --shadow-card: 0 10px 40px hsl(0 0% 0% / 0.1);
-    --shadow-elevated: 0 20px 60px hsl(0 0% 0% / 0.15);
 
     --font-body: 'Inter', sans-serif;
   }
@@ -85,16 +77,16 @@
 
     --crimson: 356 68% 30%;
     --crimson-foreground: 40 60% 97%;
-    --gold: 43 80% 62%;
-    --accent: 45 93% 58%;
-    --accent-foreground: 0 0% 7%;
+    --brand: 358 86% 60%;
+    --accent: 356 72% 44%;
+    --accent-foreground: 0 0% 100%;
 
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 98%;
 
     --border: 0 0% 20%;
     --input: 0 0% 20%;
-    --ring: var(--gold);
+    --ring: var(--foreground);
 
     --sidebar-background: 0 0% 8%;
     --sidebar-foreground: 0 0% 98%;
@@ -103,18 +95,10 @@
     --sidebar-accent: 0 0% 15%;
     --sidebar-accent-foreground: 0 0% 98%;
     --sidebar-border: 0 0% 18%;
-    --sidebar-ring: var(--gold);
+    --sidebar-ring: var(--foreground);
 
     /* Custom tokens for dark theme */
-    --gradient-primary: linear-gradient(135deg, hsl(0 84% 50%) 0%, hsl(0 70% 35%) 100%);
-    --gradient-accent: linear-gradient(135deg, hsl(45 93% 58%) 0%, hsl(35 90% 50%) 100%);
-    --gradient-dark: linear-gradient(180deg, hsl(0 0% 10%) 0%, hsl(0 0% 5%) 100%);
-    --gradient-card: linear-gradient(145deg, hsl(0 0% 12%) 0%, hsl(0 0% 8%) 100%);
     
-    --shadow-glow: 0 0 30px hsl(0 84% 50% / 0.3);
-    --shadow-gold: 0 0 20px hsl(45 93% 58% / 0.2);
-    --shadow-card: 0 10px 40px hsl(0 0% 0% / 0.5);
-    --shadow-elevated: 0 20px 60px hsl(0 0% 0% / 0.6);
   }
 }
 
@@ -172,8 +156,8 @@
   .field::placeholder { color: hsl(var(--muted-foreground)); }
   .field:focus-visible {
     outline: none;
-    border-color: hsl(var(--gold));
-    box-shadow: 0 0 0 1px hsl(var(--gold));
+    border-color: hsl(var(--foreground) / 0.7);
+    box-shadow: 0 0 0 1px hsl(var(--foreground) / 0.7);
   }
   .field[aria-invalid="true"] { border-color: hsl(var(--destructive)); }
   .field:disabled { cursor: not-allowed; opacity: 0.5; }
@@ -237,17 +221,6 @@
     background: hsl(var(--primary) / 0.15);
     color: hsl(var(--primary));
   }
-  .icon-container-accent {
-    width: 3rem;
-    height: 3rem;
-    border-radius: 0.75rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    background: hsl(var(--accent) / 0.15);
-    color: hsl(var(--accent));
-  }
   .icon-container-muted {
     width: 3rem;
     height: 3rem;
@@ -258,28 +231,6 @@
     flex-shrink: 0;
     background: hsl(var(--muted));
     color: hsl(var(--muted-foreground));
-  }
-
-  .gradient-text {
-    background: var(--gradient-primary);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
-
-  .gradient-text-gold {
-    background: var(--gradient-accent);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
-
-  .glow-primary {
-    box-shadow: var(--shadow-glow);
-  }
-
-  .glow-gold {
-    box-shadow: var(--shadow-gold);
   }
 
   .animate-pulse-slow {

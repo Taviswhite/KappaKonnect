@@ -49,7 +49,7 @@ export function EventCalendar({ events, zone, day, onDay, children }: {
             <button key={s} type="button" aria-pressed={span === s} onClick={() => setSpan(s)}
               className={cn("min-h-11 rounded-md px-4 text-sm font-medium capitalize transition-colors", span === s ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground")}>{s}</button>
           ))}
-          {selected !== today && <button type="button" onClick={() => onDay(today)} className="min-h-11 rounded-md px-4 text-sm font-medium text-gold hover:underline">Today</button>}
+          {selected !== today && <button type="button" onClick={() => onDay(today)} className="min-h-11 rounded-md px-4 text-sm font-medium text-brand hover:underline">Today</button>}
         </div>
         <div className="grid grid-cols-7">
           {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => <span key={d} className="py-1 text-center text-xs text-muted-foreground">{d}</span>)}
@@ -61,9 +61,9 @@ export function EventCalendar({ events, zone, day, onDay, children }: {
               <button key={key} type="button" aria-pressed={selected === key} aria-current={key === today ? "date" : undefined} onClick={() => onDay(key)}
                 aria-label={`${heading(d)}, ${count} ${count === 1 ? "event" : "events"}`}
                 className={cn("flex h-11 flex-col items-center justify-center rounded-md text-sm tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  selected === key ? "bg-crimson font-bold text-crimson-foreground" : "hover:bg-muted", key === today && selected !== key && "font-bold text-gold")}>
+                  selected === key ? "bg-crimson font-bold text-crimson-foreground" : "hover:bg-muted", key === today && selected !== key && "font-bold text-brand")}>
                 {d.getDate()}
-                <span aria-hidden="true" className={cn("mt-0.5 h-1 w-3 rounded-full", count ? "bg-accent" : "bg-transparent")} />
+                <span aria-hidden="true" className={cn("mt-0.5 h-1 w-3 rounded-full", !count ? "bg-transparent" : selected === key ? "bg-white" : "bg-accent")} />
               </button>
             );
           })}

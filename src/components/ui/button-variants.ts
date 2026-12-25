@@ -10,9 +10,8 @@ export const buttonVariants = cva(
         outline: "border border-border bg-transparent hover:bg-secondary hover:text-secondary-foreground",
         secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost: "hover:bg-secondary hover:text-secondary-foreground",
-        link: "text-gold underline-offset-4 hover:underline",
+        link: "text-brand underline-offset-4 hover:underline",
         hero: "bg-crimson text-crimson-foreground font-semibold hover:bg-crimson/90",
-        gold: "bg-accent text-accent-foreground font-semibold hover:bg-accent/90",
       },
       size: {
         default: "h-11 px-4 py-2",

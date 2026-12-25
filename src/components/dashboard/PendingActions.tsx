@@ -20,8 +20,8 @@ export function PendingActions() {
   });
   if (!joining) return null;
   return (
-    <Link to="/admin/chapter" className="flex min-h-12 items-center gap-3 rounded-lg border border-gold/50 px-4 py-2 font-medium transition-colors hover:bg-muted/50">
-      <UserPlus className="h-5 w-5 shrink-0 text-gold" aria-hidden="true" />
+    <Link to="/admin/chapter" className="flex min-h-12 items-center gap-3 rounded-lg border border-foreground/40 px-4 py-2 font-medium transition-colors hover:bg-muted/50">
+      <UserPlus className="h-5 w-5 shrink-0 text-brand" aria-hidden="true" />
       <span className="min-w-0 flex-1 truncate">{joining} join {joining === 1 ? "request" : "requests"}</span>
       <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
     </Link>

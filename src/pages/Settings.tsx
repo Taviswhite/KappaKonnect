@@ -281,7 +281,7 @@ export default function Settings() {
                     <AccordionItem value="dashboard-layout" className="border-none">
                       <AccordionTrigger className="hover:no-underline py-2">
                         <div className="flex items-center gap-2">
-                          <LayoutDashboard className="w-4 h-4 text-gold" />
+                          <LayoutDashboard className="w-4 h-4 text-brand" />
                           <div className="text-left">
                             <h3 className="text-sm font-semibold text-foreground">
                               Home layout
@@ -304,7 +304,7 @@ export default function Settings() {
                                 className="flex items-center justify-between p-3 rounded-xl bg-secondary/20"
                               >
                                 <div className="flex items-center gap-2">
-                                  <Icon className="w-4 h-4 text-gold" />
+                                  <Icon className="w-4 h-4 text-brand" />
                                   <div>
                                     <Label className="text-sm">{section.label}</Label>
                                   </div>

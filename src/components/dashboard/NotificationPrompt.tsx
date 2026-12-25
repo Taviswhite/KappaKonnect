@@ -21,7 +21,7 @@ export function NotificationPrompt() {
   };
   return (
     <section aria-label="Notifications" className="flex items-center gap-3 rounded-lg border border-border py-2 pl-4 pr-1">
-      <Bell className="h-5 w-5 shrink-0 text-gold" aria-hidden="true" />
+      <Bell className="h-5 w-5 shrink-0 text-brand" aria-hidden="true" />
       <div className="min-w-0 flex-1 text-sm">
         {push.state === "install" ? <InstallSteps /> : <Button variant="ghost" className="-ml-3 h-11 px-3 font-medium" disabled={busy} onClick={turnOn}>Turn on phone notifications</Button>}
       </div>

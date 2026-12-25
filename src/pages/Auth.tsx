@@ -238,7 +238,7 @@ const Auth = () => {
                     <div className="text-right">
                       <button
                         type="button"
-                        className="text-xs text-gold hover:underline"
+                        className="text-xs text-brand hover:underline"
                         onClick={() => switchMode("forgot")}
                       >
                         Forgot password?
@@ -261,8 +261,8 @@ const Auth = () => {
           )}
 
           {needsConfirmation && (
-            <div className="mt-4 p-4 rounded-lg bg-yellow-500/10 border border-yellow-500/30">
-              <p className="text-sm text-yellow-600 dark:text-yellow-400 mb-2">
+            <div className="mt-4 p-4 rounded-lg bg-muted border border-border">
+              <p className="text-sm text-foreground mb-2">
                 <strong>Email confirmation required</strong>
               </p>
               <p className="text-xs text-muted-foreground mb-3">
@@ -301,7 +301,7 @@ const Auth = () => {
                 <button
                   type="button"
                   onClick={() => switchMode(mode === "login" ? "signup" : "login")}
-                  className="ml-1 text-gold hover:underline font-medium"
+                  className="ml-1 text-brand hover:underline font-medium"
                 >
                   {mode === "login" ? "Sign up" : "Sign in"}
                 </button>

@@ -117,7 +117,7 @@ const CheckIn = () => {
       <div className="w-full max-w-sm space-y-6">
         {done ? (
           <div role="status" className="space-y-4 text-center">
-            <CheckCircle2 className="mx-auto h-16 w-16 text-gold" aria-hidden="true" />
+            <CheckCircle2 className="mx-auto h-16 w-16 text-foreground" aria-hidden="true" />
             <h1 className="page-title">{result!.status === "already" ? "Already checked in" : "Checked in"}</h1>
             <p>{result!.title ?? opened?.title}</p>
             {user && !asGuest && <Button className="h-11 w-full" variant="outline" asChild><Link to={result!.event_id ? `/events/${result!.event_id}` : "/events"}>Done</Link></Button>}
@@ -137,7 +137,7 @@ const CheckIn = () => {
         ) : (
           <>
             <header className="space-y-1">
-              <p className="text-sm font-semibold text-gold">{opened.chapter.replace(/( chapter)?$/i, " Chapter")}</p>
+              <p className="text-sm font-semibold text-brand">{opened.chapter.replace(/( chapter)?$/i, " Chapter")}</p>
               <h1 className="page-title">{opened.title}</h1>
               {opened.needs_location && <p className="text-sm text-muted-foreground">This event checks your location once to confirm you are there. It is not saved.</p>}
             </header>

@@ -23,7 +23,7 @@ export function TaskItem({ task, all, partOf }: { task: Task; all: Task[]; partO
     <div className="flex min-h-16 items-center gap-1">
       <button type="button" disabled={update.isPending} aria-label={isDone(task) ? `Reopen ${task.title}` : `Finish ${task.title}`}
         onClick={() => update.mutate({ id: task.id, status: isDone(task) ? "todo" : "completed" })}
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-gold hover:bg-muted">
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-brand hover:bg-muted">
         <Icon className="h-6 w-6" aria-hidden="true" />
       </button>
       <Link to={`/tasks/${task.id}`} className="flex min-w-0 flex-1 items-center gap-3 py-2 transition-colors hover:bg-muted/50">
@@ -33,7 +33,7 @@ export function TaskItem({ task, all, partOf }: { task: Task; all: Task[]; partO
         </span>
         <span className="shrink-0 text-right text-sm">
           {task.due_date && !isDone(task) && <span className={cn("block text-muted-foreground", isOverdue(task) && "font-medium text-destructive")}>{isOverdue(task) ? "Overdue" : formatIn(task.due_date, activeChapter!.timezone, { month: "short", day: "numeric" })}</span>}
-          {task.priority === "high" && !isDone(task) && <span className="block font-medium text-gold">High</span>}
+          {task.priority === "high" && !isDone(task) && <span className="block font-medium text-brand">High</span>}
         </span>
       </Link>
     </div>

@@ -147,7 +147,7 @@ const EventDetail = () => {
         )}
 
         <header className="space-y-3">
-          <p className="text-sm font-semibold text-gold">{cancelled ? "Cancelled" : kindLabel(event)}</p>
+          <p className="text-sm font-semibold text-brand">{cancelled ? "Cancelled" : kindLabel(event)}</p>
           <h1 className={cn("text-2xl font-bold", cancelled && "line-through")}>{event.title}</h1>
           <ul className="space-y-2">
             <li className="flex gap-3">
@@ -166,7 +166,7 @@ const EventDetail = () => {
 
         {mine ? (
           <p className="flex min-h-11 items-center gap-2 border-y border-border py-3 font-medium">
-            <Check className="h-5 w-5 text-gold" aria-hidden="true" />
+            <Check className="h-5 w-5 text-foreground" aria-hidden="true" />
             {mine.status === "excused" ? "Excused" : mine.method === "manual" ? "Marked present" : `Checked in ${formatIn(mine.checked_in_at, zone, { hour: "numeric", minute: "2-digit" })}`}
           </p>
         ) : checkInWindowOpen(event) && (

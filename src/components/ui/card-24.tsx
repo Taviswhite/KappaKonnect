@@ -93,7 +93,7 @@ export function EventCard({
         <CardContent className="flex flex-1 flex-col p-5">
           <motion.div variants={content} initial={still ? false : "hidden"} animate={shown ? "visible" : "hidden"} className="flex flex-1 flex-col gap-4">
             <motion.div variants={item} className="flex flex-col items-start gap-2">
-              {category && <Badge variant="outline" className="rounded-full border-gold/60 text-gold">{category}</Badge>}
+              {category && <Badge variant="outline" className="rounded-full border-border text-foreground">{category}</Badge>}
               <h3 className={cn("font-body text-base font-semibold text-foreground", muted && "text-muted-foreground line-through")}>
                 {to ? <Link to={to} className={cover}>{title}</Link> : onOpen ? <button type="button" onClick={onOpen} className={cover}>{title}</button> : title}
               </h3>

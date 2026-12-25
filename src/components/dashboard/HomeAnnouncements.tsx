@@ -9,7 +9,7 @@ import { markAnnouncementRead, useHomeAnnouncements, type Announcement } from "@
 import { formatIn } from "@/lib/time";
 import { HomeList } from "./HomeSection";
 
-const LINK = "inline-flex min-h-11 items-center font-medium text-gold underline underline-offset-4";
+const LINK = "inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4";
 
 export function HomeAnnouncements() {
   const { activeChapter } = useAuth();
@@ -27,7 +27,7 @@ export function HomeAnnouncements() {
         {(a) => (
           <button type="button" onClick={() => show(a)} className="block w-full py-3 text-left transition-colors hover:bg-muted/50">
             <span className="flex items-baseline justify-between gap-3">
-              <span className="line-clamp-2 font-semibold">{a.pinned && <Pin className="mr-1.5 inline h-3.5 w-3.5 fill-current text-gold" aria-label="Pinned" />}{a.title}</span>
+              <span className="line-clamp-2 font-semibold">{a.pinned && <Pin className="mr-1.5 inline h-3.5 w-3.5 fill-current text-brand" aria-label="Pinned" />}{a.title}</span>
               <span className="shrink-0 text-xs text-muted-foreground">{formatDistanceToNow(new Date(a.created_at), { addSuffix: true })}</span>
             </span>
             <span className="line-clamp-2 text-sm text-muted-foreground">{a.message}</span>

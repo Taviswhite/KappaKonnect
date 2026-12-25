@@ -101,7 +101,7 @@ function Committees() {
                 <span className="min-w-0 flex-1 truncate">{nameOf(m.user_id)}</span>
                 <Button variant="ghost" className="h-11 px-3" aria-pressed={m.is_chair}
                   onClick={() => run(supabase.from("committee_members").update({ is_chair: !m.is_chair }).eq("committee_id", c.id).eq("user_id", m.user_id))}>
-                  {m.is_chair ? <span className="font-semibold text-gold">Chair</span> : "Make chair"}
+                  {m.is_chair ? <span className="font-semibold text-brand">Chair</span> : "Make chair"}
                 </Button>
                 <Button variant="ghost" className="h-11 px-3 text-muted-foreground" aria-label={`Remove ${nameOf(m.user_id)} from ${c.name}`}
                   onClick={() => run(supabase.from("committee_members").delete().eq("committee_id", c.id).eq("user_id", m.user_id))}>Remove</Button>

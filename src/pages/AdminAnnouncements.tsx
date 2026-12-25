@@ -54,7 +54,7 @@ const AdminAnnouncements = () => {
             <article className="py-4">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <h2 className="flex items-center gap-2 text-base font-semibold">{a.pinned && <Pin className="h-4 w-4 shrink-0 fill-current text-gold" aria-label="Pinned" />}{a.title}</h2>
+                  <h2 className="flex items-center gap-2 text-base font-semibold">{a.pinned && <Pin className="h-4 w-4 shrink-0 fill-current text-brand" aria-label="Pinned" />}{a.title}</h2>
                   <p className="text-sm text-muted-foreground">{[day(a.created_at), a.archived_at ? null : !a.show_until ? "On Home until opened" : Date.parse(a.show_until) > Date.now() ? `On Home until ${day(a.show_until)}` : "No longer on Home"].filter(Boolean).join(" · ")}</p>
                 </div>
                   <DropdownMenu>
@@ -69,8 +69,8 @@ const AdminAnnouncements = () => {
               </div>
               <p className="mt-2 whitespace-pre-line break-words">{a.message}</p>
               {a.link && (/^https:\/\//i.test(a.link)
-                ? <a href={a.link} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex min-h-11 items-center font-medium text-gold underline underline-offset-4">Open link</a>
-                : <Link to={a.link} className="mt-1 inline-flex min-h-11 items-center font-medium text-gold underline underline-offset-4">Open</Link>)}
+                ? <a href={a.link} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4">Open link</a>
+                : <Link to={a.link} className="mt-1 inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4">Open</Link>)}
             </article>
           )}
         </HomeList>

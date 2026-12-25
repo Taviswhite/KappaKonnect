@@ -52,7 +52,7 @@ const Administration = () => {
     downloadCsv("members.csv", [["Name", "Position", "Role", "Email", "Phone", "Committees"], ...people.map((p) => [p.full_name, positionLabel(p) ?? "", p.role, p.email ?? "", p.phone ?? "", p.committees.join("; ")])]);
   };
   const row = "flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left font-medium transition-colors hover:bg-muted/50";
-  const icon = "h-5 w-5 shrink-0 text-gold";
+  const icon = "h-5 w-5 shrink-0 text-brand";
   return (
     <AppLayout>
       <div className="mx-auto max-w-2xl space-y-6">
@@ -62,7 +62,7 @@ const Administration = () => {
             <h2 className="text-sm font-medium text-muted-foreground">{name}</h2>
             <ul className="panel divide-y divide-border overflow-hidden">
               {links.map(([label, to, Icon, , note]) => (
-                <li key={to}><Link to={to} className={row}><Icon className={icon} aria-hidden="true" /><span className="min-w-0 flex-1">{label}</span>{note && <span className="shrink-0 text-sm text-gold">{note}</span>}<ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" /></Link></li>
+                <li key={to}><Link to={to} className={row}><Icon className={icon} aria-hidden="true" /><span className="min-w-0 flex-1">{label}</span>{note && <span className="shrink-0 text-sm text-brand">{note}</span>}<ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" /></Link></li>
               ))}
               {name === "Records" && isOfficer && <li><button type="button" onClick={exportMembers} className={row}><Download className={icon} aria-hidden="true" />Export members</button></li>}
             </ul>

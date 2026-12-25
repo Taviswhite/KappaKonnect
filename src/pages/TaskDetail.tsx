@@ -123,7 +123,7 @@ const TaskDetail = () => {
         <div className="space-y-2">
           <h1 className="page-title">{task.title}</h1>
           {isOverdue(task) && <p className="font-medium text-destructive">Overdue</p>}
-          {waiting && <p className="text-gold">Waits for <Link to={`/tasks/${waiting.id}`} className="font-medium underline underline-offset-4">{waiting.title}</Link></p>}
+          {waiting && <p className="text-muted-foreground">Waits for <Link to={`/tasks/${waiting.id}`} className="font-medium underline underline-offset-4">{waiting.title}</Link></p>}
           {task.description && <p className="whitespace-pre-line break-words">{task.description}</p>}
         </div>
         {access.works && (

@@ -19,7 +19,7 @@ export function FilterMenu({ sections, className }: { sections: FilterSection[];
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" aria-label={`Filter: ${chosen}`} className={cn("h-11 min-w-0", changed.length > 0 && "border-gold", className)}>
+        <Button variant="outline" aria-label={`Filter: ${chosen}`} className={cn("h-11 min-w-0", changed.length > 0 && "border-foreground/60", className)}>
           <SlidersHorizontal className="mr-2 h-4 w-4 shrink-0" aria-hidden="true" /><span className="truncate">{chosen}</span>
         </Button>
       </DropdownMenuTrigger>
