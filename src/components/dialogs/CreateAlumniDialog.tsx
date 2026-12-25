@@ -39,7 +39,7 @@ export function CreateAlumniDialog({ children }: CreateAlumniDialogProps) {
   const { hasRole } = useAuth();
 
   // Check permissions
-  const canAddAlumni = hasRole("admin") || hasRole("alumni");
+  const canAddAlumni = hasRole("admin") || hasRole("e_board");
 
   const {
     register,
@@ -55,7 +55,7 @@ export function CreateAlumniDialog({ children }: CreateAlumniDialogProps) {
 
   const onSubmit = async (data: AlumniFormData) => {
     if (!canAddAlumni) {
-      toast.error("You don't have permission to add alumni. Only admins and alumni can add alumni.");
+      toast.error("You don't have permission to add alumni.");
       return;
     }
 
@@ -99,7 +99,7 @@ export function CreateAlumniDialog({ children }: CreateAlumniDialogProps) {
         toast.success("Alumni record created successfully!");
       }
 
-      queryClient.invalidateQueries({ queryKey: ["alumni"] });
+      queryClient.invalidateQueries({ queryKey: ["directory"] });
       reset();
       setOpen(false);
     } catch (error: unknown) {

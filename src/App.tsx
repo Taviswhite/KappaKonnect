@@ -16,7 +16,6 @@ import Tasks from "./pages/Tasks";
 import EventDetail from "./pages/EventDetail";
 import CheckIn from "./pages/CheckIn";
 import Scan from "./pages/Scan";
-import Alumni from "./pages/Alumni";
 import AlumniProfile from "./pages/AlumniProfile";
 import Documents from "./pages/Documents";
 import Notifications from "./pages/Notifications";
@@ -62,7 +61,7 @@ const App = () => (
                 <Route path="/tasks" element={<ProtectedRoute><Tasks /></ProtectedRoute>} />
                 <Route path="/meetings" element={<Navigate to="/events?view=meetings" replace />} />
                 <Route path="/attendance" element={<Navigate to="/scan" replace />} />
-                <Route path="/alumni" element={<ProtectedRoute><Alumni /></ProtectedRoute>} />
+                <Route path="/alumni" element={<Navigate to="/members?view=alumni" replace />} />
                 <Route path="/alumni/:id" element={<ProtectedRoute><AlumniProfile /></ProtectedRoute>} />
                 <Route path="/documents" element={<ProtectedRoute><Documents /></ProtectedRoute>} />
                 <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />

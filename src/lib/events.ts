@@ -37,10 +37,11 @@ export function checkInWindowOpen(e: Pick<ChapterEvent, "start_time" | "end_time
 
 /** Upcoming soonest first, then past most recent first. */
 export function eventsInView<T extends Kind & Pick<ChapterEvent, "id" | "start_time" | "end_time">>(
-  events: T[], view: EventView | "all", rsvps: Map<string, string>, now = new Date(),
+  events: T[], view: EventView, rsvps: Map<string, string>, type = "", now = new Date(),
 ): { upcoming: T[]; past: T[] } {
   const shown = events
     .filter((e) => {
+      if (type && kindLabel(e) !== type) return false;
       if (view === "meetings") return isMeeting(e);
       if (view === "chapter") return !isMeeting(e);
       if (view === "mine") return ["going", "maybe"].includes(rsvps.get(e.id) ?? "");

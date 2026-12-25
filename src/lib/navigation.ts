@@ -1,5 +1,5 @@
 import {
-  Bell, Calendar, CheckSquare, FileText, GraduationCap, Home, Settings, Shield, User, Users,
+  Bell, Calendar, CheckSquare, FileText, Home, Settings, Shield, User, Users,
   type LucideIcon,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
@@ -56,12 +56,11 @@ export function useNavigation(): { main: NavItem[]; more: NavItem[] } {
   const main: NavItem[] = [
     { label: "Home", path: "/", icon: Home },
     { label: "Events", path: "/events", icon: Calendar },
-    { label: "People", path: "/members", icon: Users },
+    { label: "Members", path: "/members", icon: Users },
   ];
   if (!isAlumni) main.push({ label: "Tasks", path: "/tasks", icon: CheckSquare, badge: openTasks });
 
   const more: NavItem[] = [
-    { label: "Alumni", path: "/alumni", icon: GraduationCap },
     { label: "Documents", path: "/documents", icon: FileText },
     { label: "Notifications", path: "/notifications", icon: Bell },
     { label: "Profile", path: "/profile", icon: User },
@@ -70,3 +69,7 @@ export function useNavigation(): { main: NavItem[]; more: NavItem[] } {
   if (hasRole("admin") || hasRole("e_board")) more.push({ label: "Administration", path: "/admin", icon: Shield });
   return { main, more };
 }
+
+/** A page inside a section, such as one event, keeps that section marked. */
+export const isCurrent = (path: string, pathname: string) =>
+  path === "/" ? pathname === "/" : pathname === path || pathname.startsWith(`${path}/`) || (path === "/members" && pathname.startsWith("/alumni/"));

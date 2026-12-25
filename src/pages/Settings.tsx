@@ -22,10 +22,8 @@ import {
   Save,
   AlertTriangle,
   LayoutDashboard,
-  Users,
   Calendar,
-  CheckSquare,
-  GraduationCap,
+  Megaphone,
   Activity,
   ListTodo,
 } from "lucide-react";
@@ -48,18 +46,11 @@ import {
 
 const USER_PREFS_KEY_PREFIX = "kc_user_prefs_";
 
-const DASHBOARD_SECTION_CONFIG: Record<
-  DashboardSectionKey,
-  { icon: typeof Users; label: string; description: string }
-> = {
-  stats: { icon: Users, label: "Stats", description: "Member, event, and task counts" },
-  quickActions: { icon: CheckSquare, label: "Quick Actions", description: "Shortcuts to common tasks" },
-  advisors: { icon: Shield, label: "Chapter Advisors", description: "Your advisory team at a glance" },
-  upcomingEvents: { icon: Calendar, label: "Upcoming Events", description: "List of upcoming events" },
-  featuredAlumni: { icon: GraduationCap, label: "Featured Alumni", description: "Highlighted alumni from your chapter" },
-  eBoard: { icon: Users, label: "Executive Board", description: "Highlight chapter E-board members" },
-  taskList: { icon: ListTodo, label: "My Tasks", description: "Your personal task list" },
-  recentActivity: { icon: Activity, label: "Recent Activity", description: "Latest updates from your chapter" },
+const DASHBOARD_SECTION_CONFIG: Record<DashboardSectionKey, { icon: typeof Bell; label: string }> = {
+  upcomingEvents: { icon: Calendar, label: "Events" },
+  announcements: { icon: Megaphone, label: "Announcements" },
+  taskList: { icon: ListTodo, label: "My tasks" },
+  recentActivity: { icon: Activity, label: "Activity" },
 };
 
 export default function Settings() {
@@ -446,9 +437,6 @@ export default function Settings() {
                                   <Icon className="w-4 h-4 text-primary" />
                                   <div>
                                     <Label className="text-sm">{section.label}</Label>
-                                    <p className="text-xs text-muted-foreground">
-                                      {section.description}
-                                    </p>
                                   </div>
                                 </div>
                                 <div className="flex items-center gap-1">

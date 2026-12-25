@@ -1,6 +1,5 @@
-import { fetchChapterRoles } from "@/lib/chapter-roles";
 import { activeChapterId } from "@/lib/active-chapter";
-import { Bell, Building2, Check, Plus, QrCode, Search, User, LogOut, Settings } from "lucide-react";
+import { Bell, Building2, Check, Plus, Search, User, LogOut, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -22,7 +21,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Calendar, CheckSquare, Users, FileText } from "lucide-react";
 import { useMemo, useState } from "react";
-import { useMemberDirectory } from "@/hooks/use-member-directory";
+import { useDirectory } from "@/lib/directory";
 
 export function Header() {
   const { profile, roles, signOut, chapters, activeChapter, switchChapter, isPlatformOwner } = useAuth();
@@ -49,17 +48,15 @@ export function Header() {
   const { data: searchResults, isLoading: searchLoading } = useQuery({
     queryKey: ["global-search", searchQuery],
     queryFn: async () => {
-      if (!searchQuery.trim() || searchQuery.length < 2) return { adminUserIds: [], events: [], tasks: [], documents: [] };
+      if (!searchQuery.trim() || searchQuery.length < 2) return { events: [], tasks: [], documents: [] };
 
-      const [chapterRoles, eventsResult, tasksResult, documentsResult] = await Promise.all([
-        fetchChapterRoles(),
+      const [eventsResult, tasksResult, documentsResult] = await Promise.all([
         supabase.from("events").select("id, title, start_time").eq("chapter_id", activeChapterId()).ilike("title", `%${searchQuery}%`).limit(5),
         supabase.from("tasks").select("id, title, status").eq("chapter_id", activeChapterId()).ilike("title", `%${searchQuery}%`).limit(5),
         supabase.from("documents").select("id, name, file_type").eq("chapter_id", activeChapterId()).ilike("name", `%${searchQuery}%`).limit(5),
       ]);
 
       return {
-        adminUserIds: chapterRoles.filter((r) => r.role === "admin").map((r) => r.user_id),
         events: eventsResult.data || [],
         tasks: tasksResult.data || [],
         documents: documentsResult.data || [],
@@ -68,18 +65,15 @@ export function Header() {
     enabled: searchOpen && searchQuery.length >= 2,
   });
 
-  const { data: directory = [], isLoading: directoryLoading } = useMemberDirectory({
-    enabled: searchOpen && searchQuery.length >= 2,
-  });
+  const { data: directory = [], isLoading: directoryLoading } = useDirectory(searchOpen && searchQuery.length >= 2);
 
   const memberResults = useMemo(() => {
     const term = searchQuery.trim().toLowerCase();
-    if (term.length < 2 || !searchResults) return [];
-    const adminUserIds = new Set(searchResults.adminUserIds);
+    if (term.length < 2) return [];
     return directory
-      .filter((m) => m.full_name.toLowerCase().includes(term) && !adminUserIds.has(m.user_id))
+      .filter((m) => m.full_name.toLowerCase().includes(term))
       .slice(0, 5);
-  }, [directory, searchQuery, searchResults]);
+  }, [directory, searchQuery]);
 
   const searchResultsLoading = searchLoading || directoryLoading;
 
@@ -91,23 +85,10 @@ export function Header() {
   const primaryRole = roles[0]?.role || "member";
   const roleLabel = primaryRole.replace("_", " ").replace(/\b\w/g, (l) => l.toUpperCase());
 
-  const handleSearchResultClick = (type: string) => {
+  const goTo = (path: string) => {
     setSearchOpen(false);
     setSearchQuery("");
-    switch (type) {
-      case "member":
-        navigate(`/members`);
-        break;
-      case "event":
-        navigate(`/events`);
-        break;
-      case "task":
-        navigate(`/tasks`);
-        break;
-      case "document":
-        navigate(`/documents`);
-        break;
-    }
+    navigate(path);
   };
 
   return (
@@ -121,9 +102,6 @@ export function Header() {
         <div className="ml-auto flex shrink-0 items-center sm:gap-2">
           <Button variant="ghost" size="icon" className="h-11 w-11" aria-label="Search" onClick={() => setSearchOpen(true)}>
             <Search className="h-5 w-5" />
-          </Button>
-          <Button variant="ghost" size="icon" className="h-11 w-11" aria-label="Check in" asChild>
-            <Link to="/scan"><QrCode className="h-5 w-5" /></Link>
           </Button>
           <Button variant="ghost" size="icon" className="relative h-11 w-11" asChild>
             <Link to="/notifications" aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : "Notifications"}>
@@ -173,10 +151,10 @@ export function Header() {
                                 });
                                 return (
                                   <Button
-                                    key={member.user_id}
+                                    key={member.key}
                                     variant="ghost"
                                     className="w-full justify-start"
-                                    onClick={() => handleSearchResultClick("member")}
+                                    onClick={() => goTo(`/members?q=${encodeURIComponent(member.full_name)}`)}
                                   >
                                     {[crossing ? `${member.full_name} (${crossing})` : member.full_name, member.email].filter(Boolean).join(" – ")}
                                   </Button>
@@ -197,7 +175,7 @@ export function Header() {
                                   key={event.id}
                                   variant="ghost"
                                   className="w-full justify-start"
-                                  onClick={() => handleSearchResultClick("event")}
+                                  onClick={() => goTo(`/events/${event.id}`)}
                                 >
                                   {event.title}
                                 </Button>
@@ -217,7 +195,7 @@ export function Header() {
                                   key={task.id}
                                   variant="ghost"
                                   className="w-full justify-start"
-                                  onClick={() => handleSearchResultClick("task")}
+                                  onClick={() => goTo("/tasks")}
                                 >
                                   {task.title}
                                 </Button>
@@ -237,7 +215,7 @@ export function Header() {
                                   key={doc.id}
                                   variant="ghost"
                                   className="w-full justify-start"
-                                  onClick={() => handleSearchResultClick("document")}
+                                  onClick={() => goTo("/documents")}
                                 >
                                   {doc.name} ({doc.file_type})
                                 </Button>

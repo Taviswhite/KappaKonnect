@@ -1,36 +1,38 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { addDays, addMinutes, format, setHours, startOfDay } from "date-fns";
 import { afterEach, expect, it, vi } from "vitest";
 
-const tomorrow = setHours(addDays(startOfDay(new Date()), 1), 18);
+const HOUR = 3_600_000;
+const at = (hours: number) => new Date(Date.now() + hours * HOUR).toISOString();
 const rows = [
-  { id: "a", title: "Service day", start_time: tomorrow.toISOString(), location: "Quad" },
-  { id: "b", title: "Next month", start_time: addMinutes(addDays(tomorrow, 30), 5).toISOString(), location: null },
+  { id: "over", title: "Already over", start_time: at(-20), end_time: at(-18), location: null },
+  { id: "now", title: "Running now", start_time: at(-1), end_time: at(1), location: "Quad" },
+  { id: "late", title: "Late show", start_time: "2099-01-02T03:30:00Z", end_time: null, location: null },
 ];
 vi.mock("@/lib/active-chapter", () => ({ activeChapterId: () => "c1" }));
-vi.mock("@/integrations/supabase/client", () => {
-  const q: Record<string, unknown> = { then: (ok: (v: unknown) => void) => ok({ data: rows, error: null }) };
-  for (const m of ["from", "select", "eq", "gte", "order", "limit"]) q[m] = () => q;
-  return { supabase: q };
-});
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "u" }, activeChapter: { id: "c1", timezone: "America/New_York" } }) }));
+vi.mock("@/components/events/EventDialog", () => ({ EventDialog: () => null }));
+vi.mock("@/integrations/supabase/client", () => ({
+  supabase: {
+    from: (table: string) => {
+      const data = table === "events" ? rows : [{ event_id: "now", status: "going" }];
+      const q: Record<string, unknown> = { then: (ok: (v: unknown) => void) => ok({ data, error: null }) };
+      for (const m of ["select", "eq", "gte", "order", "limit"]) q[m] = () => q;
+      return q;
+    },
+  },
+}));
 import { UpcomingEvents } from "./UpcomingEvents";
 
 afterEach(cleanup);
 
-it("lists what is ahead and narrows to a chosen day", async () => {
-  render(
-    <QueryClientProvider client={new QueryClient()}><MemoryRouter><UpcomingEvents /></MemoryRouter></QueryClientProvider>,
-  );
-  expect(await screen.findByText("Service day")).toBeTruthy();
-  expect(screen.getByText(/Quad/)).toBeTruthy();
-  expect(screen.getByText("Next month")).toBeTruthy();
-
-  const day = screen.getByRole("button", { name: `${format(tomorrow, "EEEE, MMMM d")}, 1 event` });
-  fireEvent.click(day);
-  expect(screen.queryByText("Next month")).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: `${format(addDays(tomorrow, 1), "EEEE, MMMM d")}, 0 events` }));
-  expect(screen.getByText("No events this day")).toBeTruthy();
+it("keeps a running event, drops finished ones and uses the chapter's date", async () => {
+  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><UpcomingEvents /></MemoryRouter></QueryClientProvider>);
+  expect(await screen.findByText("Running now")).toBeTruthy();
+  expect(screen.queryByText("Already over")).toBeNull();
+  expect(await screen.findByText(/Quad · Going/)).toBeTruthy();
+  // 03:30 UTC on the 2nd is still the evening of the 1st in New York.
+  expect(screen.getByRole("link", { name: /Late show/ }).textContent).toMatch(/Jan1.*Thu.*10:30 PM EST/);
 });

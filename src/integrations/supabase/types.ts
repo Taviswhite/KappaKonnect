@@ -78,6 +78,7 @@ export type Database = {
       }
       alumni: {
         Row: {
+          is_advisor: boolean
           chapter_id: string
           avatar_url: string | null
           bio: string | null
@@ -105,6 +106,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          is_advisor?: boolean
           chapter_id?: string
           avatar_url?: string | null
           bio?: string | null
@@ -131,6 +133,7 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
+          is_advisor?: boolean
           chapter_id?: string
           avatar_url?: string | null
           bio?: string | null
@@ -365,6 +368,7 @@ export type Database = {
       }
       chapter_memberships: {
         Row: {
+          is_advisor: boolean
           chapter_id: string
           created_at: string
           id: string
@@ -375,6 +379,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          is_advisor?: boolean
           chapter_id?: string
           created_at?: string
           id?: string
@@ -384,6 +389,7 @@ export type Database = {
           user_id?: string
         }
         Update: {
+          is_advisor?: boolean
           chapter_id?: string
           created_at?: string
           id?: string
@@ -1157,6 +1163,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_directory: { Args: { _chapter_id: string }; Returns: { alumni_id: string; avatar_url: string; bio: string; chairs: string[]; chapter: string; committees: string[]; crossing_year: number; current_company: string; current_position: string; degree: string; email: string; full_name: string; graduation_year: number; industry: string; is_advisor: boolean; is_featured: boolean; key: string; line_label: string; line_order: number; linkedin_url: string; location: string; phone: string; phone_public: boolean; role: Database["public"]["Enums"]["app_role"]; title: string; user_id: string }[] }
+      my_permissions: { Args: { _chapter_id: string }; Returns: string[] }
+      set_chapter_advisor: { Args: { _alumni_id: string; _chapter_id: string; _is_advisor: boolean; _user_id: string }; Returns: undefined }
+      set_member_title: { Args: { _chapter_id: string; _title: string; _user_id: string }; Returns: undefined }
       add_event_guest: { Args: { _checked_in?: boolean; _email?: string; _event_id: string; _name: string; _organization?: string }; Returns: string }
       attendance_report: { Args: { _chapter_id: string; _from?: string; _to?: string }; Returns: { attended: number; eligible: number; excused: number; rate: number; user_id: string }[] }
       can_add_events: { Args: { _chapter_id: string }; Returns: boolean }

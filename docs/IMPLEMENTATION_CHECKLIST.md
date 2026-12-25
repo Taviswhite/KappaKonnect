@@ -1,0 +1,44 @@
+# Implementation checklist
+
+`[x]` built and tested · `[ ]` outstanding
+
+## Foundation
+- [x] Multi-chapter workspaces, isolation, join codes, chapter switching
+- [x] Platform ownership and exclusive chapter creation
+- [x] Permissions with per-member overrides, committees, audited changes
+- [x] Messaging and payments removed from the app
+- [ ] Permission, committee and chapter-settings screens (time zone, attendance threshold, guest retention)
+
+## Home and navigation
+- [x] Home limited to pending actions, events, announcements, tasks and activity
+- [x] Advisors, E-Board, featured alumni, member counts and calendar removed from Home
+- [x] Scanner as its own button beside the bottom bar (top of the sidebar on desktop)
+- [x] "People" renamed to "Members"
+
+## Members
+- [x] One directory: Active (E-Board, officers, general members), E-Board, Officers, Advisors, Alumni
+- [x] Office titles and advisor flags stored per chapter; hard-coded names removed
+- [x] Alumni contact details masked by the database
+- [ ] Alumni-specific home and achievements
+
+## Events and check-in
+- [x] Meetings merged into Events; tabs, type filter, list and month/week calendar in the chapter's time zone
+- [x] Event page, flyers and covers, RSVP, cancel, delete
+- [x] Rotating QR codes, scanner, optional location check, guest check-in, corrections, exports
+- [x] One attendance calculation
+- [ ] Event galleries and associated tasks
+- [ ] Physical-device camera test (owner)
+
+## Outstanding features
+- [ ] Announcements: edit, pin, archive
+- [ ] Moderated activity feed with photos and video
+- [ ] Requirements with deadlines, progress and exceptions
+- [ ] Subtasks, committee assignment, task history and attachments
+- [ ] Document category permissions
+- [ ] Scheduled reminders
+- [ ] Leadership analytics
+- [ ] Simplified Administration
+
+## Documentation
+- [ ] Architecture, schema, isolation, auth, roles, onboarding, QR, galleries, tasks, deployment and backups
+- [ ] Correct the rebuild-from-empty claims in `BACKUP_AND_RECOVERY.md` and `MIGRATION_RECONCILIATION.md`

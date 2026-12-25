@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { combinedRate } from "./attendance";
 import { codeFromScan } from "./checkin";
 import { toCsv } from "./csv";
+import { groupPeople, type Person } from "./directory";
 import { eventsInView } from "./events";
 import { detectThreats } from "./threat-detection";
 import { formatRange, toZonedInput, zonedInputToIso } from "./time";
@@ -45,8 +46,8 @@ describe("event views", () => {
     e("untyped", "2026-11-02T18:00:00Z", null),
     e("eboard", "2026-09-01T18:00:00Z", "executive"),
   ];
-  const ids = (view: Parameters<typeof eventsInView>[1], rsvps = new Map<string, string>()) => {
-    const { upcoming, past } = eventsInView(events, view, rsvps, now);
+  const ids = (view: Parameters<typeof eventsInView>[1], rsvps = new Map<string, string>(), type = "") => {
+    const { upcoming, past } = eventsInView(events, view, rsvps, type, now);
     return [upcoming.map((x) => x.id), past.map((x) => x.id)];
   };
 
@@ -60,8 +61,39 @@ describe("event views", () => {
     expect(ids("chapter")).toEqual([["service"], ["social"]]);
   });
 
+  it("narrows any view to one type", () => {
+    expect(ids("past", new Map(), "Social")).toEqual([[], ["social"]]);
+    expect(ids("meetings", new Map(), "E-Board meeting")).toEqual([[], ["eboard"]]);
+    expect(ids("upcoming", new Map(), "Social")).toEqual([[], []]);
+  });
+
   it("shows only events I said yes or maybe to", () => {
     expect(ids("mine", new Map([["service", "going"], ["social", "maybe"], ["running", "not_going"]]))).toEqual([["service"], ["social"]]);
+  });
+});
+
+describe("member groups", () => {
+  const p = (full_name: string, role: Person["role"], extra: Partial<Person> = {}) =>
+    ({ key: full_name, full_name, role, title: null, is_advisor: false, committees: [], chairs: [], line_label: null, line_order: null, ...extra }) as Person;
+  const people = [
+    p("Gen", "member"), p("Vice", "e_board", { title: "Vice Polemarch" }), p("Pole", "e_board", { title: "Polemarch" }),
+    p("Chair", "member", { committees: ["Service"], chairs: ["Service"] }), p("Titled", "member", { title: "Historian" }),
+    p("Old", "alumni", { line_label: "SPRING 1999", is_advisor: true, industry: "Law" }), p("New", "alumni", { line_label: "FALL 2020 - Name" }),
+  ];
+  const names = (...args: [Parameters<typeof groupPeople>[1], string?, string?]) =>
+    groupPeople(people, ...args).map((g) => [g.heading, g.people.map((x) => x.full_name)]);
+
+  it("puts each current member in exactly one section, by office", () => {
+    expect(names("active")).toEqual([["E-Board", ["Pole", "Vice"]], ["Officers", ["Titled", "Chair"]], ["General members", ["Gen"]]]);
+  });
+  it("lists officers, advisors and alumni by line", () => {
+    expect(names("officers")).toEqual([[null, ["Pole", "Vice", "Titled", "Chair"]]]);
+    expect(names("advisors")).toEqual([[null, ["Old"]]]);
+    expect(names("alumni")).toEqual([["Fall 2020", ["New"]], ["Spring 1999", ["Old"]]]);
+  });
+  it("searches everyone whatever the tab, and filters by committee", () => {
+    expect(names("eboard", "law")).toEqual([[null, ["Old"]]]);
+    expect(names("officers", "", "Service")).toEqual([[null, ["Chair"]]]);
   });
 });
 

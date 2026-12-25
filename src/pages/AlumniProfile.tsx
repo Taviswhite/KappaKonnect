@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Mail, MapPin, GraduationCap, Linkedin, ArrowLeft, Briefcase, Search, Phone, User, Star } from "lucide-react";
+import { activeChapterId } from "@/lib/active-chapter";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { formatCrossingDisplay } from "@/lib/utils";
@@ -65,7 +66,7 @@ export default function AlumniProfile() {
   const canEdit =
     !!user &&
     !!alum &&
-    (isOwner || hasRole("admin") || hasRole("alumni"));
+    (isOwner || hasRole("admin") || hasRole("e_board"));
 
   // Only the profile owner and chapter leadership can see full personal details
   const canViewPersonal =
@@ -84,10 +85,9 @@ export default function AlumniProfile() {
       if (error) throw error;
     },
     onSuccess: (_, { is_featured }) => {
-      queryClient.invalidateQueries({ queryKey: ["alumni"] });
-      queryClient.invalidateQueries({ queryKey: ["alumni-featured"] });
+      queryClient.invalidateQueries({ queryKey: ["directory"] });
       setAlum((prev) => (prev ? { ...prev, is_featured } : prev));
-      toast.success(is_featured ? "Added to Featured / Chapter Advisors" : "Removed from Featured / Chapter Advisors");
+      toast.success(is_featured ? "Added to Featured" : "Removed from Featured");
     },
     onError: () => {
       toast.error("Failed to update featured status");
@@ -100,13 +100,11 @@ export default function AlumniProfile() {
 
     const load = async () => {
       setLoading(true);
-      const { data, error } = await supabase
-        .from("alumni")
-        .select("*")
-        .eq("id", id)
-        .maybeSingle<AlumniRow>();
+      const { data: people, error } = await supabase.rpc("get_directory", { _chapter_id: activeChapterId() });
 
       if (cancelled) return;
+      const row = people?.find((p) => p.alumni_id === id);
+      const data = row && ({ ...row, id: row.alumni_id } as AlumniRow);
 
       if (error || !data) {
         console.error("Failed to load alumni profile", error);
@@ -164,6 +162,7 @@ export default function AlumniProfile() {
         toast.error("Failed to save changes");
       } else {
         toast.success("Alumni profile updated");
+        void queryClient.invalidateQueries({ queryKey: ["directory"] });
         setAlum((prev) =>
           prev
             ? {
@@ -202,7 +201,7 @@ export default function AlumniProfile() {
               variant="outline"
               size="icon"
               className="shrink-0"
-              onClick={() => navigate("/alumni")}
+              onClick={() => navigate("/members?view=alumni")}
             >
               <ArrowLeft className="w-4 h-4" />
             </Button>

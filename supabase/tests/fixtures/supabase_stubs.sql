@@ -14,7 +14,8 @@ CREATE TABLE auth.users (
   id uuid PRIMARY KEY,
   email text,
   raw_user_meta_data jsonb DEFAULT '{}'::jsonb,
-  created_at timestamptz NOT NULL DEFAULT now()
+  created_at timestamptz NOT NULL DEFAULT now(),
+  email_confirmed_at timestamptz
 );
 
 CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$

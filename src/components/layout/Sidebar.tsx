@@ -1,9 +1,9 @@
 import { useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { ChevronLeft, ChevronRight, Menu, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Menu, QrCode, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import logo from "@/assets/logo.jpeg";
-import { useNavigation } from "@/lib/navigation";
+import { isCurrent, useNavigation } from "@/lib/navigation";
 
 interface SidebarProps {
   mobileOpen: boolean;
@@ -81,9 +81,16 @@ export function Sidebar({ mobileOpen, setMobileOpen, collapsed, setCollapsed }: 
         </div>
 
         {/* Navigation */}
+        <div className="p-3 pb-0">
+          <Link to="/scan" aria-label="Scan to check in"
+            className="flex h-11 items-center justify-center gap-2 rounded-lg bg-accent font-semibold text-accent-foreground transition-colors hover:bg-accent/90">
+            <QrCode className="h-5 w-5 shrink-0" aria-hidden="true" />
+            {!(collapsed && !mobileOpen) && "Scan to check in"}
+          </Link>
+        </div>
         <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
           {navItems.map((item) => {
-            const isActive = location.pathname === item.path;
+            const isActive = isCurrent(item.path, location.pathname);
             return (
               <Link
                 key={item.path}
@@ -112,7 +119,7 @@ export function Sidebar({ mobileOpen, setMobileOpen, collapsed, setCollapsed }: 
         {/* Bottom Items */}
         <div className="p-3 space-y-1 border-t border-sidebar-border">
           {bottomItems.map((item) => {
-            const isActive = location.pathname === item.path;
+            const isActive = isCurrent(item.path, location.pathname);
             return (
               <Link
                 key={item.path}

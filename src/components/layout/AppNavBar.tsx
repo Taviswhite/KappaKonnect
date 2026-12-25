@@ -1,14 +1,14 @@
 import { Link, useLocation } from "react-router-dom";
-import { Menu } from "lucide-react";
+import { Menu, QrCode } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useNavigation, type NavItem } from "@/lib/navigation";
+import { isCurrent, useNavigation, type NavItem } from "@/lib/navigation";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
 const tab = (active: boolean) =>
   cn(
-    "relative flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-medium",
+    "relative flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-medium tracking-tight",
     "transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
     active ? "bg-crimson text-crimson-foreground" : "text-muted-foreground hover:text-foreground",
   );
@@ -33,15 +33,16 @@ function TabContent({ item }: { item: Pick<NavItem, "label" | "icon" | "badge"> 
 export function AppNavBar() {
   const { pathname } = useLocation();
   const { main, more } = useNavigation();
-  const moreActive = more.some((i) => i.path === pathname);
+  const moreActive = more.some((i) => isCurrent(i.path, pathname));
 
   return (
+    <div className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-lg items-center gap-2">
     <nav
       aria-label="Main"
-      className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-md items-center gap-0.5 rounded-full border border-border bg-card/95 p-1 shadow-lg backdrop-blur-md"
+      className="flex min-w-0 flex-1 items-center gap-0.5 rounded-full border border-border bg-card/95 p-1 shadow-lg backdrop-blur-md"
     >
       {main.map((item) => (
-        <Link key={item.path} to={item.path} aria-current={pathname === item.path ? "page" : undefined} className={tab(pathname === item.path)}>
+        <Link key={item.path} to={item.path} aria-current={isCurrent(item.path, pathname) ? "page" : undefined} className={tab(isCurrent(item.path, pathname))}>
           <TabContent item={item} />
         </Link>
       ))}
@@ -54,8 +55,8 @@ export function AppNavBar() {
             <DropdownMenuItem key={item.path} asChild>
               <Link
                 to={item.path}
-                aria-current={pathname === item.path ? "page" : undefined}
-                className={cn("flex min-h-11 cursor-pointer items-center gap-3", pathname === item.path && "font-semibold text-foreground")}
+                aria-current={isCurrent(item.path, pathname) ? "page" : undefined}
+                className={cn("flex min-h-11 cursor-pointer items-center gap-3", isCurrent(item.path, pathname) && "font-semibold text-foreground")}
               >
                 <item.icon className="h-4 w-4" aria-hidden="true" />
                 {item.label}
@@ -65,5 +66,10 @@ export function AppNavBar() {
         </DropdownMenuContent>
       </DropdownMenu>
     </nav>
+      <Link to="/scan" aria-label="Scan to check in"
+        className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground shadow-lg transition-colors duration-200 hover:bg-accent/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+        <QrCode className="h-7 w-7" aria-hidden="true" />
+      </Link>
+    </div>
   );
 }

@@ -163,6 +163,11 @@ CREATE TABLE public.alumni (
   full_name text NOT NULL,
   email text,
   graduation_year integer NOT NULL,
+  degree text, current_company text, current_position text, location text, linkedin_url text, avatar_url text, industry text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  line_label text, crossing_year integer, chapter text, line_order integer, line_name text,
+  phone text, bio text, phone_public boolean DEFAULT false,
   is_featured boolean DEFAULT false
 );
 CREATE TABLE public.chapter_settings (

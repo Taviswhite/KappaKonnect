@@ -1,35 +1,14 @@
-export type DashboardSectionKey =
-  | "stats"
-  | "quickActions"
-  | "advisors"
-  | "upcomingEvents"
-  | "featuredAlumni"
-  | "recentActivity"
-  | "taskList"
-  | "eBoard";
+export type DashboardSectionKey = "upcomingEvents" | "announcements" | "taskList" | "recentActivity";
 
 export type DashboardPreferences = Record<DashboardSectionKey, boolean>;
 
-export const DASHBOARD_SECTIONS: DashboardSectionKey[] = [
-  "upcomingEvents",
-  "quickActions",
-  "recentActivity",
-  "taskList",
-  "stats",
-  "advisors",
-  "eBoard",
-  "featuredAlumni",
-];
+export const DASHBOARD_SECTIONS: DashboardSectionKey[] = ["upcomingEvents", "announcements", "taskList", "recentActivity"];
 
 export const defaultDashboardPreferences: DashboardPreferences = {
-  stats: true,
-  quickActions: true,
-  advisors: true,
   upcomingEvents: true,
-  featuredAlumni: true,
-  recentActivity: true,
+  announcements: true,
   taskList: true,
-  eBoard: true,
+  recentActivity: true,
 };
 
 const STORAGE_KEY_PREFIX = "kc_dashboard_prefs_";

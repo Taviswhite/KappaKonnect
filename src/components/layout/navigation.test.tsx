@@ -28,8 +28,16 @@ describe("mobile navigation", () => {
     role = "member";
     show("/events");
     expect(await screen.findByText("3 open")).toBeTruthy();
-    expect(screen.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/", "/events", "/members", "/tasks"]);
+    expect(screen.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/", "/events", "/members", "/tasks", "/scan"]);
     expect(screen.getByRole("link", { current: "page" }).getAttribute("href")).toBe("/events");
+  });
+
+  it("keeps the scanner apart from the menu and marks a section from inside it", () => {
+    show("/events/abc");
+    expect(screen.getByRole("navigation").contains(screen.getByRole("link", { name: "Scan to check in" }))).toBe(false);
+    expect(screen.getByRole("link", { current: "page" }).textContent).toBe("Events");
+    expect(screen.getByText("Members")).toBeTruthy();
+    expect(screen.queryByText("People")).toBeNull();
   });
 
   it("leaves tasks out for alumni", () => {
