@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ activeChapter: { timezone: "America/New_York" } }) }));
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "me" }, activeChapter: { timezone: "America/New_York" } }) }));
 vi.mock("@/lib/directory", async (original) => ({ ...(await original<object>()), useDirectory: () => ({ data: [{ user_id: "u1", full_name: "Test Author" }] }) }));
 vi.mock("@/lib/feed", () => ({ useFeedUrls: () => (path: string) => `/file/${path}` }));
 vi.mock("@/lib/utils", async (original) => ({ ...(await original<object>()), resolveAvatarUrl: () => undefined }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {}, SUPABASE_URL: "" }));
+vi.mock("./NewPostDialog", () => ({ NewPostDialog: ({ children }: { children: unknown }) => children }));
+vi.mock("./DeletePost", () => ({ DeletePost: ({ children }: { children: unknown }) => children }));
 import type { Post } from "@/lib/feed";
 import { Reels } from "./Reels";
 
@@ -52,4 +54,30 @@ it("says so when a video cannot play", () => {
   render(<Reels posts={[post("a", "video")]} onClose={() => undefined} />);
   fireEvent.error(document.querySelector("video")!);
   expect(screen.getByRole("alert").textContent).toBe("This video cannot play on this device");
+});
+
+it("goes on and back with a tap on either side, through a post's own photos first", () => {
+  const scrolled = Element.prototype.scrollTo as unknown as ReturnType<typeof vi.fn>;
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ left: 0, width: 300 } as DOMRect);
+  render(<Reels canAdd posts={[post("a", "image", 2), post("b", "video")]} onClose={() => undefined} />);
+  const tap = (el: Element, x: number) => { scrolled.mockClear(); fireEvent.click(el, { detail: 1, clientX: x }); return scrolled.mock.calls.map(([to]) => Object.keys(to as object)[0]); };
+  expect(tap(screen.getByAltText("Caption a, 1 of 2"), 250)).toEqual(["left"]);
+  // Nothing comes before the first photo.
+  expect(tap(screen.getByAltText("Caption a, 1 of 2"), 20)).toEqual([]);
+  const video = document.querySelector("video")!;
+  expect(tap(video, 20)).toEqual(["top"]);
+  play.mockClear();
+  expect(tap(video, 150)).toEqual([]);
+  expect(play).toHaveBeenCalledOnce();
+  expect(screen.getByRole("button", { name: "Add yours" })).toBeTruthy();
+});
+
+it("stays where the reader went instead of jumping back to the post it opened on", () => {
+  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(800);
+  render(<Reels posts={[post("a"), post("b"), post("c")]} start={1} onClose={() => undefined} />);
+  const region = screen.getByRole("region", { name: "Posts" });
+  expect(region.scrollTop).toBe(800);
+  region.scrollTop = 1600;
+  fireEvent.scroll(region);
+  expect(region.scrollTop).toBe(1600);
 });

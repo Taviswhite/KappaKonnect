@@ -69,7 +69,7 @@ export function EventCard({
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-black/60 to-transparent" />
         {/* Covers the whole picture; the text below lets taps through to it. */}
         {to ? <Link to={to} aria-label={title} className={face} /> : <button type="button" onClick={onOpen} aria-label={title} className={face} />}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-4 pb-1 pt-14 text-white lg:px-6">
+        <div className={cn("pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-4 pt-14 text-white lg:px-6", footer ? "pb-1" : "pb-4")}>
         <div className="flex items-end justify-between gap-3">
           <div className="min-w-0">
             <h2 className="line-clamp-2 font-body text-lg font-semibold">{title}</h2>

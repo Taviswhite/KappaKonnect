@@ -1,46 +1,38 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { MoreVertical, Plus, Star, Trophy } from "lucide-react";
-import { Link, useSearchParams } from "react-router-dom";
+import { MoreVertical, Star, Trash2, Trophy } from "lucide-react";
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { NewPostDialog } from "@/components/feed/NewPostDialog";
+import { DeletePost } from "@/components/feed/DeletePost";
 import { PostMedia } from "@/components/feed/PostMedia";
+import { AdminTitle } from "@/components/layout/AdminTitle";
 import { AppLayout } from "@/components/layout/AppLayout";
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { FilterMenu } from "@/components/ui/filter-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { personById, useDirectory } from "@/lib/directory";
-import { FEED_VIEWS, removeFeedFiles, useFeedUrls, usePosts, type FeedView, type Post } from "@/lib/feed";
-import { useCan } from "@/lib/permissions";
+import { FEED_VIEWS, useFeedUrls, usePosts, type FeedView, type Post } from "@/lib/feed";
 import { formatIn } from "@/lib/time";
-import { cn } from "@/lib/utils";
 
-const EMPTY: Record<FeedView, string> = { feed: "No posts", mine: "You have not posted", review: "Nothing to review", archived: "Nothing archived" };
+const EMPTY: Record<FeedView, string> = { review: "Nothing to review", published: "No posts", archived: "Nothing archived" };
 const STATUS: Record<string, string> = { pending: "Waiting for approval", rejected: "Not approved", archived: "Archived" };
 
-const Feed = () => {
-  const { user, activeChapter } = useAuth();
-  const canModerate = useCan("moderate_feed");
+const AdminPosts = () => {
+  const { activeChapter } = useAuth();
   const queryClient = useQueryClient();
-  const [params, setParams] = useSearchParams();
-  const asked = (params.get("view") ?? "") in FEED_VIEWS ? (params.get("view") as FeedView) : "feed";
-  const view = !canModerate && (asked === "review" || asked === "archived") ? "feed" : asked;
+  const [view, setView] = useState<FeedView>("review");
   const { data: posts, isLoading, isError, refetch } = usePosts(view);
   const url = useFeedUrls(posts);
   const { data: people = [] } = useDirectory();
-  const [removing, setRemoving] = useState<Post | null>(null);
   const [rejecting, setRejecting] = useState<Post | null>(null);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
-  const reload = () => Promise.all([queryClient.invalidateQueries({ queryKey: ["posts"] }), queryClient.invalidateQueries({ queryKey: ["pending-actions"] })]);
-  const views = (Object.keys(FEED_VIEWS) as FeedView[]).filter((v) => canModerate || v === "feed" || v === "mine");
+  const reload = () => Promise.all([["posts"], ["admin-waiting"]].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
 
   const moderate = async (post: Post, action: string, why?: string) => {
     setBusy(true);
@@ -50,37 +42,20 @@ const Feed = () => {
     setRejecting(null);
     await reload();
   };
-  const remove = async () => {
-    const post = removing!;
-    setRemoving(null);
-    const { data, error } = await supabase.from("posts").delete().eq("id", post.id).select("id");
-    if (error || !data.length) return void toast.error("Could not delete the post");
-    void removeFeedFiles(post.post_media.map((m) => m.path));
-    await reload();
-  };
 
   return (
     <AppLayout>
       <div className="mx-auto max-w-xl space-y-4">
         <div className="flex min-h-11 items-center justify-between gap-2">
-          <h1 className="text-2xl font-bold">Feed</h1>
-          <NewPostDialog><Button className="h-11 bg-crimson text-crimson-foreground hover:bg-crimson/90"><Plus className="mr-1 h-5 w-5" />Post</Button></NewPostDialog>
+          <AdminTitle>Posts</AdminTitle>
         </div>
-        <nav aria-label="Posts shown" className="flex justify-between border-b border-border sm:justify-start sm:gap-6">
-          {views.map((key) => (
-            <button key={key} type="button" aria-pressed={view === key} onClick={() => setParams(key === "feed" ? {} : { view: key }, { replace: true })}
-              className={cn("min-h-11 min-w-11 border-b-2 text-sm font-medium transition-colors", view === key ? "border-crimson text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>
-              {FEED_VIEWS[key]}
-            </button>
-          ))}
-        </nav>
+        <FilterMenu sections={[{ label: "Show", value: view, onChange: (v) => setView(v as FeedView), options: Object.entries(FEED_VIEWS) }]} />
         {isLoading ? <div className="aspect-[4/5] animate-pulse rounded-lg bg-muted/50" role="status" aria-label="Loading" />
           : isError ? <div role="alert" className="flex items-center justify-between py-4"><p className="font-medium">Could not load posts</p><Button variant="outline" className="h-11" onClick={() => refetch()}>Retry</Button></div>
           : !posts?.length ? <p className="py-8 text-muted-foreground">{EMPTY[view]}</p>
           : (
             <ul className="space-y-8">
               {posts.map((p) => {
-                const mine = p.author_id === user?.id;
                 return (
                   <li key={p.id}>
                     <article className="space-y-2">
@@ -90,17 +65,17 @@ const Feed = () => {
                             {p.featured && <Star className="h-4 w-4 shrink-0 fill-current text-gold" aria-label="Featured" />}</h2>
                           <p className="text-sm text-muted-foreground">{[formatIn(p.created_at, activeChapter!.timezone, { month: "short", day: "numeric" }), STATUS[p.status]].filter(Boolean).join(" · ")}</p>
                         </div>
-                        {(mine || canModerate) && (
-                          <DropdownMenu>
+                        <div className="flex shrink-0">
+                          {p.status !== "pending" && <DropdownMenu>
                             <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-11 w-11 shrink-0" aria-label="Post options"><MoreVertical className="h-5 w-5" /></Button></DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="min-w-[180px]">
-                              {canModerate && p.status === "approved" && <DropdownMenuItem className="min-h-11" onSelect={() => moderate(p, p.featured ? "unfeature" : "feature")}>{p.featured ? "Remove from Home" : "Feature on Home"}</DropdownMenuItem>}
-                              {canModerate && p.status === "approved" && <DropdownMenuItem className="min-h-11" onSelect={() => moderate(p, "archive")}>Archive</DropdownMenuItem>}
-                              {canModerate && (p.status === "archived" || p.status === "rejected") && <DropdownMenuItem className="min-h-11" onSelect={() => moderate(p, "approve")}>Publish</DropdownMenuItem>}
-                              <DropdownMenuItem className="min-h-11 text-destructive" onSelect={() => setRemoving(p)}>Delete</DropdownMenuItem>
+                              {p.status === "approved" && <DropdownMenuItem className="min-h-11" onSelect={() => moderate(p, p.featured ? "unfeature" : "feature")}>{p.featured ? "Remove from Home" : "Feature on Home"}</DropdownMenuItem>}
+                              {p.status === "approved" && <DropdownMenuItem className="min-h-11" onSelect={() => moderate(p, "archive")}>Archive</DropdownMenuItem>}
+                              {(p.status === "archived" || p.status === "rejected") && <DropdownMenuItem className="min-h-11" onSelect={() => moderate(p, "approve")}>Publish</DropdownMenuItem>}
                             </DropdownMenuContent>
-                          </DropdownMenu>
-                        )}
+                          </DropdownMenu>}
+                          <DeletePost post={p}><Button variant="ghost" size="icon" className="h-11 w-11 text-muted-foreground" aria-label="Delete post"><Trash2 className="h-5 w-5" /></Button></DeletePost>
+                        </div>
                       </div>
                       <PostMedia post={p} url={url} posts={posts} />
                       {p.achievement && <p className="flex items-center gap-1.5 text-sm font-medium text-gold"><Trophy className="h-4 w-4" aria-hidden="true" />Achievement</p>}
@@ -129,14 +104,8 @@ const Feed = () => {
           </form>
         </DialogContent>
       </Dialog>
-      <AlertDialog open={!!removing} onOpenChange={(open) => !open && setRemoving(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader><AlertDialogTitle>Delete this post?</AlertDialogTitle><AlertDialogDescription>Its photos and videos are deleted too. This cannot be undone.</AlertDialogDescription></AlertDialogHeader>
-          <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={remove}>Delete</AlertDialogAction></AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </AppLayout>
   );
 };
 
-export default Feed;
+export default AdminPosts;

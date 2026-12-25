@@ -57,9 +57,9 @@ function RequirementForm({ requirement: r, onDone }: { requirement?: Requirement
     };
     // A new requirement has no id; the generated type does not say it may be null.
     const { error } = await supabase.rpc("save_requirement", { _chapter_id: activeChapterId(), _id: (r?.id ?? null) as string, _fields: fields, _people: v.audience === "selected" ? picked : [] });
-    if (error) return void toast.error(error.code === "22023" ? error.message : "Could not save the requirement");
+    if (error) return void toast.error(error.code === "22023" ? error.message : "Could not save the objective");
     await Promise.all([["requirements"], ["requirement-standings"], ["requirement-people"]].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
-    toast.success(r ? "Requirement saved" : "Requirement added");
+    toast.success(r ? "Objective saved" : "Objective added");
     onDone();
   });
   const problem = (name: keyof Values) => errors[name] && <p id={`req-${name}-error`} role="alert" className="text-sm text-destructive">{errors[name]?.message as string}</p>;
@@ -96,7 +96,7 @@ function RequirementForm({ requirement: r, onDone }: { requirement?: Requirement
         </fieldset>
       )}
       <div className="space-y-1.5"><Label htmlFor="req-description">Details</Label><Textarea {...aria("description")} rows={3} maxLength={2000} {...register("description")} /></div>
-      <Button type="submit" disabled={isSubmitting} className="h-11 w-full bg-crimson text-crimson-foreground hover:bg-crimson/90">{isSubmitting ? "Saving…" : r ? "Save" : "Add requirement"}</Button>
+      <Button type="submit" disabled={isSubmitting} className="h-11 w-full bg-crimson text-crimson-foreground hover:bg-crimson/90">{isSubmitting ? "Saving…" : r ? "Save" : "Add objective"}</Button>
     </form>
   );
 }
@@ -107,7 +107,7 @@ export function RequirementDialog({ children, requirement }: { children: ReactNo
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="max-h-[100dvh] overflow-y-auto sm:max-w-lg">
-        <DialogHeader><DialogTitle>{requirement ? "Edit requirement" : "New requirement"}</DialogTitle><DialogDescription className="sr-only">Requirement details</DialogDescription></DialogHeader>
+        <DialogHeader><DialogTitle>{requirement ? "Edit objective" : "New objective"}</DialogTitle><DialogDescription className="sr-only">Objective details</DialogDescription></DialogHeader>
         <RequirementForm requirement={requirement} onDone={() => setOpen(false)} />
       </DialogContent>
     </Dialog>

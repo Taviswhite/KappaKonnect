@@ -7,17 +7,22 @@ export type Permission =
   | "manage_events" | "manage_announcements" | "moderate_feed" | "manage_tasks" | "manage_requirements"
   | "manage_documents" | "manage_members" | "view_analytics" | "use_tasks";
 
-/** Decides what to show. The database checks the same permission on every action. */
-export function useCan(permission: Permission): boolean {
+/** Any of these opens Administration, which then lists only what the person may do. */
+export const ADMIN_PERMISSIONS: Permission[] = ["manage_announcements", "moderate_feed", "manage_requirements"];
+
+/** Undefined until they are known. */
+export function usePermissions() {
   const { user, activeChapter } = useAuth();
-  const { data } = useQuery({
+  return useQuery({
     queryKey: ["my-permissions", user?.id, activeChapter?.id],
     enabled: !!user && !!activeChapter,
     queryFn: async () => {
       const { data, error } = await supabase.rpc("my_permissions", { _chapter_id: activeChapterId() });
       if (error) throw error;
-      return data;
+      return data as string[];
     },
   });
-  return !!data?.includes(permission);
 }
+
+/** Decides what to show. The database checks the same permission on every action. */
+export const useCan = (permission: Permission): boolean => !!usePermissions().data?.includes(permission);

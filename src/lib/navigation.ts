@@ -1,11 +1,12 @@
 import {
-  Bell, Calendar, CheckSquare, FileText, Home, Images, ListChecks, Megaphone, Settings, Shield, User, Users,
+  Bell, Calendar, CheckSquare, FileText, Home, Settings, Shield, User, Users,
   type LucideIcon,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { activeChapterId } from "@/lib/active-chapter";
+import { ADMIN_PERMISSIONS, usePermissions } from "@/lib/permissions";
 
 export interface NavItem {
   label: string;
@@ -59,6 +60,7 @@ export function useNavigation(): { main: NavItem[]; more: NavItem[] } {
   const { user, hasRole } = useAuth();
   const isAlumni = hasRole("alumni");
   const unsigned = useUnsignedCount();
+  const { data: permissions } = usePermissions();
   const { data: openTasks = 0 } = useQuery({
     queryKey: ["my-open-task-count", user?.id],
     queryFn: async () => {
@@ -83,15 +85,12 @@ export function useNavigation(): { main: NavItem[]; more: NavItem[] } {
   if (!isAlumni) main.push({ label: "Tasks", path: "/tasks", icon: CheckSquare, badge: openTasks });
 
   const more: NavItem[] = [
-    { label: "Feed", path: "/feed", icon: Images },
-    { label: "Announcements", path: "/announcements", icon: Megaphone },
-    ...(isAlumni ? [] : [{ label: "Requirements", path: "/requirements", icon: ListChecks }]),
     { label: "Documents", path: "/documents", icon: FileText, badge: unsigned },
     { label: "Notifications", path: "/notifications", icon: Bell },
     { label: "Profile", path: "/profile", icon: User },
     { label: "Settings", path: "/settings", icon: Settings },
   ];
-  if (hasRole("admin") || hasRole("e_board")) more.push({ label: "Administration", path: "/admin", icon: Shield });
+  if (hasRole("admin") || hasRole("e_board") || ADMIN_PERMISSIONS.some((p) => permissions?.includes(p))) more.push({ label: "Administration", path: "/admin", icon: Shield });
   return { main, more };
 }
 

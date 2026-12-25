@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Play, Volume2, VolumeX, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, Play, Plus, Trash2, Volume2, VolumeX, X } from "lucide-react";
 import { AlumniAvatar } from "@/components/AlumniAvatar";
+import { DeletePost } from "@/components/feed/DeletePost";
+import { NewPostDialog } from "@/components/feed/NewPostDialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/contexts/AuthContext";
@@ -9,7 +11,19 @@ import { useFeedUrls, type Post } from "@/lib/feed";
 import { formatIn } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
-/** Plays only while it is the one on screen. Tap to pause. */
+const ROUND = "h-11 w-11 rounded-full bg-black/50 text-white hover:bg-black/70";
+const ARROW = "absolute top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/30 text-white transition-colors hover:bg-black/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white";
+
+/** Places a scroller once, when it first appears. Doing it again on a later render would undo the reader's own moves. */
+function useStartAt(ref: React.MutableRefObject<HTMLDivElement | null>, place: (el: HTMLDivElement) => void) {
+  const first = useRef<typeof place | null>(place);
+  return useCallback((el: HTMLDivElement | null) => {
+    ref.current = el;
+    if (el) { first.current?.(el); first.current = null; }
+  }, [ref]);
+}
+
+/** Plays only while it is the one on screen. Tap the middle to pause. */
 function ReelVideo({ src, label, active, muted }: { src: string; label: string; active: boolean; muted: boolean }) {
   const video = useRef<HTMLVideoElement>(null);
   const [paused, setPaused] = useState(true);
@@ -28,23 +42,41 @@ function ReelVideo({ src, label, active, muted }: { src: string; label: string; 
   );
 }
 
-function Reel({ post, url, start, active, near, muted }: {
+function Reel({ post, url, start, active, near, muted, first, last, onStep }: {
   post: Post; url: (path: string) => string | undefined; start: number; active: boolean; near: boolean; muted: boolean;
+  first: boolean; last: boolean; onStep: (by: number) => void;
 }) {
   const { activeChapter } = useAuth();
   const { data: people = [] } = useDirectory();
   const author = personById(people, post.author_id);
   const track = useRef<HTMLDivElement | null>(null);
   const [index, setIndex] = useState(start);
+  const attach = useStartAt(track, (el) => { el.scrollLeft = start * el.clientWidth; });
   const [expanded, setExpanded] = useState(false);
   const media = post.post_media;
   const label = (i: number) => `${post.caption?.slice(0, 80) || "Chapter photo"}${media.length > 1 ? `, ${i + 1} of ${media.length}` : ""}`;
-  const go = (to: number) => track.current?.scrollTo({ left: to * track.current.clientWidth, behavior: "smooth" });
+  const go = (to: number) => track.current?.scrollTo({ left: to * track.current.clientWidth });
+  const can = (by: number) => (by < 0 ? index > 0 || !first : index < media.length - 1 || !last);
+  // Through this post's own photos, then on to the next post.
+  const step = (by: number) => (index + by >= 0 && index + by < media.length ? go(index + by) : onStep(by));
+  const tap = (e: React.MouseEvent<HTMLDivElement>) => {
+    // A key press also arrives as a click, without a position.
+    if (!e.detail) return;
+    const box = e.currentTarget.getBoundingClientRect();
+    const at = (e.clientX - box.left) / Math.max(1, box.width);
+    // The middle of a video is left for play and pause.
+    const edge = media[index]?.kind === "video" ? 1 / 3 : 1 / 2;
+    const by = at < edge ? -1 : at >= 1 - edge ? 1 : 0;
+    if (!by || !can(by)) return;
+    e.stopPropagation();
+    step(by);
+  };
 
   return (
     <article aria-label={author ? `Post by ${author.full_name}` : "Post"} className="relative h-full w-full shrink-0 snap-start snap-always overflow-hidden">
-      <div ref={(el) => { if (el && !track.current && start) el.scrollLeft = start * el.clientWidth; track.current = el; }}
+      <div ref={attach}
         onScroll={(e) => setIndex(Math.round(e.currentTarget.scrollLeft / Math.max(1, e.currentTarget.clientWidth)))}
+        onClickCapture={tap}
         className="flex h-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden [scrollbar-width:none]">
         {media.map((m, i) => {
           // Off-screen posts load nothing until they are next.
@@ -61,18 +93,14 @@ function Reel({ post, url, start, active, near, muted }: {
           );
         })}
       </div>
-      {media.length > 1 && (
-        <>
-          {index > 0 && <Button size="icon" aria-label="Previous photo" onClick={() => go(index - 1)} className="absolute left-3 top-1/2 hidden h-11 w-11 -translate-y-1/2 rounded-full bg-black/50 text-white hover:bg-black/70 sm:flex"><ChevronLeft className="h-5 w-5" /></Button>}
-          {index < media.length - 1 && <Button size="icon" aria-label="Next photo" onClick={() => go(index + 1)} className="absolute right-3 top-1/2 hidden h-11 w-11 -translate-y-1/2 rounded-full bg-black/50 text-white hover:bg-black/70 sm:flex"><ChevronRight className="h-5 w-5" /></Button>}
-        </>
-      )}
+      {can(-1) && <button type="button" aria-label="Previous" onClick={() => step(-1)} className={cn(ARROW, "left-2")}><ChevronLeft className="h-6 w-6" /></button>}
+      {can(1) && <button type="button" aria-label="Next" onClick={() => step(1)} className={cn(ARROW, "right-2")}><ChevronRight className="h-6 w-6" /></button>}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/50 to-transparent px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-20">
         <div className="flex items-center gap-3">
           {author && <AlumniAvatar alum={author} className="h-9 w-9 shrink-0" />}
           <div className="min-w-0">
             <p className="truncate font-semibold">{author?.full_name ?? "Former member"}</p>
-            <p className="text-sm text-white/80">{formatIn(post.created_at, activeChapter!.timezone, { month: "short", day: "numeric" })}{post.achievement && " · Achievement"}</p>
+            <p className="text-sm text-white/80">{formatIn(post.created_at, activeChapter!.timezone, { month: "short", day: "numeric" })}{post.achievement && " · Achievement"}{post.status === "pending" && " · Waiting for approval"}</p>
           </div>
         </div>
         {post.caption && (
@@ -91,23 +119,26 @@ function Reel({ post, url, start, active, near, muted }: {
   );
 }
 
-/** Full-screen posts: swipe up for the next one, sideways for more of the same post. */
-export function Reels({ posts, start = 0, startMedia = 0, onClose }: { posts: Post[]; start?: number; startMedia?: number; onClose: () => void }) {
+/** Full-screen posts. Tap the right side for the next one and the left for the one before, or swipe. */
+export function Reels({ posts, start = 0, startMedia = 0, canAdd, onClose }: { posts: Post[]; start?: number; startMedia?: number; canAdd?: boolean; onClose: () => void }) {
   const url = useFeedUrls(posts);
   const scroller = useRef<HTMLDivElement | null>(null);
   const [current, setCurrent] = useState(start);
+  const attach = useStartAt(scroller, (el) => { el.scrollTop = start * el.clientHeight; });
   // Phones only start a video by themselves without sound.
   const [muted, setMuted] = useState(true);
-  const go = (to: number) => scroller.current?.scrollTo({ top: to * scroller.current.clientHeight, behavior: "smooth" });
+  const { user } = useAuth();
+  const post = posts[current];
+  const go = (to: number) => scroller.current?.scrollTo({ top: to * scroller.current.clientHeight });
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent hideClose onOpenAutoFocus={(e) => { e.preventDefault(); scroller.current?.focus(); }}
         className="block h-[100dvh] max-w-none overflow-hidden rounded-none border-0 bg-black p-0 text-white sm:rounded-none">
         <DialogTitle className="sr-only">Chapter posts</DialogTitle>
-        <DialogDescription className="sr-only">Swipe up or press the down arrow for the next post</DialogDescription>
+        <DialogDescription className="sr-only">Tap the right side for the next one and the left side for the one before</DialogDescription>
         <div tabIndex={0} aria-label="Posts" role="region"
-          ref={(el) => { if (el && !scroller.current && start) el.scrollTop = start * el.clientHeight; scroller.current = el; }}
+          ref={attach}
           onScroll={(e) => setCurrent(Math.round(e.currentTarget.scrollTop / Math.max(1, e.currentTarget.clientHeight)))}
           onKeyDown={(e) => {
             if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
@@ -115,17 +146,21 @@ export function Reels({ posts, start = 0, startMedia = 0, onClose }: { posts: Po
             go(current + (e.key === "ArrowDown" ? 1 : -1));
           }}
           className="flex h-full snap-y snap-mandatory flex-col overflow-y-auto overscroll-contain outline-none [scrollbar-width:none]">
-          {posts.map((p, i) => <Reel key={p.id} post={p} url={url} start={i === start ? startMedia : 0} active={i === current} near={Math.abs(i - current) <= 1} muted={muted} />)}
+          {posts.map((p, i) => <Reel key={p.id} post={p} url={url} start={i === start ? startMedia : 0} active={i === current} near={Math.abs(i - current) <= 1} muted={muted} first={i === 0} last={i === posts.length - 1} onStep={(by) => go(i + by)} />)}
         </div>
         <div className="absolute inset-x-3 top-[calc(0.75rem+env(safe-area-inset-top))] flex justify-between">
           <DialogClose asChild>
-            <Button size="icon" aria-label="Close" className="h-11 w-11 rounded-full bg-black/50 text-white hover:bg-black/70"><X className="h-6 w-6" /></Button>
+            <Button size="icon" aria-label="Close" className={ROUND}><X className="h-6 w-6" /></Button>
           </DialogClose>
-          {posts[current]?.post_media.some((m) => m.kind === "video") && (
-            <Button size="icon" aria-label={muted ? "Turn sound on" : "Turn sound off"} onClick={() => setMuted((m) => !m)} className="h-11 w-11 rounded-full bg-black/50 text-white hover:bg-black/70">
-              {muted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
-            </Button>
-          )}
+          <div className="flex gap-2">
+            {post?.post_media.some((m) => m.kind === "video") && (
+              <Button size="icon" aria-label={muted ? "Turn sound on" : "Turn sound off"} onClick={() => setMuted((m) => !m)} className={ROUND}>
+                {muted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
+              </Button>
+            )}
+            {post && post.author_id === user?.id && <DeletePost post={post} onDeleted={onClose}><Button size="icon" aria-label="Delete your post" className={ROUND}><Trash2 className="h-5 w-5" /></Button></DeletePost>}
+            {canAdd && <NewPostDialog><Button className="h-11 rounded-full bg-black/50 px-4 text-white hover:bg-black/70"><Plus className="mr-1.5 h-5 w-5" />Add yours</Button></NewPostDialog>}
+          </div>
         </div>
       </DialogContent>
     </Dialog>

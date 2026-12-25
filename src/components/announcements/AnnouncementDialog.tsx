@@ -12,18 +12,21 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { activeChapterId } from "@/lib/active-chapter";
 import type { Announcement } from "@/lib/announcements";
+import { formatIn } from "@/lib/time";
 
-interface Values { title: string; message: string; link: string; pinned: boolean }
+interface Values { title: string; message: string; link: string; pinned: boolean; show: string }
+const DAYS: [string, string][] = [["1", "For 1 day"], ["3", "For 3 days"], ["7", "For 1 week"], ["30", "For 30 days"]];
 
 function AnnouncementForm({ announcement, onDone }: { announcement?: Announcement; onDone: () => void }) {
-  const { user } = useAuth();
+  const { user, activeChapter } = useAuth();
   const queryClient = useQueryClient();
   const { register, handleSubmit, watch, setValue, formState: { errors, isSubmitting } } = useForm<Values>({
-    defaultValues: { title: announcement?.title ?? "", message: announcement?.message ?? "", link: announcement?.link ?? "", pinned: announcement?.pinned ?? false },
+    defaultValues: { title: announcement?.title ?? "", message: announcement?.message ?? "", link: announcement?.link ?? "", pinned: announcement?.pinned ?? false, show: announcement?.show_until ? "keep" : "read" },
   });
 
   const save = handleSubmit(async (v) => {
-    const row = { title: v.title.trim(), message: v.message.trim(), link: v.link.trim() || null, pinned: v.pinned };
+    const show_until = v.show === "read" ? null : v.show === "keep" ? announcement!.show_until : new Date(Date.now() + Number(v.show) * 86_400_000).toISOString();
+    const row = { title: v.title.trim(), message: v.message.trim(), link: v.link.trim() || null, pinned: v.pinned, show_until };
     const { error } = announcement
       ? await supabase.from("announcements").update(row).eq("id", announcement.id)
       : await supabase.from("announcements").insert({ ...row, chapter_id: activeChapterId(), created_by: user!.id });
@@ -52,6 +55,14 @@ function AnnouncementForm({ announcement, onDone }: { announcement?: Announcemen
         <Input {...aria("link")} className="h-11" inputMode="url" placeholder="https://"
           {...register("link", { validate: (v) => !v.trim() || /^https:\/\/\S+$/i.test(v.trim()) || /^\/[^/]/.test(v.trim()) || "Use a full https:// link" })} />
         {problem("link")}
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="announcement-show">Show on Home</Label>
+        <select id="announcement-show" className="h-11 w-full rounded-md border border-input bg-background px-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm" {...register("show")}>
+          {announcement?.show_until && <option value="keep">Until {formatIn(announcement.show_until, activeChapter!.timezone, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</option>}
+          <option value="read">Until each member opens it</option>
+          {DAYS.map(([days, label]) => <option key={days} value={days}>{label}</option>)}
+        </select>
       </div>
       <div className="flex min-h-11 items-center justify-between">
         <Label htmlFor="announcement-pinned">Pin to the top</Label>

@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { ArrowRight, Plus } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { AnnouncementDialog } from "@/components/announcements/AnnouncementDialog";
-import { HomeAnnouncements } from "@/components/dashboard/HomeNotices";
+import { HomeAnnouncements } from "@/components/dashboard/HomeAnnouncements";
 import { TaskList } from "@/components/dashboard/TaskList";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -11,17 +11,20 @@ import { useNavigation } from "@/lib/navigation";
 import { useCan } from "@/lib/permissions";
 
 const TABS = {
-  announcements: { label: "Announcements", to: "/announcements", Content: HomeAnnouncements },
-  taskList: { label: "My tasks", to: "/tasks", Content: TaskList },
+  announcements: { label: "Announcements", Content: HomeAnnouncements },
+  taskList: { label: "My tasks", Content: TaskList },
 };
 
 /** Announcements and tasks in one place, in the order chosen in Settings. */
 export function HomeTabs({ shown }: { shown: DashboardSectionKey[] }) {
   const canPost = useCan("manage_announcements");
   const openTasks = useNavigation().main.find((i) => i.path === "/tasks")?.badge ?? 0;
+  const [params] = useSearchParams();
   const [chosen, setChosen] = useState<DashboardSectionKey | null>(null);
   if (!shown.length) return null;
-  const active = chosen && shown.includes(chosen) ? chosen : shown[0];
+  // A notification about an objective opens the tasks side.
+  const wanted = chosen ?? (params.get("tab") === "tasks" ? "taskList" : null);
+  const active = wanted && shown.includes(wanted) ? wanted : shown[0];
 
   return (
     <Tabs value={active} onValueChange={(v) => setChosen(v as DashboardSectionKey)}>
@@ -36,13 +39,13 @@ export function HomeTabs({ shown }: { shown: DashboardSectionKey[] }) {
         ))}
       </TabsList>
       {shown.map((key) => {
-        const { label, to, Content } = TABS[key];
+        const { Content } = TABS[key];
         return (
           <TabsContent key={key} value={key}>
             <Content />
             <div className="flex items-center justify-between">
-              <Button variant="ghost" className="-ml-3 h-11 px-3 text-muted-foreground" asChild><Link to={to}>All {label === "My tasks" ? "tasks" : "announcements"}<ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
-              {key === "announcements" && canPost && <AnnouncementDialog><Button variant="ghost" className="-mr-3 h-11 px-3"><Plus className="mr-1 h-4 w-4" />New</Button></AnnouncementDialog>}
+              {key === "taskList" && <Button variant="ghost" className="-ml-3 h-11 px-3 text-muted-foreground" asChild><Link to="/tasks">All tasks<ArrowRight className="ml-2 h-4 w-4" /></Link></Button>}
+              {key === "announcements" && canPost && <AnnouncementDialog><Button variant="ghost" className="-mr-3 ml-auto h-11 px-3"><Plus className="mr-1 h-4 w-4" />New</Button></AnnouncementDialog>}
             </div>
           </TabsContent>
         );

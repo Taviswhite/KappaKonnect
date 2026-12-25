@@ -107,6 +107,33 @@ export type Database = {
           },
         ]
       }
+      announcement_reads: {
+        Row: {
+          announcement_id: string
+          read_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          announcement_id: string
+          read_at?: string
+          user_id?: string
+        }
+        Update: {
+          announcement_id?: string
+          read_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "announcement_reads_announcement_id_fkey"
+            columns: ["announcement_id"]
+            isOneToOne: false
+            referencedRelation: "announcements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       announcements: {
         Row: {
           archived_at: string | null
@@ -117,6 +144,7 @@ export type Database = {
           link: string | null
           message: string
           pinned: boolean
+          show_until: string | null
           title: string
           updated_at: string
         }
@@ -130,6 +158,7 @@ export type Database = {
           link?: string | null
           message: string
           pinned?: boolean
+          show_until?: string | null
           title: string
           updated_at?: string
         }
@@ -142,6 +171,7 @@ export type Database = {
           link?: string | null
           message?: string
           pinned?: boolean
+          show_until?: string | null
           title?: string
           updated_at?: string
         }

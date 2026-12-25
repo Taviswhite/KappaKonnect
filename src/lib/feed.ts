@@ -6,7 +6,7 @@ import { activeChapterId } from "@/lib/active-chapter";
 import { prepareImage } from "@/lib/media";
 
 export type Post = Tables<"posts"> & { post_media: Pick<Tables<"post_media">, "id" | "path" | "kind" | "position">[] };
-export const FEED_VIEWS = { feed: "Feed", mine: "My posts", review: "To review", archived: "Archived" } as const;
+export const FEED_VIEWS = { review: "To review", published: "Published", archived: "Archived" } as const;
 export type FeedView = keyof typeof FEED_VIEWS;
 
 export const sortMedia = (posts: Post[]): Post[] => posts.map((p) => ({ ...p, post_media: [...p.post_media].sort((a, b) => a.position - b.position) }));
@@ -22,16 +22,17 @@ export function fileProblem(file: Pick<File, "type" | "size" | "name">): string 
   return /^image\/(jpeg|png|webp)$/.test(file.type) ? null : `${file.name} is not a supported photo or video`;
 }
 
-export function usePosts(view: FeedView | "featured") {
+export function usePosts(view: FeedView | "featured" | "feed") {
   const { user, activeChapter } = useAuth();
   return useQuery({
     queryKey: ["posts", activeChapter?.id, user?.id, view],
     enabled: !!user && !!activeChapter,
     queryFn: async () => {
       const query = supabase.from("posts").select("*, post_media(id, path, kind, position)").eq("chapter_id", activeChapterId());
-      const filtered = view === "mine" ? query.eq("author_id", user!.id)
-        : view === "review" ? query.eq("status", "pending")
-        : view === "archived" ? query.eq("status", "archived")
+      const filtered = view === "review" ? query.eq("status", "pending")
+        : view === "archived" ? query.in("status", ["archived", "rejected"])
+        // The author also sees what is still waiting for approval.
+        : view === "feed" ? query.or(`status.eq.approved,and(status.eq.pending,author_id.eq.${user!.id})`)
         : view === "featured" ? query.eq("status", "approved").order("featured", { ascending: false })
         : query.eq("status", "approved");
       const { data, error } = await filtered.order("created_at", { ascending: view === "review" }).limit(view === "featured" ? 6 : 50);

@@ -7,9 +7,12 @@ import { makeAuthState, toAuthContext, type MockAuthState } from "@/test/auth-mo
 let authState: MockAuthState = makeAuthState();
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => toAuthContext(authState) }));
 
+let permissions: { data?: string[]; isLoading: boolean } = { data: [], isLoading: false };
+vi.mock("@/lib/permissions", () => ({ usePermissions: () => permissions }));
+
 const { ProtectedRoute } = await import("./ProtectedRoute");
 
-function renderAdminRoute() {
+function renderAdminRoute(guard: object = { requireAnyRole: ["admin", "e_board"] }) {
   return render(
     <MemoryRouter initialEntries={["/admin"]}>
       <Routes>
@@ -18,7 +21,7 @@ function renderAdminRoute() {
         <Route
           path="/admin"
           element={
-            <ProtectedRoute requireAnyRole={["admin", "e_board"]}>
+            <ProtectedRoute {...guard}>
               <p>Admin tools</p>
             </ProtectedRoute>
           }
@@ -63,6 +66,18 @@ describe("FUNC-3 ProtectedRoute", () => {
     renderAdminRoute();
     expect(screen.getByText("Access denied")).toBeTruthy();
     expect(screen.queryByText("Admin tools")).toBeNull();
+  });
+
+  it("lets in a member who was given the permission, once it is known", () => {
+    authState = makeAuthState({ user: { id: "u1" }, roles: ["member"] });
+    const guard = { requireAnyPermission: ["moderate_feed"] };
+    for (const [state, text] of [[{ isLoading: true }, "Loading..."], [{ data: ["use_tasks"], isLoading: false }, "Access denied"], [{ data: ["moderate_feed"], isLoading: false }, "Admin tools"]] as const) {
+      permissions = state as typeof permissions;
+      renderAdminRoute(guard);
+      expect(screen.getByText(text)).toBeTruthy();
+      cleanup();
+    }
+    permissions = { data: [], isLoading: false };
   });
 
   it("renders the page for e_board and admins", () => {

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { BarChart3, Building2, ChevronRight, Download, History, Images, ListChecks, Scale, Users, type LucideIcon } from "lucide-react";
+import { BarChart3, Building2, ChevronRight, Download, History, Images, ListChecks, Megaphone, Scale, Users, type LucideIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { AppLayout } from "@/components/layout/AppLayout";
@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { activeChapterId } from "@/lib/active-chapter";
 import { downloadCsv } from "@/lib/csv";
 import { positionLabel, useDirectory } from "@/lib/directory";
+import { usePermissions } from "@/lib/permissions";
 
 const Administration = () => {
   const { activeChapter, hasRole } = useAuth();
@@ -27,14 +28,17 @@ const Administration = () => {
       return { joining: joining?.count ?? 0, posts: posts.count ?? 0, violations: violations.count ?? 0 };
     },
   });
-  const links: [string, string, LucideIcon, string | false | undefined][] = [
-    ["Chapter settings and committees", "/admin/chapter", Building2, !!waiting?.joining && `${waiting.joining} asking to join`],
-    ["Members and roles", "/members", Users, undefined],
-    ["Analytics", "/analytics", BarChart3, undefined],
-    ["Requirements", "/requirements", ListChecks, undefined],
-    ["Posts to review", "/feed?view=review", Images, !!waiting?.posts && `${waiting.posts} waiting`],
-    ["Violations", "/admin/violations", Scale, !!waiting?.violations && `${waiting.violations} open`],
-    ["Activity log", "/admin/log", History, undefined],
+  const isOfficer = isAdmin || hasRole("e_board");
+  const { data: permissions = [] } = usePermissions();
+  const links: [string, string, LucideIcon, boolean, (string | false)?][] = [
+    ["Chapter settings and committees", "/admin/chapter", Building2, isOfficer, !!waiting?.joining && `${waiting.joining} asking to join`],
+    ["Members and roles", "/members", Users, isOfficer],
+    ["Posts", "/admin/posts", Images, permissions.includes("moderate_feed"), !!waiting?.posts && `${waiting.posts} to review`],
+    ["Announcements", "/admin/announcements", Megaphone, permissions.includes("manage_announcements")],
+    ["Objectives", "/admin/objectives", ListChecks, permissions.includes("manage_requirements")],
+    ["Analytics", "/analytics", BarChart3, permissions.includes("view_analytics")],
+    ["Violations", "/admin/violations", Scale, isOfficer, !!waiting?.violations && `${waiting.violations} open`],
+    ["Activity log", "/admin/log", History, isOfficer],
   ];
   const exportMembers = () => {
     if (!people) return void toast.error("Members are still loading");
@@ -46,8 +50,8 @@ const Administration = () => {
       <div className="mx-auto max-w-2xl space-y-4">
         <h1 className="flex min-h-11 items-center text-2xl font-bold">Administration</h1>
         <ul className="divide-y divide-border">
-          {links.map(([label, to, Icon, note]) => <li key={to}><Link to={to} className={row}><Icon className="h-5 w-5 shrink-0 text-gold" aria-hidden="true" /><span className="min-w-0 flex-1">{label}</span>{note && <span className="shrink-0 text-sm text-gold">{note}</span>}<ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" /></Link></li>)}
-          <li><button type="button" onClick={exportMembers} className={row}><Download className="h-5 w-5 shrink-0 text-gold" aria-hidden="true" />Export members</button></li>
+          {links.filter(([, , , show]) => show).map(([label, to, Icon, , note]) => <li key={to}><Link to={to} className={row}><Icon className="h-5 w-5 shrink-0 text-gold" aria-hidden="true" /><span className="min-w-0 flex-1">{label}</span>{note && <span className="shrink-0 text-sm text-gold">{note}</span>}<ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" /></Link></li>)}
+          {isOfficer && <li><button type="button" onClick={exportMembers} className={row}><Download className="h-5 w-5 shrink-0 text-gold" aria-hidden="true" />Export members</button></li>}
         </ul>
       </div>
     </AppLayout>

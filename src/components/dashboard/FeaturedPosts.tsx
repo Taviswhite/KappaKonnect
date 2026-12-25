@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
 import { Pause, Play } from "lucide-react";
-import { Link } from "react-router-dom";
 import { Reels } from "@/components/feed/Reels";
 import { EventCard } from "@/components/ui/card-24";
 import { personById, useDirectory } from "@/lib/directory";
-import { useFeedUrls, usePosts } from "@/lib/feed";
+import { useFeedUrls, usePosts, type Post } from "@/lib/feed";
 import { cn } from "@/lib/utils";
 
 const ROTATE_MS = 6000;
@@ -19,7 +18,8 @@ export function FeaturedPosts() {
   const url = useFeedUrls(posts);
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(() => !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
-  const [open, setOpen] = useState(false);
+  // The posts as they were when opened, so the one on screen never shifts.
+  const [open, setOpen] = useState<{ posts: Post[]; start: number } | null>(null);
   const [touch, setTouch] = useState<number | null>(null);
   const count = posts?.length ?? 0;
 
@@ -35,6 +35,10 @@ export function FeaturedPosts() {
   const cover = post.post_media[0];
   const src = cover && url(cover.path);
   const author = personById(people, post.author_id);
+  const show = () => {
+    const at = all.findIndex((p) => p.id === post.id);
+    setOpen(at < 0 ? { posts: [post, ...all], start: 0 } : { posts: all, start: at });
+  };
   const move = (by: number) => { setPlaying(false); setIndex((i) => (i + by + count) % count); };
 
   return (
@@ -46,21 +50,20 @@ export function FeaturedPosts() {
           hero
           key={post.id}
           title={post.caption?.split("\n")[0] || "Chapter photo"}
-          onOpen={() => setOpen(true)}
+          onOpen={show}
           image={cover?.kind === "image" ? src : undefined}
           media={cover?.kind === "video" && src ? <video src={src} muted playsInline preload="metadata" className="h-full w-full object-cover" /> : undefined}
           attendeeLabel={author?.full_name}
           footer={
-            <div className="flex min-h-11 items-center justify-between">
+            count > 1 && (
               <div className="-ml-2 flex">
-                {count > 1 && posts!.map((p, i) => (
+                {posts!.map((p, i) => (
                   <button key={p.id} type="button" aria-label={`Post ${i + 1} of ${count}`} aria-current={i === index % count} onClick={() => { setPlaying(false); setIndex(i); }} className="flex h-11 w-8 items-center justify-center">
                     <span className={cn("h-2 rounded-full transition-all duration-200", i === index % count ? "w-5 bg-accent" : "w-2 bg-white/50")} />
                   </button>
                 ))}
               </div>
-              <Link to="/feed" className="flex min-h-11 items-center text-sm font-medium text-white underline-offset-4 hover:underline">All photos</Link>
-            </div>
+            )
           }
           action={count > 1 && (
             <button type="button" onClick={() => setPlaying((p) => !p)} aria-label={playing ? "Pause rotation" : "Play rotation"} className="flex h-11 w-11 items-center justify-center rounded-full bg-black/50 text-white hover:bg-black/70">
@@ -69,7 +72,7 @@ export function FeaturedPosts() {
           )}
         />
       </div>
-      {open && <Reels posts={[post, ...all.filter((p) => p.id !== post.id)]} onClose={() => setOpen(false)} />}
+      {open && <Reels canAdd posts={open.posts} start={open.start} onClose={() => setOpen(null)} />}
     </section>
   );
 }

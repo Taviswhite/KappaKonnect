@@ -2,11 +2,14 @@ import { Link, Navigate, useLocation } from "react-router-dom";
 import { ShieldAlert } from "lucide-react";
 import { useAuth, type AppRole } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
+import { usePermissions, type Permission } from "@/lib/permissions";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
   /** When set, the user needs at least one of these roles to see the page. */
   requireAnyRole?: AppRole[];
+  /** Lets in anyone with one of these permissions, as well as `requireAnyRole`. */
+  requireAnyPermission?: Permission[];
   /** Set for pages that work without a chapter. */
   allowWithoutChapter?: boolean;
 }
@@ -41,9 +44,10 @@ function AccessDenied() {
 
 // Client-side gating only decides what to render. Every privileged read and
 // write is still enforced by RLS and server-side checks.
-export function ProtectedRoute({ children, requireAnyRole, allowWithoutChapter }: ProtectedRouteProps) {
+export function ProtectedRoute({ children, requireAnyRole, requireAnyPermission, allowWithoutChapter }: ProtectedRouteProps) {
   const { user, loading, hasRole, activeChapter, accountError } = useAuth();
   const location = useLocation();
+  const permissions = usePermissions();
 
   if (loading) return <FullPageLoading />;
 
@@ -64,8 +68,9 @@ export function ProtectedRoute({ children, requireAnyRole, allowWithoutChapter }
     return <Navigate to="/join" replace />;
   }
 
-  if (requireAnyRole && !requireAnyRole.some((role) => hasRole(role))) {
-    return <AccessDenied />;
+  if ((requireAnyRole || requireAnyPermission) && !requireAnyRole?.some((role) => hasRole(role))) {
+    if (requireAnyPermission && permissions.isLoading) return <FullPageLoading />;
+    if (!requireAnyPermission?.some((p) => permissions.data?.includes(p))) return <AccessDenied />;
   }
 
   return <>{children}</>;

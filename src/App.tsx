@@ -14,12 +14,13 @@ import Events from "./pages/Events";
 import Members from "./pages/Members";
 import Tasks from "./pages/Tasks";
 import { MembersOnly } from "./components/layout/MembersOnly";
-import Announcements from "./pages/Announcements";
+import AdminAnnouncements from "./pages/AdminAnnouncements";
+import { ADMIN_PERMISSIONS } from "@/lib/permissions";
 import ChapterSettings from "./pages/ChapterSettings";
-import RequirementDetail from "./pages/RequirementDetail";
-import Requirements from "./pages/Requirements";
+import AdminObjective from "./pages/AdminObjective";
+import AdminObjectives from "./pages/AdminObjectives";
 import TaskDetail from "./pages/TaskDetail";
-import Feed from "./pages/Feed";
+import AdminPosts from "./pages/AdminPosts";
 import EventDetail from "./pages/EventDetail";
 import CheckIn from "./pages/CheckIn";
 import Scan from "./pages/Scan";
@@ -57,7 +58,7 @@ const App = () => (
                 <Route
                   path="/admin"
                   element={
-                    <ProtectedRoute requireAnyRole={["admin", "e_board"]}>
+                    <ProtectedRoute requireAnyRole={["admin", "e_board"]} requireAnyPermission={ADMIN_PERMISSIONS}>
                       <Administration />
                     </ProtectedRoute>
                   }
@@ -65,15 +66,18 @@ const App = () => (
                 <Route path="/" element={<ProtectedRoute><Index /></ProtectedRoute>} />
                 <Route path="/events" element={<ProtectedRoute><Events /></ProtectedRoute>} />
                 <Route path="/events/:id" element={<ProtectedRoute><EventDetail /></ProtectedRoute>} />
-                <Route path="/announcements" element={<ProtectedRoute><Announcements /></ProtectedRoute>} />
+                <Route path="/announcements" element={<Navigate to="/" replace />} />
+                <Route path="/admin/announcements" element={<ProtectedRoute requireAnyPermission={["manage_announcements"]}><AdminAnnouncements /></ProtectedRoute>} />
                 <Route path="/analytics" element={<ProtectedRoute><Analytics /></ProtectedRoute>} />
                 <Route path="/admin/violations" element={<ProtectedRoute requireAnyRole={["admin", "e_board"]}><Violations /></ProtectedRoute>} />
                 <Route path="/admin/log" element={<ProtectedRoute requireAnyRole={["admin", "e_board"]}><ActivityLog /></ProtectedRoute>} />
                 <Route path="/admin/chapter" element={<ProtectedRoute requireAnyRole={["admin", "e_board"]}><ChapterSettings /></ProtectedRoute>} />
                 <Route path="/tasks/:id" element={<ProtectedRoute><MembersOnly><TaskDetail /></MembersOnly></ProtectedRoute>} />
-                <Route path="/requirements" element={<ProtectedRoute><MembersOnly><Requirements /></MembersOnly></ProtectedRoute>} />
-                <Route path="/requirements/:id" element={<ProtectedRoute><RequirementDetail /></ProtectedRoute>} />
-                <Route path="/feed" element={<ProtectedRoute><Feed /></ProtectedRoute>} />
+                <Route path="/requirements" element={<Navigate to="/?tab=tasks" replace />} />
+                <Route path="/admin/objectives" element={<ProtectedRoute requireAnyPermission={["manage_requirements"]}><AdminObjectives /></ProtectedRoute>} />
+                <Route path="/admin/objectives/:id" element={<ProtectedRoute requireAnyPermission={["manage_requirements"]}><AdminObjective /></ProtectedRoute>} />
+                <Route path="/feed" element={<Navigate to="/" replace />} />
+                <Route path="/admin/posts" element={<ProtectedRoute requireAnyPermission={["moderate_feed"]}><AdminPosts /></ProtectedRoute>} />
                 <Route path="/scan" element={<ProtectedRoute><Scan /></ProtectedRoute>} />
                 <Route path="/c/:code" element={<CheckIn />} />
                 <Route path="/members" element={<ProtectedRoute><Members /></ProtectedRoute>} />

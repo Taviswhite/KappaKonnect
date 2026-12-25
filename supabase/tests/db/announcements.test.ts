@@ -33,7 +33,24 @@ describe("announcements", () => {
     await db.asSuperuser();
     const { rows } = await db.query<{ link: string }>("SELECT link FROM public.notifications WHERE type = 'announcement'");
     expect(rows).toHaveLength(3);
-    expect(rows[0].link).toBe("/announcements");
+    expect(rows[0].link).toBe("/");
+  });
+
+  it("remembers who opened it, privately, and only for people who can see it", async () => {
+    const read = (user = "") => db.query(`INSERT INTO public.announcement_reads (announcement_id${user && ", user_id"}) VALUES ($1${user && ", $2"}) ON CONFLICT (announcement_id, user_id) DO NOTHING`, user ? [id, user] : [id]);
+    const count = async () => (await db.query("SELECT 1 FROM public.announcement_reads")).rows.length;
+    await db.asUser(member);
+    await read();
+    await read();
+    expect(await count()).toBe(1);
+    await expectDenied(read(admin), /permission denied/);
+    await expectDenied(db.query("DELETE FROM public.announcement_reads"), /permission denied/);
+    await db.asUser(admin);
+    expect(await count()).toBe(0);
+    await db.asUser(outsider);
+    await expectDenied(read(), /row-level security/);
+    await db.asUser(eboard);
+    await db.query("UPDATE public.announcements SET show_until = now() + interval '1 day' WHERE id = $1", [id]);
   });
 
   it("hides archived ones from members and everything from outsiders", async () => {
@@ -47,7 +64,7 @@ describe("announcements", () => {
     await expectDenied(db.query("UPDATE public.announcements SET created_by = $1 WHERE id = $2", [eboard, id]), /permission denied/);
     await db.asSuperuser();
     const { rows } = await db.query<{ action_type: string }>("SELECT action_type FROM public.audit_log WHERE target_id = $1 ORDER BY created_at", [id]);
-    expect(rows.map((r) => r.action_type)).toEqual(["announcement_posted", "announcement_edited", "announcement_archived"]);
+    expect(rows.map((r) => r.action_type)).toEqual(["announcement_posted", "announcement_edited", "announcement_edited", "announcement_archived"]);
   });
 
   it("shows a member's permissions to admins only", async () => {

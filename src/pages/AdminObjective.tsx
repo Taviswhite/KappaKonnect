@@ -87,7 +87,7 @@ function PersonRecords({ r, s, name, onClose }: { r: Requirement; s: Standing; n
   );
 }
 
-const RequirementDetail = () => {
+const AdminObjective = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { activeChapter } = useAuth();
@@ -98,7 +98,7 @@ const RequirementDetail = () => {
   const { data: people = [] } = useDirectory();
   const [open, setOpen] = useState<string | null>(null);
   const r = all?.find((x) => x.id === id);
-  if (!r || !canManage) return <AppLayout><div className="mx-auto max-w-3xl">{isLoading ? <div className="h-64 animate-pulse rounded-lg bg-muted/50" role="status" aria-label="Loading" /> : <><p className="py-6 text-lg font-semibold">Requirement not found</p><Button variant="outline" className="h-11" asChild><Link to="/requirements">Your requirements</Link></Button></>}</div></AppLayout>;
+  if (!r || !canManage) return <AppLayout><div className="mx-auto max-w-3xl">{isLoading ? <div className="h-64 animate-pulse rounded-lg bg-muted/50" role="status" aria-label="Loading" /> : <><p className="py-6 text-lg font-semibold">Objective not found</p><Button variant="outline" className="h-11" asChild><Link to="/admin/objectives">All objectives</Link></Button></>}</div></AppLayout>;
 
   const zone = activeChapter!.timezone;
   const order = { missed: 0, open: 1, met: 2, exempt: 3 };
@@ -109,7 +109,7 @@ const RequirementDetail = () => {
     const { error } = await action;
     if (error) return void toast.error("Could not save");
     toast.success(done);
-    if (leave) navigate("/requirements", { replace: true });
+    if (leave) navigate("/admin/objectives", { replace: true });
     await Promise.all([["requirements"], ["requirement-standings"]].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
   };
 
@@ -117,7 +117,7 @@ const RequirementDetail = () => {
     <AppLayout>
       <div className="mx-auto max-w-3xl space-y-6">
         <div className="flex min-h-11 items-center justify-between gap-2">
-          <Button variant="ghost" className="-ml-3 h-11" asChild><Link to="/requirements"><ArrowLeft className="mr-2 h-5 w-5" />Requirements</Link></Button>
+          <Button variant="ghost" className="-ml-3 h-11" asChild><Link to="/admin/objectives"><ArrowLeft className="mr-2 h-5 w-5" />Objectives</Link></Button>
           <RequirementDialog requirement={r}><Button variant="outline" className="h-11"><Pencil className="mr-2 h-4 w-4" />Edit</Button></RequirementDialog>
         </div>
         <div className="space-y-1"><h1 className="break-words text-2xl font-bold">{r.title}</h1><p className="text-muted-foreground">{[REQUIREMENT_KINDS[r.kind as keyof typeof REQUIREMENT_KINDS], `${date(r.starts_at)} – ${date(r.due_at)}`, r.term, r.archived_at ? "Archived" : null].filter(Boolean).join(" · ")}</p>{r.description && <p className="whitespace-pre-line break-words pt-2">{r.description}</p>}</div>
@@ -140,7 +140,7 @@ const RequirementDetail = () => {
           <Button variant="outline" className="h-11" onClick={() => change(supabase.from("requirements").update({ archived_at: r.archived_at ? null : new Date().toISOString() }).eq("id", r.id), r.archived_at ? "Restored" : "Archived")}>{r.archived_at ? "Restore" : "Archive"}</Button>
           <AlertDialog>
             <AlertDialogTrigger asChild><Button variant="outline" className="h-11 text-destructive">Delete</Button></AlertDialogTrigger>
-            <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Delete this requirement?</AlertDialogTitle><AlertDialogDescription>Its credits and exceptions are deleted too. This cannot be undone. Archive it instead to keep a record.</AlertDialogDescription></AlertDialogHeader>
+            <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Delete this objective?</AlertDialogTitle><AlertDialogDescription>Its credits and exceptions are deleted too. This cannot be undone. Archive it instead to keep a record.</AlertDialogDescription></AlertDialogHeader>
               <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={() => change(supabase.from("requirements").delete().eq("id", r.id), "Deleted", true)}>Delete</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
           </AlertDialog>
         </div>
@@ -150,4 +150,4 @@ const RequirementDetail = () => {
   );
 };
 
-export default RequirementDetail;
+export default AdminObjective;

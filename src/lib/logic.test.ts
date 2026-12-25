@@ -4,6 +4,7 @@ import { codeFromScan } from "./checkin";
 import { toCsv } from "./csv";
 import { groupPeople, leadersOf, personById, type Person } from "./directory";
 import { amountLabel, statusLabel, myProgress, type Requirement, type Standing } from "./requirements";
+import { onHome } from "./announcements";
 import { groupTasks, progressOf, tasksByDue, tasksInView, type Task } from "./tasks";
 import { eventsInView } from "./events";
 import { detectThreats } from "./threat-detection";
@@ -143,6 +144,12 @@ describe("tasks", () => {
     expect(tasksByDue(tasksInView(more, "all", "me", [], now), now).map((g) => [g.heading, g.tasks.map((x) => x.id)]))
       .toEqual([["Overdue", ["late", "lateStep"]], ["Next 7 days", ["soon"]], ["Later", ["far"]], ["No due date", ["parent"]]]);
   });
+});
+
+it("keeps an announcement on Home for its time, or until it is opened", () => {
+  const now = Date.parse("2026-12-25T12:00:00Z");
+  const read = new Set(["opened"]);
+  expect([["opened", null], ["new", null], ["opened", "2026-12-26T00:00:00Z"], ["new", "2026-12-24T00:00:00Z"]].map(([id, show_until]) => onHome({ id: id!, show_until: show_until! }, read, now))).toEqual([false, true, true, false]);
 });
 
 describe("requirement wording", () => {
