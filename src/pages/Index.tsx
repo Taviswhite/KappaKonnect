@@ -41,7 +41,7 @@ const Index = () => {
   }, [user?.id]);
 
   const firstName = useMemo(
-    () => profile?.full_name?.split(" ")[0] || "Member",
+    () => profile?.full_name?.split(" ")[0].split("@")[0] || "Member",
     [profile?.full_name]
   );
 
@@ -92,7 +92,7 @@ const Index = () => {
       <div className="space-y-8 sm:space-y-10">
         {/* Welcome */}
         <div>
-          <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground">
+          <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground break-words">
             Welcome back, <span className="gradient-text">{firstName}</span>
           </h1>
         </div>
