@@ -37,6 +37,17 @@ export function useStandings(requirementId?: string) {
   });
 }
 
+/** One person's share of the current requirements: those still running, and any missed in the last 30 days. Exemptions do not count. */
+export function myProgress(requirements: Requirement[], standings: Standing[], me: string, now = Date.now()) {
+  const own = standings
+    .filter((s) => s.user_id === me && s.status !== "exempt")
+    .filter((s) => Date.parse(s.due_at) > now || (s.status === "missed" && Date.parse(s.due_at) > now - 30 * 86_400_000))
+    .flatMap((s) => requirements.filter((r) => r.id === s.requirement_id).map((r) => ({ r, s })))
+    .sort((a, b) => Date.parse(a.s.due_at) - Date.parse(b.s.due_at));
+  const left = own.filter(({ s }) => s.status !== "met");
+  return { done: own.length - left.length, total: own.length, left };
+}
+
 export function amountLabel(r: Pick<Requirement, "kind" | "target" | "unit">, value: number | null): string {
   if (r.kind === "attendance") return `${value === null ? "No events yet" : `${value}%`} of ${r.target}%`.replace("No events yet of", "No events yet, goal");
   if (r.kind === "document") return value ? "Signed" : "Not signed";

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, FileText, Images, UserPlus, type LucideIcon } from "lucide-react";
+import { ArrowRight, Images, UserPlus, type LucideIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -15,26 +15,21 @@ export function PendingActions() {
   const canModerate = useCan("moderate_feed");
   const { data: actions } = useQuery({
     queryKey: ["pending-actions", user?.id, activeChapter?.id, isAdmin, canModerate],
-    enabled: !!user && !!activeChapter,
+    enabled: !!user && !!activeChapter && (isAdmin || canModerate),
     refetchInterval: 60_000,
     queryFn: async (): Promise<Action[]> => {
       const chapter = activeChapterId();
-      const [documents, signed, requests, posts] = await Promise.all([
-        supabase.from("documents").select("id").eq("chapter_id", chapter).eq("requires_signature", true),
-        supabase.from("document_signatures").select("document_id").eq("user_id", user!.id),
+      const [requests, posts] = await Promise.all([
         isAdmin ? supabase.from("chapter_memberships").select("id", { count: "exact", head: true }).eq("chapter_id", chapter).eq("status", "pending") : null,
         canModerate ? supabase.from("posts").select("id", { count: "exact", head: true }).eq("chapter_id", chapter).eq("status", "pending") : null,
       ]);
-      const error = documents.error ?? signed.error ?? requests?.error ?? posts?.error;
+      const error = requests?.error ?? posts?.error;
       if (error) throw error;
-      const done = new Set(signed.data?.map((s) => s.document_id));
-      const unsigned = (documents.data ?? []).filter((d) => !done.has(d.id)).length;
       const joining = requests?.count ?? 0;
       const waiting = posts?.count ?? 0;
       return [
         ...(joining ? [{ key: "requests", label: `${joining} join ${joining === 1 ? "request" : "requests"}`, to: "/admin/chapter", icon: UserPlus }] : []),
         ...(waiting ? [{ key: "posts", label: `${waiting} ${waiting === 1 ? "post" : "posts"} to review`, to: "/feed?view=review", icon: Images }] : []),
-        ...(unsigned ? [{ key: "documents", label: `${unsigned} ${unsigned === 1 ? "document" : "documents"} to sign`, to: "/documents", icon: FileText }] : []),
       ];
     },
   });

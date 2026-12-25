@@ -3,6 +3,7 @@ import { ChevronRight, Plus } from "lucide-react";
 import { Link } from "react-router-dom";
 import { HomeList } from "@/components/dashboard/HomeSection";
 import { AppLayout } from "@/components/layout/AppLayout";
+import { RequirementBar } from "@/components/requirements/RequirementBar";
 import { RequirementDialog } from "@/components/requirements/RequirementDialog";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
@@ -10,12 +11,6 @@ import { useCan } from "@/lib/permissions";
 import { amountLabel, statusLabel, useRequirements, useStandings, type Requirement, type Standing } from "@/lib/requirements";
 import { formatIn } from "@/lib/time";
 import { cn } from "@/lib/utils";
-
-const Bar = ({ value, max, label, bad }: { value: number; max: number; label: string; bad?: boolean }) => (
-  <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={Math.min(value, max)} className="h-1.5 overflow-hidden rounded-full bg-muted">
-    <div className={cn("h-full rounded-full", bad ? "bg-destructive" : "bg-accent")} style={{ width: `${Math.min(100, max ? (100 * value) / max : 0)}%` }} />
-  </div>
-);
 
 function Mine({ r, s }: { r: Requirement; s: Standing }) {
   const { activeChapter } = useAuth();
@@ -25,7 +20,7 @@ function Mine({ r, s }: { r: Requirement; s: Standing }) {
         <h2 className="min-w-0 break-words font-body text-base font-semibold">{r.title}</h2>
         <span className={cn("shrink-0 text-sm font-medium", s.status === "missed" ? "text-destructive" : s.status === "open" ? "text-muted-foreground" : "text-gold")}>{statusLabel(r, s)}</span>
       </div>
-      {s.status !== "exempt" && <Bar value={Number(s.value ?? 0)} max={r.target} label={r.title} bad={s.status === "missed"} />}
+      {s.status !== "exempt" && <RequirementBar value={Number(s.value ?? 0)} max={r.target} label={r.title} bad={s.status === "missed"} />}
       <p className="flex justify-between gap-3 text-sm text-muted-foreground"><span>{amountLabel(r, s.value === null ? null : Number(s.value))}</span><span>Due {formatIn(s.due_at, activeChapter!.timezone, { month: "short", day: "numeric" })}</span></p>
       {r.description && <p className="whitespace-pre-line break-words text-sm">{r.description}</p>}
       {r.kind === "document" && s.status === "open" && <Button variant="outline" className="h-11" asChild><Link to="/documents">Sign it</Link></Button>}
@@ -72,7 +67,7 @@ const Requirements = () => {
                 <Link to={`/requirements/${r.id}`} className="flex min-h-16 items-center gap-3 py-3 transition-colors hover:bg-muted/50">
                   <span className="min-w-0 flex-1 space-y-1.5">
                     <span className="block truncate font-semibold">{r.title}</span>
-                    {r.archived_at ? null : <Bar value={met} max={people.length} label={`Members done with ${r.title}`} />}
+                    {r.archived_at ? null : <RequirementBar value={met} max={people.length} label={`Members done with ${r.title}`} />}
                     <span className="block text-sm text-muted-foreground">{r.archived_at ? "Archived" : [`${met} of ${people.length} done`, missed ? `${missed} missed` : null].filter(Boolean).join(" · ")} · Due {formatIn(r.due_at, activeChapter!.timezone, { month: "short", day: "numeric", year: "numeric" })}</span>
                   </span>
                   <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />

@@ -3,7 +3,7 @@ import { combinedRate } from "./attendance";
 import { codeFromScan } from "./checkin";
 import { toCsv } from "./csv";
 import { groupPeople, leadersOf, personById, type Person } from "./directory";
-import { amountLabel, statusLabel } from "./requirements";
+import { amountLabel, statusLabel, myProgress, type Requirement, type Standing } from "./requirements";
 import { groupTasks, progressOf, tasksByDue, tasksInView, type Task } from "./tasks";
 import { eventsInView } from "./events";
 import { detectThreats } from "./threat-detection";
@@ -146,6 +146,15 @@ describe("tasks", () => {
 });
 
 describe("requirement wording", () => {
+  it("counts my current requirements, leaving out exemptions, other people and old ones", () => {
+    const now = Date.parse("2026-12-25T12:00:00Z");
+    const rs = ["a", "b", "c", "d", "e", "f"].map((id) => ({ id })) as Requirement[];
+    const st = (requirement_id: string, status: Standing["status"], due: string, user_id = "me") => ({ requirement_id, user_id, status, value: 1, due_at: `${due}T00:00:00Z` });
+    const { done, total, left } = myProgress(rs, [
+      st("a", "open", "2027-02-01"), st("b", "met", "2027-01-05"), st("c", "exempt", "2027-01-05"), st("d", "missed", "2026-12-20"), st("e", "missed", "2026-05-01"), st("f", "met", "2026-05-01"), st("b", "open", "2027-01-05", "other"),
+    ], "me", now);
+    expect([done, total, left.map((x) => x.r.id)]).toEqual([1, 3, ["d", "a"]]);
+  });
   it("says what was done and never claims a rate is final early", () => {
     expect(amountLabel({ kind: "events", target: 3, unit: null }, 2)).toBe("2 of 3 events");
     expect(amountLabel({ kind: "manual", target: 10, unit: "hours" }, 4.5)).toBe("4.5 of 10 hours");

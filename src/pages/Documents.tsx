@@ -39,7 +39,7 @@ const Documents = () => {
   const runsFolder = !!folder && (managesAll || (folder.access === "committee" && !!committees.find((c) => c.id === folder.committee_id)?.committee_members.some((m) => m.user_id === user?.id && m.is_chair)));
   const term = search.trim().toLowerCase();
   const shown = data?.documents.filter((d) => (term ? d.name.toLowerCase().includes(term) : !folder || d.folder_id === folder.id));
-  const refresh = () => Promise.all([queryClient.invalidateQueries({ queryKey: ["documents"] }), queryClient.invalidateQueries({ queryKey: ["pending-actions"] })]);
+  const refresh = () => Promise.all([queryClient.invalidateQueries({ queryKey: ["documents"] }), queryClient.invalidateQueries({ queryKey: ["unsigned-documents"] })]);
 
   const open = async (d: ChapterDocument, download: boolean) => {
     // Opened first: a window opened after waiting is blocked as a pop-up on phones.
