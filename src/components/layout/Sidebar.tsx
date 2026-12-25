@@ -17,9 +17,7 @@ interface SidebarProps {
 export function Sidebar({ mobileOpen, setMobileOpen, collapsed, setCollapsed }: SidebarProps) {
   const location = useLocation();
   const { profile } = useAuth();
-  const { main: navItems, more } = useNavigation();
-  // These three are in the account menu.
-  const bottomItems = more.filter((i) => !["/profile", "/notifications", "/settings"].includes(i.path));
+  const navItems = useNavigation();
 
   // Close mobile menu on route change
   useEffect(() => {
@@ -123,29 +121,6 @@ export function Sidebar({ mobileOpen, setMobileOpen, collapsed, setCollapsed }: 
 
         {/* Bottom Items */}
         <div className="p-3 space-y-1 border-t border-sidebar-border">
-          {bottomItems.map((item) => {
-            const isActive = isCurrent(item.path, location.pathname);
-            return (
-              <Link
-                key={item.path}
-                to={item.path}
-                className={cn(
-                  "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
-                  isActive
-                    ? "bg-crimson text-crimson-foreground"
-                    : "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
-                  collapsed && !mobileOpen && "justify-center"
-                )}
-              >
-                <item.icon className="w-5 h-5 shrink-0" />
-                <span className={cn(
-                  "font-medium transition-all duration-300 overflow-hidden whitespace-nowrap",
-                  collapsed && !mobileOpen ? "w-0 opacity-0" : "w-auto opacity-100"
-                )}>{item.label}</span>
-              </Link>
-            );
-          })}
-
           <AccountMenu>
             <button type="button" aria-label="Profile and account" className={cn("flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors hover:bg-sidebar-accent", collapsed && !mobileOpen && "justify-center")}>
               <AccountAvatar className="h-8 w-8" />

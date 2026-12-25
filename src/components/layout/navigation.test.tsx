@@ -5,11 +5,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 let role = "member";
-vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "u1" }, profile: { full_name: "Test Member" }, chapters: [], hasRole: (r: string) => r === role }) }));
+let permissions: string[] = [];
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "u1" }, profile: { full_name: "Test Member" }, chapters: [], activeChapter: { id: "c1" }, hasRole: (r: string) => r === role }) }));
 vi.mock("@/lib/active-chapter", () => ({ activeChapterId: () => "c1" }));
 vi.mock("@/integrations/supabase/client", () => {
   const q: Record<string, unknown> = { then: (ok: (v: unknown) => void) => ok({ count: 3, error: null }) };
   for (const m of ["from", "select", "eq", "neq"]) q[m] = () => q;
+  q.rpc = async () => ({ data: permissions, error: null });
   return { supabase: q, SUPABASE_URL: "" };
 });
 import { AppNavBar } from "./AppNavBar";
@@ -39,6 +41,20 @@ describe("mobile navigation", () => {
     expect(screen.getByRole("link", { current: "page" }).textContent).toBe("Events");
     expect(screen.getByText("Members")).toBeTruthy();
     expect(screen.queryByText("People")).toBeNull();
+  });
+
+  it("shows Admin only to leaders and people given a permission", async () => {
+    const admin = () => screen.queryByRole("link", { name: "Admin" });
+    for (const [r, p, seen] of [["member", ["use_tasks"], false], ["member", ["moderate_feed"], true], ["e_board", [], true], ["admin", [], true]] as const) {
+      [role, permissions] = [r, [...p]];
+      show();
+      await screen.findAllByText("Home");
+      if (seen) expect((await screen.findByRole("link", { name: "Admin" })).getAttribute("href")).toBe("/admin");
+      else { await new Promise((done) => setTimeout(done, 20)); expect(admin()).toBeNull(); }
+      expect(screen.queryByText("Documents")).toBeNull();
+      cleanup();
+    }
+    permissions = [];
   });
 
   it("leaves tasks out for alumni", () => {

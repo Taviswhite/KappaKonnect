@@ -1,7 +1,4 @@
-import {
-  Bell, Calendar, CheckSquare, FileText, Home, Settings, Shield, User, Users,
-  type LucideIcon,
-} from "lucide-react";
+import { Calendar, CheckSquare, Home, Shield, Users, type LucideIcon } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -55,11 +52,10 @@ export function useUnsignedCount() {
   return data;
 }
 
-/** The one navigation list, shared by the sidebar and the mobile bar. */
-export function useNavigation(): { main: NavItem[]; more: NavItem[] } {
+/** The one navigation list, shared by the sidebar and the mobile bar. Documents opens from Home; the profile button has the rest. */
+export function useNavigation(): NavItem[] {
   const { user, hasRole } = useAuth();
   const isAlumni = hasRole("alumni");
-  const unsigned = useUnsignedCount();
   const { data: permissions } = usePermissions();
   const { data: openTasks = 0 } = useQuery({
     queryKey: ["my-open-task-count", user?.id],
@@ -84,14 +80,8 @@ export function useNavigation(): { main: NavItem[]; more: NavItem[] } {
   ];
   if (!isAlumni) main.push({ label: "Tasks", path: "/tasks", icon: CheckSquare, badge: openTasks });
 
-  const more: NavItem[] = [
-    { label: "Documents", path: "/documents", icon: FileText, badge: unsigned },
-    { label: "Notifications", path: "/notifications", icon: Bell },
-    { label: "Profile", path: "/profile", icon: User },
-    { label: "Settings", path: "/settings", icon: Settings },
-  ];
-  if (hasRole("admin") || hasRole("e_board") || ADMIN_PERMISSIONS.some((p) => permissions?.includes(p))) more.push({ label: "Administration", path: "/admin", icon: Shield });
-  return { main, more };
+  if (hasRole("admin") || hasRole("e_board") || ADMIN_PERMISSIONS.some((p) => permissions?.includes(p))) main.push({ label: "Admin", path: "/admin", icon: Shield });
+  return main;
 }
 
 /** A page inside a section, such as one event, keeps that section marked. */

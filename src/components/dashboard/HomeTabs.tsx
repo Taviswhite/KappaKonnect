@@ -18,7 +18,7 @@ const TABS = {
 /** Announcements and tasks in one place, in the order chosen in Settings. */
 export function HomeTabs({ shown }: { shown: DashboardSectionKey[] }) {
   const canPost = useCan("manage_announcements");
-  const openTasks = useNavigation().main.find((i) => i.path === "/tasks")?.badge ?? 0;
+  const openTasks = useNavigation().find((i) => i.path === "/tasks")?.badge ?? 0;
   const [params] = useSearchParams();
   const [chosen, setChosen] = useState<DashboardSectionKey | null>(null);
   if (!shown.length) return null;

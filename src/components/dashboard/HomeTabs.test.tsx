@@ -6,7 +6,7 @@ vi.mock("@/components/announcements/AnnouncementDialog", () => ({ AnnouncementDi
 vi.mock("@/components/dashboard/HomeAnnouncements", () => ({ HomeAnnouncements: () => <p>notice</p> }));
 vi.mock("@/components/dashboard/TaskList", () => ({ TaskList: () => <p>task</p> }));
 vi.mock("@/lib/permissions", () => ({ useCan: () => false }));
-vi.mock("@/lib/navigation", () => ({ useNavigation: () => ({ main: [{ path: "/tasks", badge: 2 }], more: [] }) }));
+vi.mock("@/lib/navigation", () => ({ useNavigation: () => [{ path: "/tasks", badge: 2 }] }));
 import { HomeTabs } from "./HomeTabs";
 afterEach(cleanup);
 
