@@ -1,12 +1,12 @@
-export type DashboardSectionKey = "upcomingEvents" | "announcements" | "taskList" | "recentActivity";
+export type DashboardSectionKey = "featuredPosts" | "announcements" | "taskList" | "recentActivity";
 
 export type DashboardPreferences = Record<DashboardSectionKey, boolean>;
 
-export const DASHBOARD_SECTIONS: DashboardSectionKey[] = ["upcomingEvents", "announcements", "taskList", "recentActivity"];
+export const DASHBOARD_SECTIONS: DashboardSectionKey[] = ["featuredPosts", "announcements", "taskList", "recentActivity"];
 
 export const defaultDashboardPreferences: DashboardPreferences = {
-  upcomingEvents: true,
   announcements: true,
+  featuredPosts: true,
   taskList: true,
   recentActivity: true,
 };

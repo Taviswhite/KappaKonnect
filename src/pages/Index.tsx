@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
+import { FeaturedPosts } from "@/components/dashboard/FeaturedPosts";
 import { HomeActivity, HomeAnnouncements } from "@/components/dashboard/HomeNotices";
 import { PendingActions } from "@/components/dashboard/PendingActions";
 import { TaskList } from "@/components/dashboard/TaskList";
-import { UpcomingEvents } from "@/components/dashboard/UpcomingEvents";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { useAuth } from "@/contexts/AuthContext";
 import { getDashboardOrder, getDashboardPreferences, type DashboardSectionKey } from "@/lib/dashboard-preferences";
@@ -19,8 +19,8 @@ const Index = () => {
   }, [user?.id]);
 
   const sections: Record<DashboardSectionKey, React.ReactNode> = {
-    upcomingEvents: <UpcomingEvents />,
     announcements: <HomeAnnouncements />,
+    featuredPosts: <FeaturedPosts />,
     taskList: usesTasks ? <TaskList /> : null,
     recentActivity: <HomeActivity />,
   };
@@ -31,7 +31,7 @@ const Index = () => {
       <div className="mx-auto max-w-5xl space-y-6">
         <PendingActions />
         <div className="grid items-start gap-x-10 gap-y-6 lg:grid-cols-2">
-          {shown.map((key) => sections[key] && <div key={key}>{sections[key]}</div>)}
+          {shown.map((key) => sections[key] && <div key={key} className="empty:hidden">{sections[key]}</div>)}
         </div>
       </div>
     </AppLayout>

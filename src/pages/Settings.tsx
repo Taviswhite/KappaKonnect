@@ -22,7 +22,7 @@ import {
   Save,
   AlertTriangle,
   LayoutDashboard,
-  Calendar,
+  Images,
   Megaphone,
   Activity,
   ListTodo,
@@ -47,8 +47,8 @@ import {
 const USER_PREFS_KEY_PREFIX = "kc_user_prefs_";
 
 const DASHBOARD_SECTION_CONFIG: Record<DashboardSectionKey, { icon: typeof Bell; label: string }> = {
-  upcomingEvents: { icon: Calendar, label: "Events" },
   announcements: { icon: Megaphone, label: "Announcements" },
+  featuredPosts: { icon: Images, label: "From the chapter" },
   taskList: { icon: ListTodo, label: "My tasks" },
   recentActivity: { icon: Activity, label: "Activity" },
 };

@@ -14,6 +14,71 @@ export type Database = {
   }
   public: {
     Tables: {
+      posts: {
+        Row: {
+          author_id: string | null
+          caption: string | null
+          chapter_id: string
+          created_at: string
+          featured: boolean
+          id: string
+          reject_reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id?: string | null
+          caption?: string | null
+          chapter_id: string
+          created_at?: string
+          featured?: boolean
+          id?: string
+          reject_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+        }
+        Update: {
+          author_id?: string | null
+          caption?: string | null
+          chapter_id?: string
+          created_at?: string
+          featured?: boolean
+          id?: string
+          reject_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+        }
+        Relationships: []
+      }
+      post_media: {
+        Row: {
+          id: string
+          kind: string
+          path: string
+          position: number
+          post_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          kind: string
+          path: string
+          position: number
+          post_id: string
+        }
+        Update: {
+          id?: string
+          kind?: string
+          path?: string
+          position?: number
+          post_id?: string
+        }
+        Relationships: [{ foreignKeyName: "post_media_post_id_fkey"; columns: ["post_id"]; isOneToOne: false; referencedRelation: "posts"; referencedColumns: ["id"] }]
+      }
       alumni: {
         Row: {
           avatar_url: string | null
@@ -1524,6 +1589,8 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      moderate_post: { Args: { _action: string; _post_id: string; _reason?: string }; Returns: undefined }
+      submit_post: { Args: { _caption: string; _chapter_id: string; _paths: string[] }; Returns: string }
       add_chapter_alias: {
         Args: { _alias: string; _chapter_id: string }
         Returns: undefined

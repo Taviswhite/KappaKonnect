@@ -10,7 +10,7 @@
 - [x] Permission, committee and chapter-settings screens (time zone, attendance threshold, guest retention)
 
 ## Home and navigation
-- [x] Home limited to pending actions, events, announcements, tasks and activity
+- [x] Home limited to pending actions, featured posts, announcements, tasks and activity
 - [x] Advisors, E-Board, featured alumni, member counts and calendar removed from Home
 - [x] Scanner as its own button beside the bottom bar (top of the sidebar on desktop)
 - [x] "People" renamed to "Members"
@@ -31,7 +31,7 @@
 
 ## Outstanding features
 - [x] Announcements: edit, pin, archive
-- [ ] Moderated activity feed with photos and video
+- [x] Moderated activity feed with photos and video (migration `activity_feed` not yet applied live)
 - [ ] Requirements with deadlines, progress and exceptions
 - [ ] Subtasks, committee assignment, task history and attachments
 - [ ] Document category permissions

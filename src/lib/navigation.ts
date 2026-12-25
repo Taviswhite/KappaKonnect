@@ -1,5 +1,5 @@
 import {
-  Bell, Calendar, CheckSquare, FileText, Home, Megaphone, Settings, Shield, User, Users,
+  Bell, Calendar, CheckSquare, FileText, Home, Images, Megaphone, Settings, Shield, User, Users,
   type LucideIcon,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
@@ -61,6 +61,7 @@ export function useNavigation(): { main: NavItem[]; more: NavItem[] } {
   if (!isAlumni) main.push({ label: "Tasks", path: "/tasks", icon: CheckSquare, badge: openTasks });
 
   const more: NavItem[] = [
+    { label: "Feed", path: "/feed", icon: Images },
     { label: "Announcements", path: "/announcements", icon: Megaphone },
     { label: "Documents", path: "/documents", icon: FileText },
     { label: "Notifications", path: "/notifications", icon: Bell },
