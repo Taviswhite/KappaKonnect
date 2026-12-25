@@ -73,7 +73,7 @@ const Documents = () => {
     <AppLayout>
       <div className="mx-auto max-w-3xl space-y-4">
         <div className="flex min-h-11 items-center justify-between gap-2">
-          <h1 className="text-2xl font-bold">Documents</h1>
+          <h1 className="page-title">Documents</h1>
           <div className="flex gap-2">
             <FolderDialog><Button variant="outline" size="icon" className="h-11 w-11" aria-label="New folder"><FolderPlus className="h-5 w-5" /></Button></FolderDialog>
             <UploadDialog folders={folders} folderId={folderId}><Button className="h-11 bg-crimson text-crimson-foreground hover:bg-crimson/90"><Upload className="mr-2 h-4 w-4" />Upload</Button></UploadDialog>
@@ -128,7 +128,7 @@ const Documents = () => {
       </div>
       {editing && <FolderDialog folder={editing} onClose={() => setEditing(null)} />}
       <Dialog open={!!signers} onOpenChange={(o) => !o && setSigners(null)}>
-        <DialogContent className="max-h-[100dvh] overflow-y-auto sm:max-w-md">
+        <DialogContent className="sm:max-w-md">
           <DialogHeader><DialogTitle>{signers?.name}</DialogTitle><DialogDescription>{signers?.document_signatures.length} signed</DialogDescription></DialogHeader>
           <ul className="divide-y divide-border">{members.map((p) => {
             const s = signers?.document_signatures.find((x) => x.user_id === p.user_id);

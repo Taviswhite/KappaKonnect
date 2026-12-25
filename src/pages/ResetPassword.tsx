@@ -74,7 +74,7 @@ function RequestNewLink({ reason }: { reason: string }) {
         {sending ? "Sending..." : "Send a new reset link"}
       </Button>
       <p className="text-center text-sm">
-        <Link to="/auth" className="text-primary hover:underline">
+        <Link to="/auth" className="text-gold hover:underline">
           Back to sign in
         </Link>
       </p>
@@ -198,7 +198,7 @@ const ResetPassword = () => {
             alt="KappaKonnect Logo"
             className="w-20 h-20 sm:w-24 sm:h-24 mx-auto rounded-xl object-cover shadow-lg mb-4"
           />
-          <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground">Reset Password</h1>
+          <h1 className="page-title">Reset Password</h1>
         </div>
         <div className="glass-card rounded-2xl p-8">{body}</div>
       </div>

@@ -49,7 +49,7 @@ const AdminAnnouncements = () => {
           <AnnouncementDialog><Button className="h-11 bg-crimson text-crimson-foreground hover:bg-crimson/90"><Plus className="mr-1 h-5 w-5" />New</Button></AnnouncementDialog>
         </div>
         <FilterMenu sections={[{ label: "Show", value: archived ? "archived" : "", onChange: (v) => setArchived(v === "archived"), options: [["", "Current"], ["archived", "Archived"]] }]} />
-        <HomeList items={data} isLoading={isLoading} isError={isError} onRetry={refetch} empty={archived ? "Nothing archived" : "No announcements"}>
+        <HomeList boxed items={data} isLoading={isLoading} isError={isError} onRetry={refetch} empty={archived ? "Nothing archived" : "No announcements"}>
           {(a) => (
             <article className="py-4">
               <div className="flex items-start justify-between gap-2">

@@ -118,7 +118,7 @@ const CheckIn = () => {
         {done ? (
           <div role="status" className="space-y-4 text-center">
             <CheckCircle2 className="mx-auto h-16 w-16 text-gold" aria-hidden="true" />
-            <h1 className="text-2xl font-bold">{result!.status === "already" ? "Already checked in" : "Checked in"}</h1>
+            <h1 className="page-title">{result!.status === "already" ? "Already checked in" : "Checked in"}</h1>
             <p>{result!.title ?? opened?.title}</p>
             {user && !asGuest && <Button className="h-11 w-full" variant="outline" asChild><Link to={result!.event_id ? `/events/${result!.event_id}` : "/events"}>Done</Link></Button>}
           </div>
@@ -136,9 +136,9 @@ const CheckIn = () => {
           )
         ) : (
           <>
-            <header className="space-y-1 border-b-2 border-crimson pb-4">
+            <header className="space-y-1">
               <p className="text-sm font-semibold text-gold">{opened.chapter.replace(/( chapter)?$/i, " Chapter")}</p>
-              <h1 className="text-2xl font-bold">{opened.title}</h1>
+              <h1 className="page-title">{opened.title}</h1>
               {opened.needs_location && <p className="text-sm text-muted-foreground">This event checks your location once to confirm you are there. It is not saved.</p>}
             </header>
             {problem && <p role="alert" className="font-medium text-destructive">{FIXABLE[problem]}</p>}
@@ -151,11 +151,11 @@ const CheckIn = () => {
                   <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void send(opened, form); }}>
                     <h2 className="text-base font-semibold">Guest check-in</h2>
                     <div className="space-y-1.5"><Label htmlFor="g-name">Full name</Label>
-                      <Input id="g-name" className="h-11" autoComplete="name" required minLength={2} maxLength={120} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
+                      <Input id="g-name" autoComplete="name" required minLength={2} maxLength={120} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
                     {wantEmail && <div className="space-y-1.5"><Label htmlFor="g-email">Email{opened.guest_email === "optional" && " (optional)"}</Label>
-                      <Input id="g-email" type="email" className="h-11" autoComplete="email" required={opened.guest_email === "required"} maxLength={254} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div>}
+                      <Input id="g-email" type="email" autoComplete="email" required={opened.guest_email === "required"} maxLength={254} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div>}
                     {wantOrg && <div className="space-y-1.5"><Label htmlFor="g-org">Organization{opened.guest_organization === "optional" && " (optional)"}</Label>
-                      <Input id="g-org" className="h-11" autoComplete="organization" required={opened.guest_organization === "required"} maxLength={160} value={form.organization} onChange={(e) => setForm({ ...form, organization: e.target.value })} /></div>}
+                      <Input id="g-org" autoComplete="organization" required={opened.guest_organization === "required"} maxLength={160} value={form.organization} onChange={(e) => setForm({ ...form, organization: e.target.value })} /></div>}
                     <Button type="submit" variant="outline" className="h-12 w-full" disabled={busy}>{busy ? "Checking in…" : "Check in as guest"}</Button>
                     <p className="text-sm text-muted-foreground">Only this event's organizers can see these details. They are deleted {opened.retention_days} days after the event.</p>
                   </form>

@@ -121,7 +121,7 @@ const TaskDetail = () => {
           {access.manages && <TaskDialog task={task}><Button variant="outline" className="h-11"><Pencil className="mr-2 h-4 w-4" />Edit</Button></TaskDialog>}
         </div>
         <div className="space-y-2">
-          <h1 className="break-words text-2xl font-bold">{task.title}</h1>
+          <h1 className="page-title">{task.title}</h1>
           {isOverdue(task) && <p className="font-medium text-destructive">Overdue</p>}
           {waiting && <p className="text-gold">Waits for <Link to={`/tasks/${waiting.id}`} className="font-medium underline underline-offset-4">{waiting.title}</Link></p>}
           {task.description && <p className="whitespace-pre-line break-words">{task.description}</p>}

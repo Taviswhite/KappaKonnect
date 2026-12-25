@@ -63,7 +63,7 @@ const Tasks = () => {
     <AppLayout>
       <div className="mx-auto max-w-3xl space-y-4">
         <div className="flex min-h-11 items-center justify-between gap-2">
-          <h1 className="text-2xl font-bold">Tasks</h1>
+          <h1 className="page-title">Tasks</h1>
           <TaskDialog><Button className="h-11 bg-crimson text-crimson-foreground hover:bg-crimson/90"><Plus className="mr-1 h-5 w-5" />New</Button></TaskDialog>
         </div>
         <div className="flex gap-2">

@@ -6,7 +6,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion";
 import {
   Select,
@@ -15,17 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Shield,
-  Bell,
-  Palette,
-  Lock,
-  Save,
-  AlertTriangle,
-  LayoutDashboard,
-  Megaphone,
-  ListTodo,
-} from "lucide-react";
+import { Bell, Lock, Save, LayoutDashboard, Megaphone, ListTodo } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useTheme } from "next-themes";
 import { useToast } from "@/hooks/use-toast";
@@ -242,41 +231,22 @@ export default function Settings() {
 
   return (
     <AppLayout>
-      <div className="space-y-6 max-w-4xl mx-auto animate-fade-in">
+      <div className="space-y-6 max-w-2xl mx-auto">
         {/* Header */}
         <div>
-          <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground">
+          <h1 className="page-title">
             Settings
           </h1>
         </div>
 
-        <Tabs defaultValue="preferences" className="space-y-6">
-          <TabsList className="bg-secondary/50 flex-wrap h-auto gap-1 p-1">
-            <TabsTrigger value="preferences" className="flex items-center gap-2">
-              <Palette className="w-4 h-4" />
-              <span className="hidden sm:inline">Preferences</span>
-            </TabsTrigger>
-            <TabsTrigger value="notifications" className="flex items-center gap-2">
-              <Bell className="w-4 h-4" />
-              <span className="hidden sm:inline">Notifications</span>
-            </TabsTrigger>
-            <TabsTrigger value="privacy" className="flex items-center gap-2">
-              <Shield className="w-4 h-4" />
-              <span className="hidden sm:inline">Privacy</span>
-            </TabsTrigger>
-            <TabsTrigger value="security" className="flex items-center gap-2">
-              <Lock className="w-4 h-4" />
-              <span className="hidden sm:inline">Security</span>
-            </TabsTrigger>
-          </TabsList>
+        <div className="space-y-6">
 
           {/* Preferences Tab */}
-          <TabsContent value="preferences" className="space-y-6">
-            <Card className="glass-card border-0">
+          <section className="space-y-6">
+            <Card className="glass-card">
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Palette className="w-5 h-5 text-primary" />
-                  App Preferences
+                <CardTitle className="section-title">
+                  Preferences
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-6">
@@ -311,10 +281,10 @@ export default function Settings() {
                     <AccordionItem value="dashboard-layout" className="border-none">
                       <AccordionTrigger className="hover:no-underline py-2">
                         <div className="flex items-center gap-2">
-                          <LayoutDashboard className="w-4 h-4 text-primary" />
+                          <LayoutDashboard className="w-4 h-4 text-gold" />
                           <div className="text-left">
                             <h3 className="text-sm font-semibold text-foreground">
-                              Dashboard Layout
+                              Home layout
                             </h3>
                           </div>
                         </div>
@@ -334,7 +304,7 @@ export default function Settings() {
                                 className="flex items-center justify-between p-3 rounded-xl bg-secondary/20"
                               >
                                 <div className="flex items-center gap-2">
-                                  <Icon className="w-4 h-4 text-primary" />
+                                  <Icon className="w-4 h-4 text-gold" />
                                   <div>
                                     <Label className="text-sm">{section.label}</Label>
                                   </div>
@@ -377,7 +347,7 @@ export default function Settings() {
                             onClick={handleResetDashboard}
                             disabled={!user}
                           >
-                            Reset dashboard to default
+                            Reset
                           </Button>
                         </div>
                       </AccordionContent>
@@ -393,27 +363,26 @@ export default function Settings() {
                 </div>
               </CardContent>
             </Card>
-          </TabsContent>
+          </section>
 
           {/* Notifications Tab */}
-          <TabsContent value="notifications"><NotificationSettings /></TabsContent>
+          <section><NotificationSettings /></section>
 
           {/* Privacy Tab */}
-          <TabsContent value="privacy" className="space-y-6">
+          <section className="space-y-6">
             <PrivacySettingsCard />
-          </TabsContent>
+          </section>
 
           {/* Security Tab */}
-          <TabsContent value="security" className="space-y-6">
-            <Card className="glass-card border-0">
+          <section className="space-y-6">
+            <Card className="glass-card">
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Lock className="w-5 h-5 text-primary" />
-                  Security Settings
+                <CardTitle className="section-title">
+                  Security
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-6">
-                <div className="p-4 rounded-xl bg-secondary/20 space-y-1" role="note">
+                <div className="space-y-1" role="note">
                   <p className="text-sm font-medium">Two-factor authentication</p>
                   <p className="text-sm text-muted-foreground">
                     Not available yet. Your account is protected by your password; use a unique password you don&apos;t use anywhere else.
@@ -434,7 +403,7 @@ export default function Settings() {
                         id="current_password"
                         type="password"
                         placeholder="••••••••"
-                        className="bg-secondary/30"
+                        
                         value={currentPassword}
                         onChange={(e) => setCurrentPassword(e.target.value)}
                       />
@@ -445,7 +414,7 @@ export default function Settings() {
                         id="new_password"
                         type="password"
                         placeholder="••••••••"
-                        className="bg-secondary/30"
+                        
                         value={newPassword}
                         onChange={(e) => setNewPassword(e.target.value)}
                       />
@@ -456,7 +425,7 @@ export default function Settings() {
                         id="confirm_password"
                         type="password"
                         placeholder="••••••••"
-                        className="bg-secondary/30"
+                        
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
                       />
@@ -472,12 +441,11 @@ export default function Settings() {
               </CardContent>
             </Card>
 
-            {/* Danger Zone */}
+            {/* Delete account */}
             <Card className="border-destructive/30 bg-destructive/5">
               <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-destructive">
-                  <AlertTriangle className="w-5 h-5" />
-                  Danger Zone
+                <CardTitle className="section-title text-destructive">
+                  Delete account
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -494,8 +462,8 @@ export default function Settings() {
                 </div>
               </CardContent>
             </Card>
-          </TabsContent>
-        </Tabs>
+          </section>
+        </div>
       </div>
     </AppLayout>
   );

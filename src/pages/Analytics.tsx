@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Download } from "lucide-react";
+import { Download } from "lucide-react";
 import { Link } from "react-router-dom";
+import { AdminTitle } from "@/components/layout/AdminTitle";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
+import { FilterMenu } from "@/components/ui/filter-menu";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { activeChapterId } from "@/lib/active-chapter";
@@ -47,31 +49,30 @@ const Analytics = () => {
   const lowest = [...(data?.attendance ?? [])].filter((a) => a.rate !== null).sort((a, b) => a.rate - b.rate);
   const nameOf = (id: string) => people.find((p) => p.user_id === id)?.full_name ?? "Member";
   const stats: [string, string | number][] = r ? [["Members", r.members], ["Alumni", r.alumni], ["Joined", r.joined], ["Events held", r.events], ["Average turnout", r.average ?? "–"], ["Guests", r.guests], ["Attendance", percent(r.rate)], ["Tasks finished", r.tasks.done], ["Tasks overdue", r.tasks.overdue]] : [];
-  const heading = "py-2 text-base font-semibold";
+  const heading = "section-title py-2";
 
   return (
     <AppLayout>
       <div className="mx-auto max-w-3xl space-y-6">
-        <div>
-          {(hasRole("admin") || hasRole("e_board")) && <Button variant="ghost" className="-ml-3 h-11" asChild><Link to="/admin"><ArrowLeft className="mr-2 h-5 w-5" />Administration</Link></Button>}
-          <div className="flex min-h-11 items-center justify-between gap-2"><h1 className="text-2xl font-bold">Analytics</h1>
-            {allowed && <select aria-label="Period" value={days} onChange={(e) => setDays(e.target.value)} className="h-11 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{Object.entries(PERIODS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>}</div>
+        <div className="flex min-h-11 items-center justify-between gap-2">
+          {hasRole("admin") || hasRole("e_board") ? <AdminTitle>Analytics</AdminTitle> : <h1 className="page-title">Analytics</h1>}
+          {allowed && <FilterMenu sections={[{ label: "Period", value: days, onChange: setDays, options: Object.entries(PERIODS) }]} />}
         </div>
         {!allowed ? <p className="text-muted-foreground">You don't have access to analytics.</p>
           : isError ? <div role="alert" className="flex items-center justify-between"><p className="font-medium">Could not load analytics</p><Button variant="outline" className="h-11" onClick={() => refetch()}>Retry</Button></div>
           : !r ? <div className="h-64 animate-pulse rounded-lg bg-muted/50" role="status" aria-label="Loading" /> : (
             <>
-              <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-lg border border-border bg-border">{stats.map(([label, value]) => <div key={label} className="bg-background p-3"><dt className="text-sm text-muted-foreground">{label}</dt><dd className="text-2xl font-bold tabular-nums">{value}</dd></div>)}</dl>
+              <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-2xl border border-border bg-border">{stats.map(([label, value]) => <div key={label} className="bg-card p-3"><dt className="text-sm text-muted-foreground">{label}</dt><dd className="text-2xl font-bold tabular-nums">{value}</dd></div>)}</dl>
               <section><h2 className={heading}>By month</h2>
-                <table className="w-full text-sm"><thead><tr className="text-left text-muted-foreground"><th className="py-2 font-normal">Month</th><th className="font-normal">Events</th><th className="font-normal">Turnout</th><th className="w-2/5 font-normal">Attendance</th></tr></thead>
+                <div className="panel px-4"><table className="w-full text-sm"><thead><tr className="text-left text-muted-foreground"><th className="py-2 font-normal">Month</th><th className="font-normal">Events</th><th className="font-normal">Turnout</th><th className="w-2/5 font-normal">Attendance</th></tr></thead>
                   <tbody>{r.months.map((m) => <tr key={m.month} className="border-t border-border"><td className="py-3 font-medium">{new Date(`${m.month}-15T12:00`).toLocaleDateString("en-US", { month: "short", year: "numeric" })}</td><td className="tabular-nums">{m.events}</td><td className="tabular-nums">{m.present}</td>
-                    <td><span className="flex items-center gap-2"><span className="flex-1"><Meter value={m.rate} label={percent(m.rate)} /></span><span className="w-12 text-right tabular-nums">{percent(m.rate)}</span></span></td></tr>)}</tbody></table>
+                    <td><span className="flex items-center gap-2"><span className="flex-1"><Meter value={m.rate} label={percent(m.rate)} /></span><span className="w-12 text-right tabular-nums">{percent(m.rate)}</span></span></td></tr>)}</tbody></table></div>
               </section>
-              {r.requirements.length > 0 && <section><h2 className={heading}>Objectives</h2><ul className="divide-y divide-border">{r.requirements.map((q) => <li key={q.id} className="space-y-1.5 py-3"><Link to={`/admin/objectives/${q.id}`} className="flex justify-between gap-3 font-medium underline-offset-4 hover:underline"><span className="truncate">{q.title}</span><span className="shrink-0 tabular-nums text-muted-foreground">{q.met} of {q.total}</span></Link><Meter value={q.total ? (100 * q.met) / q.total : 0} label={`${q.met} of ${q.total} done`} /></li>)}</ul></section>}
-              {r.committees.length > 0 && <section><h2 className={heading}>Committees</h2><ul className="divide-y divide-border">{r.committees.map((c) => <li key={c.name} className="flex min-h-12 items-center justify-between gap-3 py-2"><span className="truncate font-medium">{c.name}</span><span className="shrink-0 text-sm text-muted-foreground">{c.members} members · {c.done} done · {c.open} open</span></li>)}</ul></section>}
+              {r.requirements.length > 0 && <section><h2 className={heading}>Objectives</h2><ul className="panel divide-y divide-border px-4">{r.requirements.map((q) => <li key={q.id} className="space-y-1.5 py-3"><Link to={`/admin/objectives/${q.id}`} className="flex justify-between gap-3 font-medium underline-offset-4 hover:underline"><span className="truncate">{q.title}</span><span className="shrink-0 tabular-nums text-muted-foreground">{q.met} of {q.total}</span></Link><Meter value={q.total ? (100 * q.met) / q.total : 0} label={`${q.met} of ${q.total} done`} /></li>)}</ul></section>}
+              {r.committees.length > 0 && <section><h2 className={heading}>Committees</h2><ul className="panel divide-y divide-border px-4">{r.committees.map((c) => <li key={c.name} className="flex min-h-12 items-center justify-between gap-3 py-2"><span className="truncate font-medium">{c.name}</span><span className="shrink-0 text-sm text-muted-foreground">{c.members} members · {c.done} done · {c.open} open</span></li>)}</ul></section>}
               {lowest.length > 0 && <section><div className="flex items-center justify-between"><h2 className={heading}>Attendance by member</h2>
                 <Button variant="ghost" size="icon" className="h-11 w-11" aria-label="Export attendance to a spreadsheet" onClick={() => downloadCsv("attendance.csv", [["Name", "Rate", "Attended", "Eligible", "Excused"], ...lowest.map((a) => [nameOf(a.user_id), percent(a.rate), a.attended, a.eligible, a.excused])])}><Download className="h-5 w-5" /></Button></div>
-                <ul className="divide-y divide-border">{lowest.map((a) => <li key={a.user_id} className="flex min-h-12 items-center justify-between gap-3 py-2"><span className="truncate font-medium">{nameOf(a.user_id)}</span><span className="shrink-0 text-sm tabular-nums text-muted-foreground">{percent(a.rate)} · {a.attended} of {a.eligible}{a.excused ? `, ${a.excused} excused` : ""}</span></li>)}</ul></section>}
+                <ul className="panel divide-y divide-border px-4">{lowest.map((a) => <li key={a.user_id} className="flex min-h-12 items-center justify-between gap-3 py-2"><span className="truncate font-medium">{nameOf(a.user_id)}</span><span className="shrink-0 text-sm tabular-nums text-muted-foreground">{percent(a.rate)} · {a.attended} of {a.eligible}{a.excused ? `, ${a.excused} excused` : ""}</span></li>)}</ul></section>}
             </>
           )}
       </div>

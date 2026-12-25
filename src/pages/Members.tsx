@@ -86,7 +86,7 @@ function ManagePerson({ person, onSaved }: { person: Person; onSaved: () => void
       {hasMembership && (
         <div className="space-y-1.5">
           <Label htmlFor="person-title">Office or title</Label>
-          <Input id="person-title" className="h-11" list="offices" maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} />
+          <Input id="person-title" list="offices" maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} />
           <datalist id="offices">{OFFICES.map((o) => <option key={o} value={o} />)}</datalist>
         </div>
       )}
@@ -100,7 +100,7 @@ function ManagePerson({ person, onSaved }: { person: Person; onSaved: () => void
           <Switch id="person-lead" checked={wantsLead} onCheckedChange={setLeads} />
         </div>
       )}
-      <Button type="submit" disabled={!changed || saving} className="h-11 w-full bg-crimson text-crimson-foreground hover:bg-crimson/90">{saving ? "Saving…" : "Save"}</Button>
+      <div className="sheet-footer"><Button type="submit" disabled={!changed || saving} className="h-11 w-full bg-crimson text-crimson-foreground hover:bg-crimson/90">{saving ? "Saving…" : "Save"}</Button></div>
     </form>
   );
 }
@@ -116,7 +116,7 @@ function PersonDialog({ person, onClose }: { person: Person | null; onClose: () 
   const linkedin = person.linkedin_url && /^https:\/\//i.test(person.linkedin_url) ? person.linkedin_url : null;
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader className="flex-row items-center gap-4 space-y-0 text-left">
           <AlumniAvatar alum={person} className="h-16 w-16 shrink-0" />
           <div className="min-w-0">
@@ -166,7 +166,7 @@ const Members = () => {
     <AppLayout>
       <div className="mx-auto max-w-3xl space-y-4">
         <div className="flex min-h-11 items-center justify-between gap-2">
-          <h1 className="text-2xl font-bold">Members</h1>
+          <h1 className="page-title">Members</h1>
           {view === "alumni" && (hasRole("admin") || hasRole("e_board")) && (
             <CreateAlumniDialog><Button className="h-11 bg-crimson text-crimson-foreground hover:bg-crimson/90"><Plus className="mr-1 h-5 w-5" />Alumni</Button></CreateAlumniDialog>
           )}

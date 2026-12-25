@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Shield } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -52,15 +51,12 @@ export function PrivacySettingsCard() {
   });
 
   return (
-    <Card className="glass-card border-0">
+    <Card className="glass-card ">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Shield className="w-5 h-5 text-primary" aria-hidden="true" />
-          Privacy Settings
-        </CardTitle>
+        <CardTitle>Privacy</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="flex items-center justify-between gap-4 p-4 rounded-xl bg-secondary/20">
+        <div className="flex items-center justify-between gap-4">
           <div className="space-y-0.5">
             <Label htmlFor="privacy_phone_public">Show phone number to members</Label>
             <p className="text-sm text-muted-foreground">E-Board and admins can always see it.</p>
@@ -73,11 +69,11 @@ export function PrivacySettingsCard() {
           />
         </div>
         {isError && <p className="text-sm text-destructive">Couldn't load your privacy settings.</p>}
-        <div className="p-4 rounded-xl bg-secondary/20 space-y-1">
+        <div className="space-y-1">
           <p className="text-sm font-medium">Email address</p>
           <p className="text-sm text-muted-foreground">Visible only to E-Board and admins.</p>
         </div>
-        <div className="p-4 rounded-xl bg-secondary/20 space-y-1">
+        <div className="space-y-1">
           <p className="text-sm font-medium">Profile</p>
           <p className="text-sm text-muted-foreground">
             Your name, photo, line, committee and career details are visible to signed-in chapter members.

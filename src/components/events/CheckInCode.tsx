@@ -95,7 +95,7 @@ export function CheckInCode({ event, zone }: { event: ChapterEvent; zone: string
       <DialogTrigger asChild>
         <Button className="h-12 w-full bg-crimson text-crimson-foreground hover:bg-crimson/90"><QrCode className="mr-2 h-5 w-5" />Show check-in code</Button>
       </DialogTrigger>
-      <DialogContent hideClose className="flex h-[100dvh] max-w-none flex-col items-center justify-center rounded-none border-0 p-6 sm:rounded-none">
+      <DialogContent hideClose fullScreen className="flex flex-col items-center justify-center bg-background p-6">
         <DialogClose asChild>
           <Button variant="ghost" size="icon" aria-label="Close" className="absolute right-3 top-[calc(0.75rem+env(safe-area-inset-top))] h-11 w-11"><X className="h-6 w-6" /></Button>
         </DialogClose>

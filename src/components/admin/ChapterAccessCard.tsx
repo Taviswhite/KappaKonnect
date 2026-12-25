@@ -51,7 +51,7 @@ export function ChapterAccessCard() {
   if (!data) return null;
 
   return (
-    <section aria-label="Joining" className="rounded-lg border border-border p-4 space-y-4">
+    <section aria-label="Joining" className="panel space-y-4 p-4">
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm font-medium">Join code</span>
         <code className="text-lg tracking-widest">{data.code}</code>

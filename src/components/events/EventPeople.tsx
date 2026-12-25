@@ -68,7 +68,7 @@ export function Roster({ event, zone }: { event: ChapterEvent; zone: string }) {
     <div className="space-y-4">
       <Stats items={[["Present", rows.filter((r) => r.status === "present").length], ["Expected", rows.filter((r) => r.expected).length], ["Excused", rows.filter((r) => r.status === "excused").length]]} />
       <div className="flex gap-2">
-        <Input className="h-11" type="search" aria-label="Search members" placeholder="Search" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <Input type="search" aria-label="Search members" placeholder="Search" value={search} onChange={(e) => setSearch(e.target.value)} />
         <Button variant="outline" size="icon" className="h-11 w-11 shrink-0" aria-label="Export attendance" disabled={!rows.length} onClick={() =>
           downloadCsv("attendance.csv", [["Name", "Expected", "Status", "Checked in", "Method", "Reason"],
             ...rows.map((r) => [r.full_name, r.expected ? "Yes" : "No", STATUS[r.status], r.checked_in_at ? formatIn(r.checked_in_at, zone, { dateStyle: "short", timeStyle: "short" }) : "", r.method, r.reason])])}>
@@ -106,9 +106,9 @@ export function Roster({ event, zone }: { event: ChapterEvent; zone: string }) {
             </fieldset>
             <div className="space-y-1.5">
               <Label htmlFor="correction-reason">Reason</Label>
-              <Input id="correction-reason" className="h-11" value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} />
+              <Input id="correction-reason" value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} />
             </div>
-            <Button type="submit" className="h-11 w-full bg-crimson text-crimson-foreground hover:bg-crimson/90" disabled={saving || reason.trim().length < 3}>{saving ? "Saving…" : "Save"}</Button>
+            <div className="sheet-footer"><Button type="submit" className="h-11 w-full bg-crimson text-crimson-foreground hover:bg-crimson/90" disabled={saving || reason.trim().length < 3}>{saving ? "Saving…" : "Save"}</Button></div>
           </form>
         </DialogContent>
       </Dialog>
@@ -187,7 +187,7 @@ export function Guests({ event, zone }: { event: ChapterEvent; zone: string }) {
               {([["name", "Name", "text", 120], ["email", form.here ? "Email (optional)" : "Email", "email", 254], ["organization", "Organization (optional)", "text", 160]] as const).map(([key, label, type, max]) => (
                 <div key={key} className="space-y-1.5">
                   <Label htmlFor={`guest-${key}`}>{label}</Label>
-                  <Input id={`guest-${key}`} type={type} className="h-11" maxLength={max} value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} />
+                  <Input id={`guest-${key}`} type={type} maxLength={max} value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} />
                 </div>
               ))}
               {!form.id && (
@@ -196,7 +196,7 @@ export function Guests({ event, zone }: { event: ChapterEvent; zone: string }) {
                   <Switch id="guest-here" checked={form.here} onCheckedChange={(here) => setForm({ ...form, here })} />
                 </div>
               )}
-              <Button type="submit" className="h-11 w-full bg-crimson text-crimson-foreground hover:bg-crimson/90" disabled={!valid || saving}>{saving ? "Saving…" : "Save"}</Button>
+              <div className="sheet-footer"><Button type="submit" className="h-11 w-full bg-crimson text-crimson-foreground hover:bg-crimson/90" disabled={!valid || saving}>{saving ? "Saving…" : "Save"}</Button></div>
             </form>
           )}
         </DialogContent>

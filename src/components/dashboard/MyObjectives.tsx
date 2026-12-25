@@ -52,7 +52,7 @@ export function MyObjectives() {
       ))}
       {chosen && (
         <Dialog open onOpenChange={(next) => !next && setOpen(null)}>
-          <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
+          <DialogContent className="sm:max-w-md">
             <DialogHeader className="text-left">
               <DialogTitle className="break-words">{chosen.r.title}</DialogTitle>
               <DialogDescription>{statusLabel(chosen.r, chosen.s)} · Due {formatIn(chosen.s.due_at, activeChapter!.timezone, { month: "short", day: "numeric", year: "numeric" })}</DialogDescription>

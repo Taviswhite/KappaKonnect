@@ -62,14 +62,14 @@ function PersonRecords({ r, s, name, onClose }: { r: Requirement; s: Standing; n
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[100dvh] overflow-y-auto sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader><DialogTitle>{name}</DialogTitle><DialogDescription>{amountLabel(r, s.value === null ? null : Number(s.value))}. Changes are recorded with your name and reason.</DialogDescription></DialogHeader>
         <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void add(); }}>
           <div role="group" aria-label="Change" className="flex gap-2">{kinds.map(([k, l]) => <Button key={k} type="button" variant="outline" aria-pressed={kind === k} onClick={() => { setKind(k); setValue(""); }} className={cn("h-11 flex-1", kind === k && "border-crimson bg-crimson text-crimson-foreground hover:bg-crimson/90 hover:text-crimson-foreground")}>{l}</Button>)}</div>
-          {kind === "credit" && <div className="space-y-1.5"><Label htmlFor="record-amount">Amount{r.unit ? ` (${r.unit})` : ""}</Label><Input id="record-amount" type="number" inputMode="decimal" step="any" min={0} className="h-11" value={value} onChange={(e) => setValue(e.target.value)} /></div>}
-          {kind === "extend" && <div className="space-y-1.5"><Label htmlFor="record-due">New due date</Label><Input id="record-due" type="date" className="h-11" value={value} onChange={(e) => setValue(e.target.value)} /></div>}
-          <div className="space-y-1.5"><Label htmlFor="record-note">Reason</Label><Input id="record-note" className="h-11" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} /></div>
-          <Button type="submit" disabled={!ready || saving} className="h-11 w-full bg-crimson text-crimson-foreground hover:bg-crimson/90">Save</Button>
+          {kind === "credit" && <div className="space-y-1.5"><Label htmlFor="record-amount">Amount{r.unit ? ` (${r.unit})` : ""}</Label><Input id="record-amount" type="number" inputMode="decimal" step="any" min={0} value={value} onChange={(e) => setValue(e.target.value)} /></div>}
+          {kind === "extend" && <div className="space-y-1.5"><Label htmlFor="record-due">New due date</Label><Input id="record-due" type="date" value={value} onChange={(e) => setValue(e.target.value)} /></div>}
+          <div className="space-y-1.5"><Label htmlFor="record-note">Reason</Label><Input id="record-note" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} /></div>
+          <div className="sheet-footer"><Button type="submit" disabled={!ready || saving} className="h-11 w-full bg-crimson text-crimson-foreground hover:bg-crimson/90">Save</Button></div>
         </form>
         {records.length > 0 && (
           <ul className="divide-y divide-border border-t border-border">
@@ -120,15 +120,15 @@ const AdminObjective = () => {
           <Button variant="ghost" className="-ml-3 h-11" asChild><Link to="/admin/objectives"><ArrowLeft className="mr-2 h-5 w-5" />Objectives</Link></Button>
           <RequirementDialog requirement={r}><Button variant="outline" className="h-11"><Pencil className="mr-2 h-4 w-4" />Edit</Button></RequirementDialog>
         </div>
-        <div className="space-y-1"><h1 className="break-words text-2xl font-bold">{r.title}</h1><p className="text-muted-foreground">{[REQUIREMENT_KINDS[r.kind as keyof typeof REQUIREMENT_KINDS], `${date(r.starts_at)} – ${date(r.due_at)}`, r.term, r.archived_at ? "Archived" : null].filter(Boolean).join(" · ")}</p>{r.description && <p className="whitespace-pre-line break-words pt-2">{r.description}</p>}</div>
-        <dl className="grid grid-cols-4 divide-x divide-border rounded-lg border border-border">
+        <div className="space-y-1"><h1 className="page-title">{r.title}</h1><p className="text-muted-foreground">{[REQUIREMENT_KINDS[r.kind as keyof typeof REQUIREMENT_KINDS], `${date(r.starts_at)} – ${date(r.due_at)}`, r.term, r.archived_at ? "Archived" : null].filter(Boolean).join(" · ")}</p>{r.description && <p className="whitespace-pre-line break-words pt-2">{r.description}</p>}</div>
+        <dl className="grid grid-cols-4 panel divide-x divide-border">
           {(["met", "open", "missed", "exempt"] as const).map((k) => <div key={k} className="p-3"><dt className="text-sm text-muted-foreground">{{ met: "Done", open: "Open", missed: "Missed", exempt: "Exempt" }[k]}</dt><dd className="text-2xl font-bold tabular-nums">{standings.filter((s) => s.status === k).length}</dd></div>)}
         </dl>
         <section>
-          <div className="flex min-h-11 items-center justify-between"><h2 className="text-base font-semibold">Members</h2>
+          <div className="flex min-h-11 items-center justify-between"><h2 className="section-title">Members</h2>
             <Button variant="ghost" size="icon" className="h-11 w-11" aria-label="Export to a spreadsheet" onClick={() => downloadCsv(`${r.title}.csv`, [["Name", "Progress", "Status", "Due"], ...rows.map(({ s, name }) => [name, amountLabel(r, s.value === null ? null : Number(s.value)), statusLabel(r, s), date(s.due_at)])])}><Download className="h-5 w-5" /></Button></div>
           {rows.length === 0 && <p className="py-4 text-muted-foreground">Nobody yet</p>}
-          <ul className="divide-y divide-border">
+          <ul className="panel divide-y divide-border px-4">
             {rows.map(({ s, name }) => (
               <li key={s.user_id}><button type="button" onClick={() => setOpen(s.user_id)} className="flex min-h-14 w-full items-center justify-between gap-3 py-2 text-left transition-colors hover:bg-muted/50">
                 <span className="min-w-0"><span className="block truncate font-medium">{name}</span><span className="block text-sm text-muted-foreground">{amountLabel(r, s.value === null ? null : Number(s.value))}{s.due_at !== r.due_at && ` · Due ${date(s.due_at)}`}</span></span>

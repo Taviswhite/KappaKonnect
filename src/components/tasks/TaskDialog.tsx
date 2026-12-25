@@ -16,7 +16,7 @@ import { useCan } from "@/lib/permissions";
 import { PRIORITY, isDone, taskError, useTaskActions, useTasks, type Task } from "@/lib/tasks";
 import { toZonedInput, zoneLabel, zonedInputToIso } from "@/lib/time";
 
-const selectClass = "h-11 w-full rounded-md border border-input bg-background px-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm";
+const selectClass = "field";
 interface Values { title: string; description: string; assigned_to: string; committee_id: string; due: string; priority: string; repeats: string; event_id: string; blocked_by: string }
 export interface TaskDefaults { parent_id?: string; committee_id?: string | null; event_id?: string }
 
@@ -74,19 +74,19 @@ function TaskForm({ task, defaults = {}, onDone }: { task?: Task; defaults?: Tas
   return (
     <form onSubmit={save} noValidate className="space-y-4">
       <div className="space-y-1.5"><Label htmlFor="task-title">Task</Label>
-        <Input id="task-title" className="h-11" maxLength={200} aria-invalid={!!errors.title} aria-describedby={errors.title ? "task-title-error" : undefined} {...register("title", { validate: (x) => !!x.trim() || "Enter a name for the task" })} />
+        <Input id="task-title" maxLength={200} aria-invalid={!!errors.title} aria-describedby={errors.title ? "task-title-error" : undefined} {...register("title", { validate: (x) => !!x.trim() || "Enter a name for the task" })} />
         {errors.title && <p id="task-title-error" role="alert" className="text-sm text-destructive">{errors.title.message}</p>}</div>
       <div className="space-y-1.5"><Label htmlFor="task-description">Details</Label><Textarea id="task-description" rows={3} maxLength={4000} {...register("description")} /></div>
       {committees.length > 0 && choice("committee_id", "Committee", "None", committees.map((c) => [c.id, c.name]))}
       {choice("assigned_to", "Assigned to", committee ? "Anyone on the committee" : "Nobody yet", assignable.map((p) => [p.user_id!, p.user_id === user!.id ? `${p.full_name} (you)` : p.full_name]))}
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-1.5"><Label htmlFor="task-due">Due ({zoneLabel(due ? new Date(`${due}Z`).toISOString() : new Date().toISOString(), zone)})</Label><Input id="task-due" type="datetime-local" className="h-11" {...register("due")} /></div>
+        <div className="space-y-1.5"><Label htmlFor="task-due">Due ({zoneLabel(due ? new Date(`${due}Z`).toISOString() : new Date().toISOString(), zone)})</Label><Input id="task-due" type="datetime-local" {...register("due")} /></div>
         {choice("priority", "Priority", "", Object.entries(PRIORITY))}
         {!parentId && choice("repeats", "Repeats", "Never", [["weekly", "Every week"], ["monthly", "Every month"]])}
         {(events.length > 0 || task?.event_id) && choice("event_id", "Event", "None", events.map((e) => [e.id, e.title]))}
       </div>
       {tasks.some((t) => !isDone(t) && t.id !== task?.id) && choice("blocked_by", "Waits for", "Nothing", tasks.filter((t) => t.id !== task?.id && t.id !== parentId && (!isDone(t) || t.id === task?.blocked_by)).map((t) => [t.id, t.title]))}
-      <Button type="submit" disabled={isSubmitting} className="h-11 w-full bg-crimson text-crimson-foreground hover:bg-crimson/90">{isSubmitting ? "Saving…" : task ? "Save" : "Add task"}</Button>
+      <div className="sheet-footer"><Button type="submit" disabled={isSubmitting} className="h-11 w-full bg-crimson text-crimson-foreground hover:bg-crimson/90">{isSubmitting ? "Saving…" : task ? "Save" : "Add task"}</Button></div>
     </form>
   );
 }
@@ -98,7 +98,7 @@ export function TaskDialog({ children, task, defaults, onClose }: { children?: R
   return (
     <Dialog open={children ? open : true} onOpenChange={change}>
       {children && <DialogTrigger asChild>{children}</DialogTrigger>}
-      <DialogContent className="max-h-[100dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent>
         <DialogHeader><DialogTitle>{task ? "Edit task" : defaults?.parent_id ? "New subtask" : "New task"}</DialogTitle><DialogDescription className="sr-only">Task details</DialogDescription></DialogHeader>
         <TaskForm task={task} defaults={defaults} onDone={() => change(false)} />
       </DialogContent>

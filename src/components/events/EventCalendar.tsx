@@ -72,7 +72,7 @@ export function EventCalendar({ events, zone, day, onDay, children }: {
       {shownDays.length === 0 && <p className="py-4 text-muted-foreground">No events this week</p>}
       {shownDays.map((key) => (
         <section key={key}>
-          <h2 className="border-b-2 border-crimson py-2 text-base font-semibold">{heading(dateOf(key))}</h2>
+          <h2 className="section-title py-2">{heading(dateOf(key))}</h2>
           {children(byDay.get(key) ?? [])}
         </section>
       ))}

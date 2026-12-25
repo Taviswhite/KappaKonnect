@@ -53,12 +53,12 @@ const JoinChapter = () => {
       <div className="w-full max-w-sm space-y-6">
         {pendingName ? (
           <div role="status" className="space-y-2">
-            <h1 className="text-2xl font-display font-bold">Request sent</h1>
+            <h1 className="page-title">Request sent</h1>
             <p className="text-sm text-muted-foreground">{pendingName} needs to approve you.</p>
           </div>
         ) : (
           <form onSubmit={onSubmit} className="space-y-4">
-            <h1 className="text-2xl font-display font-bold">Join your chapter</h1>
+            <h1 className="page-title">Join your chapter</h1>
             <div className="space-y-2">
               <Label htmlFor="join-code">Chapter code</Label>
               <Input

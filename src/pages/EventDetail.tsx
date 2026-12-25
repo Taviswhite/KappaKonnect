@@ -138,7 +138,7 @@ const EventDetail = () => {
                 <img src={cover} alt="" className="aspect-[16/9] w-full object-cover" />
               </button>
             </DialogTrigger>
-            <DialogContent className="h-[100dvh] max-w-none rounded-none border-0 bg-black p-0 text-white sm:rounded-none">
+            <DialogContent fullScreen className="bg-black text-white">
               <DialogTitle className="sr-only">{event.title}</DialogTitle>
               <DialogDescription className="sr-only">Event image</DialogDescription>
               <img src={flyer ?? cover} alt={`Flyer for ${event.title}`} className="h-full w-full object-contain" />
@@ -192,7 +192,7 @@ const EventDetail = () => {
         <EventTasks eventId={event.id} canAdd={canManage && !cancelled} />
 
         {canManage && (
-          <section className="space-y-4 border-t-2 border-crimson pt-4">
+          <section className="space-y-4 border-t border-border pt-4">
             <h2 className="text-base font-semibold">Organizer</h2>
             {!cancelled && (!ended || checkInWindowOpen(event)) && <CheckInCode event={event} zone={zone} />}
             <Tabs defaultValue="members">

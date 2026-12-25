@@ -15,20 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { 
-  User, 
-  Camera,
-  Save,
-  Linkedin,
-  GraduationCap,
-  Users,
-  Calendar,
-  Mail,
-  Phone,
-  BookOpen,
-  Briefcase,
-  MapPin,
-} from "lucide-react";
+import { Camera, Save } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
@@ -148,11 +135,11 @@ export default function Profile() {
 
   return (
     <AppLayout>
-      <div className="space-y-6 max-w-4xl mx-auto animate-fade-in">
+      <div className="space-y-6 max-w-2xl mx-auto">
         {/* Header */}
         <div>
-          <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground">
-            My Profile
+          <h1 className="page-title">
+            Profile
           </h1>
         </div>
 
@@ -161,13 +148,13 @@ export default function Profile() {
         {/* Profile Card */}
         <Card className="glass-card overflow-hidden">
           {/* Cover Section */}
-          <div className="h-24 sm:h-32 bg-gradient-to-r from-primary/30 via-primary/20 to-accent/20" />
+          <div className="h-24 bg-muted/60 sm:h-28" />
           
           <CardContent className="relative pt-0">
             {/* Avatar Section */}
             <div className="flex flex-col sm:flex-row items-center sm:items-end gap-4 -mt-12 sm:-mt-16 mb-6">
               <div className="relative">
-                <Avatar className="w-24 h-24 sm:w-32 sm:h-32 border-4 border-background shadow-xl">
+                <Avatar className="w-24 h-24 sm:w-32 sm:h-32 border-4 border-background ">
                   <AvatarImage src={resolveAvatarUrl(profile?.avatar_url) || undefined} />
                   <AvatarFallback className="bg-primary text-primary-foreground text-2xl sm:text-3xl">
                     {profileData.full_name ? getInitials(profileData.full_name) : "?"}
@@ -181,11 +168,11 @@ export default function Profile() {
                 </Button>
               </div>
               <div className="text-center sm:text-left pb-2">
-                <h2 className="text-xl sm:text-2xl font-display font-bold">
+                <h2 className="text-xl font-semibold">
                   {profileData.full_name || "Member"}
                 </h2>
                 <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mt-2">
-                  <Badge className="bg-primary/20 text-primary border-primary/30">
+                  <Badge className="border-gold/50 bg-transparent text-gold">
                     {primaryRole.replace("_", " ").replace(/\b\w/g, (l) => l.toUpperCase())}
                   </Badge>
                   {profileData.chapter && (
@@ -202,9 +189,7 @@ export default function Profile() {
             {/* Bio Section */}
             <div className="space-y-6">
               <div className="space-y-2">
-                <Label htmlFor="bio" className="flex items-center gap-2 text-sm font-medium">
-                  <BookOpen className="w-4 h-4 text-muted-foreground" />
-                  About Me
+                <Label htmlFor="bio">About Me
                 </Label>
                 <Textarea
                   id="bio"
@@ -221,15 +206,12 @@ export default function Profile() {
 
               {/* Basic Info */}
               <div>
-                <h3 className="text-lg font-display font-semibold mb-4 flex items-center gap-2">
-                  <User className="w-5 h-5 text-primary" />
+                <h3 className="section-title mb-4">
                   Basic Information
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="full_name" className="flex items-center gap-2">
-                      <User className="w-4 h-4 text-muted-foreground" />
-                      Full Name
+                    <Label htmlFor="full_name">Full Name
                     </Label>
                     <Input
                       id="full_name"
@@ -242,22 +224,18 @@ export default function Profile() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="email" className="flex items-center gap-2">
-                      <Mail className="w-4 h-4 text-muted-foreground" />
-                      Email
+                    <Label htmlFor="email">Email
                     </Label>
                     <Input
                       id="email"
                       type="email"
                       value={profileData.email}
                       disabled
-                      className="bg-secondary/50 opacity-60"
+                      
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="phone" className="flex items-center gap-2">
-                      <Phone className="w-4 h-4 text-muted-foreground" />
-                      Phone Number
+                    <Label htmlFor="phone">Phone Number
                     </Label>
                     <Input
                       id="phone"
@@ -270,9 +248,7 @@ export default function Profile() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="linkedin_url" className="flex items-center gap-2">
-                      <Linkedin className="w-4 h-4 text-muted-foreground" />
-                      LinkedIn Profile
+                    <Label htmlFor="linkedin_url">LinkedIn Profile
                     </Label>
                     <Input
                       id="linkedin_url"
@@ -291,15 +267,12 @@ export default function Profile() {
 
               {/* Fraternity Info */}
               <div>
-                <h3 className="text-lg font-display font-semibold mb-4 flex items-center gap-2">
-                  <Users className="w-5 h-5 text-accent" />
+                <h3 className="section-title mb-4">
                   Fraternity Information
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="chapter" className="flex items-center gap-2">
-                      <Users className="w-4 h-4 text-muted-foreground" />
-                      Chapter
+                    <Label htmlFor="chapter">Chapter
                     </Label>
                     <Input
                       id="chapter"
@@ -312,9 +285,7 @@ export default function Profile() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="line_name" className="flex items-center gap-2">
-                      <BookOpen className="w-4 h-4 text-muted-foreground" />
-                      Line Name
+                    <Label htmlFor="line_name">Line Name
                     </Label>
                     <Input
                       id="line_name"
@@ -327,9 +298,7 @@ export default function Profile() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="crossing_year" className="flex items-center gap-2">
-                      <Calendar className="w-4 h-4 text-muted-foreground" />
-                      Crossing Year
+                    <Label htmlFor="crossing_year">Crossing Year
                     </Label>
                     <Input
                       id="crossing_year"
@@ -369,8 +338,7 @@ export default function Profile() {
 
               {/* Academic Info */}
               <div>
-                <h3 className="text-lg font-display font-semibold mb-4 flex items-center gap-2">
-                  <GraduationCap className="w-5 h-5 text-primary" />
+                <h3 className="section-title mb-4">
                   Academic Information
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -393,8 +361,7 @@ export default function Profile() {
 
               {/* Career Info */}
               <div>
-                <h3 className="text-lg font-display font-semibold mb-4 flex items-center gap-2">
-                  <Briefcase className="w-5 h-5 text-primary" />
+                <h3 className="section-title mb-4">
                   Career Information
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -435,9 +402,7 @@ export default function Profile() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="location" className="flex items-center gap-2">
-                      <MapPin className="w-4 h-4 text-muted-foreground" />
-                      Location
+                    <Label htmlFor="location">Location
                     </Label>
                     <Input
                       id="location"

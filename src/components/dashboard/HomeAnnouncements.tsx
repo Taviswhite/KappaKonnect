@@ -36,7 +36,7 @@ export function HomeAnnouncements() {
       </HomeList>
       {open && (
         <Dialog open onOpenChange={(next) => !next && void close()}>
-          <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+          <DialogContent>
             <DialogHeader className="text-left">
               <DialogTitle className="break-words">{open.title}</DialogTitle>
               <DialogDescription>{formatIn(open.created_at, activeChapter!.timezone, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</DialogDescription>

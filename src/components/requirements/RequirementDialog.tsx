@@ -15,7 +15,7 @@ import { useDirectory } from "@/lib/directory";
 import { EVENT_KINDS, REQUIREMENT_KINDS, type Requirement } from "@/lib/requirements";
 import { toZonedInput, zonedInputToIso } from "@/lib/time";
 
-const selectClass = "h-11 w-full rounded-md border border-input bg-background px-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm";
+const selectClass = "field";
 interface Values { title: string; description: string; kind: keyof typeof REQUIREMENT_KINDS; target: string; unit: string; event_kind: string; document_id: string; term: string; starts: string; due: string; audience: string; committee_id: string; people: string[] }
 
 function RequirementForm({ requirement: r, onDone }: { requirement?: Requirement; onDone: () => void }) {
@@ -67,7 +67,7 @@ function RequirementForm({ requirement: r, onDone }: { requirement?: Requirement
 
   return (
     <form onSubmit={save} noValidate className="space-y-4">
-      <div className="space-y-1.5"><Label htmlFor="req-title">Name</Label><Input {...aria("title")} className="h-11" maxLength={200} {...register("title", { validate: (x) => !!x.trim() || "Enter a name" })} />{problem("title")}</div>
+      <div className="space-y-1.5"><Label htmlFor="req-title">Name</Label><Input {...aria("title")} maxLength={200} {...register("title", { validate: (x) => !!x.trim() || "Enter a name" })} />{problem("title")}</div>
       <div className="space-y-1.5"><Label htmlFor="req-kind">How it is measured</Label><select {...aria("kind")} className={selectClass} {...register("kind")}>{Object.entries(REQUIREMENT_KINDS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
       {kind === "document" ? (
         <div className="space-y-1.5"><Label htmlFor="req-document_id">Document</Label>
@@ -75,16 +75,16 @@ function RequirementForm({ requirement: r, onDone }: { requirement?: Requirement
       ) : (
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-1.5"><Label htmlFor="req-target">{kind === "attendance" ? "Goal (%)" : "Goal"}</Label>
-            <Input {...aria("target")} type="number" inputMode="decimal" min={1} max={kind === "attendance" ? 100 : 10000} className="h-11" {...register("target", { validate: (x, all) => all.kind === "document" || (Number(x) > 0 && Number(x) <= (all.kind === "attendance" ? 100 : 10000)) || "Enter a number above 0" })} />{problem("target")}</div>
+            <Input {...aria("target")} type="number" inputMode="decimal" min={1} max={kind === "attendance" ? 100 : 10000} {...register("target", { validate: (x, all) => all.kind === "document" || (Number(x) > 0 && Number(x) <= (all.kind === "attendance" ? 100 : 10000)) || "Enter a number above 0" })} />{problem("target")}</div>
           {kind === "events" && <div className="space-y-1.5"><Label htmlFor="req-event_kind">Which events</Label><select {...aria("event_kind")} className={selectClass} {...register("event_kind")}><option value="">Any event</option>{Object.entries(EVENT_KINDS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>}
-          {kind === "manual" && <div className="space-y-1.5"><Label htmlFor="req-unit">Unit</Label><Input {...aria("unit")} className="h-11" maxLength={30} placeholder="hours" {...register("unit")} /></div>}
+          {kind === "manual" && <div className="space-y-1.5"><Label htmlFor="req-unit">Unit</Label><Input {...aria("unit")} maxLength={30} placeholder="hours" {...register("unit")} /></div>}
         </div>
       )}
       <div className="grid grid-cols-2 gap-4">
-        <div className="space-y-1.5"><Label htmlFor="req-starts">Counts from</Label><Input {...aria("starts")} type="date" className="h-11" {...register("starts", { required: "Choose a date" })} />{problem("starts")}</div>
-        <div className="space-y-1.5"><Label htmlFor="req-due">Due</Label><Input {...aria("due")} type="date" className="h-11" {...register("due", { validate: (x, all) => (!x ? "Choose a date" : x >= all.starts || "Must be after the start") })} />{problem("due")}</div>
+        <div className="space-y-1.5"><Label htmlFor="req-starts">Counts from</Label><Input {...aria("starts")} type="date" {...register("starts", { required: "Choose a date" })} />{problem("starts")}</div>
+        <div className="space-y-1.5"><Label htmlFor="req-due">Due</Label><Input {...aria("due")} type="date" {...register("due", { validate: (x, all) => (!x ? "Choose a date" : x >= all.starts || "Must be after the start") })} />{problem("due")}</div>
       </div>
-      <div className="space-y-1.5"><Label htmlFor="req-term">Semester</Label><Input {...aria("term")} className="h-11" maxLength={40} placeholder="Spring 2027" {...register("term")} /></div>
+      <div className="space-y-1.5"><Label htmlFor="req-term">Semester</Label><Input {...aria("term")} maxLength={40} placeholder="Spring 2027" {...register("term")} /></div>
       <div className="space-y-1.5"><Label htmlFor="req-audience">Who it is for</Label><select {...aria("audience")} className={selectClass} {...register("audience")}><option value="all">All members</option>{committees.length > 0 && <option value="committee">A committee</option>}<option value="selected">Certain members</option></select></div>
       {audience === "committee" && <div className="space-y-1.5"><Label htmlFor="req-committee_id">Committee</Label><select {...aria("committee_id")} className={selectClass} {...register("committee_id", { validate: (x, all) => all.audience !== "committee" || !!x || "Choose a committee" })}><option value="">Choose a committee</option>{committees.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>{problem("committee_id")}</div>}
       {audience === "selected" && (
@@ -96,7 +96,7 @@ function RequirementForm({ requirement: r, onDone }: { requirement?: Requirement
         </fieldset>
       )}
       <div className="space-y-1.5"><Label htmlFor="req-description">Details</Label><Textarea {...aria("description")} rows={3} maxLength={2000} {...register("description")} /></div>
-      <Button type="submit" disabled={isSubmitting} className="h-11 w-full bg-crimson text-crimson-foreground hover:bg-crimson/90">{isSubmitting ? "Saving…" : r ? "Save" : "Add objective"}</Button>
+      <div className="sheet-footer"><Button type="submit" disabled={isSubmitting} className="h-11 w-full bg-crimson text-crimson-foreground hover:bg-crimson/90">{isSubmitting ? "Saving…" : r ? "Save" : "Add objective"}</Button></div>
     </form>
   );
 }
@@ -106,7 +106,7 @@ export function RequirementDialog({ children, requirement }: { children: ReactNo
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{children}</DialogTrigger>
-      <DialogContent className="max-h-[100dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent>
         <DialogHeader><DialogTitle>{requirement ? "Edit objective" : "New objective"}</DialogTitle><DialogDescription className="sr-only">Objective details</DialogDescription></DialogHeader>
         <RequirementForm requirement={requirement} onDone={() => setOpen(false)} />
       </DialogContent>

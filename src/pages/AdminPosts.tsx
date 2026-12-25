@@ -99,8 +99,8 @@ const AdminPosts = () => {
         <DialogContent className="sm:max-w-md">
           <DialogHeader><DialogTitle>Reject post</DialogTitle><DialogDescription>The author sees the reason.</DialogDescription></DialogHeader>
           <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void moderate(rejecting!, "reject", reason); }}>
-            <div className="space-y-1.5"><Label htmlFor="reject-reason">Reason (optional)</Label><Input id="reject-reason" className="h-11" maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} /></div>
-            <Button type="submit" className="h-11 w-full bg-crimson text-crimson-foreground hover:bg-crimson/90" disabled={busy}>Reject</Button>
+            <div className="space-y-1.5"><Label htmlFor="reject-reason">Reason (optional)</Label><Input id="reject-reason" maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} /></div>
+            <div className="sheet-footer"><Button type="submit" className="h-11 w-full bg-crimson text-crimson-foreground hover:bg-crimson/90" disabled={busy}>Reject</Button></div>
           </form>
         </DialogContent>
       </Dialog>

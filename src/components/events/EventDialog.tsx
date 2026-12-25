@@ -18,7 +18,6 @@ import { CATEGORIES, MEETING_TYPES, isMeeting, useCanCreateEvents, type ChapterE
 import { removeImages, uploadImage, useImageUrls } from "@/lib/media";
 import { useCommittees } from "@/lib/committees";
 import { deviceTimeZone, timeZones, toZonedInput, zonedInputToIso } from "@/lib/time";
-import { cn } from "@/lib/utils";
 
 interface FormValues {
   kind: string;
@@ -42,7 +41,7 @@ interface FormValues {
 type Place = { lat: number; lng: number } | null;
 
 const selectClass =
-  "h-11 w-full rounded-md border border-input bg-background px-3 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm";
+  "field";
 
 function initialValues(event: ChapterEvent | undefined, zone: string, start?: Date): FormValues {
   const at = (iso: string | null) => (iso ? toZonedInput(iso, zone) : "");
@@ -216,10 +215,10 @@ function EventForm({ event, defaultStart, onDone }: { event?: ChapterEvent; defa
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field id="start" label="Starts" error={errors.start?.message}>
-          <Input {...aria("start")} type="datetime-local" className="h-11" {...register("start", { required: "Enter a start time" })} />
+          <Input {...aria("start")} type="datetime-local" {...register("start", { required: "Enter a start time" })} />
         </Field>
         <Field id="end" label="Ends" error={errors.end?.message}>
-          <Input {...aria("end")} type="datetime-local" className="h-11" {...register("end")} />
+          <Input {...aria("end")} type="datetime-local" {...register("end")} />
         </Field>
       </div>
       <Field id="timezone" label="Time zone">
@@ -290,8 +289,8 @@ function EventForm({ event, defaultStart, onDone }: { event?: ChapterEvent; defa
         <summary className="flex min-h-11 cursor-pointer items-center px-3 text-sm font-medium">Check-in times and location</summary>
         <div className="space-y-4 border-t border-border p-3">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field id="opens" label="Opens" error={errors.opens?.message}><Input {...aria("opens")} type="datetime-local" className="h-11" {...register("opens")} /></Field>
-            <Field id="closes" label="Closes" error={errors.closes?.message}><Input {...aria("closes")} type="datetime-local" className="h-11" {...register("closes")} /></Field>
+            <Field id="opens" label="Opens" error={errors.opens?.message}><Input {...aria("opens")} type="datetime-local" {...register("opens")} /></Field>
+            <Field id="closes" label="Closes" error={errors.closes?.message}><Input {...aria("closes")} type="datetime-local" {...register("closes")} /></Field>
           </div>
           <p className="text-sm text-muted-foreground">Left blank, check-in runs from 30 minutes before the start until 15 minutes after the end.</p>
           {place ? (
@@ -314,7 +313,7 @@ function EventForm({ event, defaultStart, onDone }: { event?: ChapterEvent; defa
         </div>
       </details>
 
-      <div className="sticky -bottom-6 -mx-6 -mb-6 flex gap-3 border-t border-border bg-background p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+      <div className="sheet-footer">
         <Button type="button" variant="outline" className="h-11 flex-1" onClick={onDone}>Cancel</Button>
         <Button type="submit" className="h-11 flex-1 bg-crimson text-crimson-foreground hover:bg-crimson/90" disabled={isSubmitting}>
           {isSubmitting ? "Saving…" : event ? "Save" : "Create"}
@@ -331,7 +330,7 @@ export function EventDialog({ children, event, defaultStart }: { children: React
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{children}</DialogTrigger>
-      <DialogContent className={cn("max-h-[100dvh] overflow-y-auto sm:max-h-[90vh] sm:max-w-xl")}>
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{event ? "Edit event" : "New event"}</DialogTitle>
           <DialogDescription className="sr-only">Event details</DialogDescription>

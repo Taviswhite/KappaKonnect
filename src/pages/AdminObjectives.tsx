@@ -29,7 +29,7 @@ const AdminObjectives = () => {
           <RequirementDialog><Button className="h-11 bg-crimson text-crimson-foreground hover:bg-crimson/90"><Plus className="mr-1 h-5 w-5" />New</Button></RequirementDialog>
         </div>
         {terms.length > 0 && <FilterMenu sections={[{ label: "Semester", value: term, onChange: setTerm, options: [["", "All semesters"], ...terms.map((t): [string, string] => [t, t])] }]} />}
-          <HomeList items={all && current} {...states} empty="No objectives">
+          <HomeList boxed items={all && current} {...states} empty="No objectives">
             {(r) => {
               const people = standings?.filter((s) => s.requirement_id === r.id && s.status !== "exempt") ?? [];
               const met = people.filter((s) => s.status === "met").length;

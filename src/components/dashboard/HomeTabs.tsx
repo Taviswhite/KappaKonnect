@@ -42,10 +42,10 @@ export function HomeTabs({ shown }: { shown: DashboardSectionKey[] }) {
         const { Content } = TABS[key];
         return (
           <TabsContent key={key} value={key}>
+            {key === "announcements" && canPost && <AnnouncementDialog><Button variant="secondary" className="mb-1 w-full"><Plus />New announcement</Button></AnnouncementDialog>}
             <Content />
             <div className="flex items-center justify-between">
               {key === "taskList" && <Button variant="ghost" className="-ml-3 h-11 px-3 text-muted-foreground" asChild><Link to="/tasks">All tasks<ArrowRight className="ml-2 h-4 w-4" /></Link></Button>}
-              {key === "announcements" && canPost && <AnnouncementDialog><Button variant="ghost" className="-mr-3 ml-auto h-11 px-3"><Plus className="mr-1 h-4 w-4" />New</Button></AnnouncementDialog>}
             </div>
           </TabsContent>
         );

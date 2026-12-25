@@ -1,12 +1,15 @@
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
-export function HomeList<T extends { id: string }>({ items, isLoading, isError, onRetry, empty, children }: {
+export function HomeList<T extends { id: string }>({ items, isLoading, isError, onRetry, empty, boxed, children }: {
   items: T[] | undefined;
   isLoading: boolean;
   isError: boolean;
   onRetry: () => void;
   empty: string;
+  /** Inside a card, as on the pages of Administration. */
+  boxed?: boolean;
   children: (item: T) => ReactNode;
 }) {
   if (isLoading) return <div className="h-20 animate-pulse bg-muted/50" role="status" aria-label="Loading" />;
@@ -20,7 +23,7 @@ export function HomeList<T extends { id: string }>({ items, isLoading, isError, 
   }
   if (!items?.length) return <p className="py-4 text-muted-foreground">{empty}</p>;
   return (
-    <ul className="divide-y divide-border">
+    <ul className={cn("divide-y divide-border", boxed && "panel px-4")}>
       {items.map((item) => <li key={item.id}>{children(item)}</li>)}
     </ul>
   );

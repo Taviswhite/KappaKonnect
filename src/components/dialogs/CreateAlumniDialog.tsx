@@ -10,7 +10,6 @@ import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { GraduationCap } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 
 const alumniSchema = z.object({
@@ -112,12 +111,9 @@ export function CreateAlumniDialog({ children }: CreateAlumniDialogProps) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{children}</DialogTrigger>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent>
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <GraduationCap className="w-5 h-5" />
-            Add Alumni
-          </DialogTitle>
+          <DialogTitle>Add alumni</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-2">
@@ -125,8 +121,7 @@ export function CreateAlumniDialog({ children }: CreateAlumniDialogProps) {
             <Input
               id="full_name"
               {...register("full_name")}
-              placeholder="John Doe"
-              className={errors.full_name ? "border-destructive" : ""}
+              placeholder="John Doe" aria-invalid={!!errors.full_name}
             />
             {errors.full_name && <p className="text-sm text-destructive">{errors.full_name.message}</p>}
           </div>
@@ -137,8 +132,7 @@ export function CreateAlumniDialog({ children }: CreateAlumniDialogProps) {
               id="email"
               type="email"
               {...register("email")}
-              placeholder="alumni@example.com"
-              className={errors.email ? "border-destructive" : ""}
+              placeholder="alumni@example.com" aria-invalid={!!errors.email}
             />
             {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
           </div>
@@ -149,8 +143,7 @@ export function CreateAlumniDialog({ children }: CreateAlumniDialogProps) {
               id="graduation_year"
               type="number"
               {...register("graduation_year", { valueAsNumber: true })}
-              placeholder="2020"
-              className={errors.graduation_year ? "border-destructive" : ""}
+              placeholder="2020" aria-invalid={!!errors.graduation_year}
             />
             {errors.graduation_year && <p className="text-sm text-destructive">{errors.graduation_year.message}</p>}
           </div>
@@ -209,8 +202,7 @@ export function CreateAlumniDialog({ children }: CreateAlumniDialogProps) {
             <Input
               id="linkedin_url"
               {...register("linkedin_url")}
-              placeholder="https://linkedin.com/in/username"
-              className={errors.linkedin_url ? "border-destructive" : ""}
+              placeholder="https://linkedin.com/in/username" aria-invalid={!!errors.linkedin_url}
             />
             {errors.linkedin_url && <p className="text-sm text-destructive">{errors.linkedin_url.message}</p>}
           </div>
@@ -220,18 +212,18 @@ export function CreateAlumniDialog({ children }: CreateAlumniDialogProps) {
               type="checkbox"
               id="willing_to_mentor"
               {...register("willing_to_mentor")}
-              className="rounded border-gray-300"
+              className="h-5 w-5 accent-[hsl(var(--crimson))]"
             />
             <Label htmlFor="willing_to_mentor" className="font-normal cursor-pointer">
               Open to mentoring
             </Label>
           </div>
 
-          <div className="flex justify-end gap-3 pt-4">
-            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+          <div className="sheet-footer">
+            <Button type="button" variant="outline" className="flex-1" onClick={() => setOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit" variant="hero" disabled={isSubmitting}>
+            <Button type="submit" className="flex-1" disabled={isSubmitting}>
               {isSubmitting ? "Adding..." : "Add Alumni"}
             </Button>
           </div>

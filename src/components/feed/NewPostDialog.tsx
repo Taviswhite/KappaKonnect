@@ -44,7 +44,7 @@ export function NewPostDialog({ children, event }: { children: ReactNode; event?
   return (
     <Dialog open={open} onOpenChange={(next) => !busy && setOpen(next)}>
       <DialogTrigger asChild>{children}</DialogTrigger>
-      <DialogContent className="max-h-[100dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>{event ? `Photos of ${event.title}` : "New post"}</DialogTitle>
           <DialogDescription>Chapter leaders approve posts before anyone else sees them.</DialogDescription>

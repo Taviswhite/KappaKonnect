@@ -51,7 +51,7 @@ const Events = () => {
     <AppLayout>
       <div className="mx-auto max-w-3xl space-y-4">
         <div className="flex min-h-11 items-center justify-between gap-2">
-          <h1 className="text-2xl font-bold">Events</h1>
+          <h1 className="page-title">Events</h1>
           <EventDialog defaultStart={asCalendar && day ? new Date(`${day}T18:00`) : undefined}>
             <Button className="h-11 bg-crimson text-crimson-foreground hover:bg-crimson/90"><Plus className="mr-1 h-5 w-5" />New</Button>
           </EventDialog>
@@ -83,7 +83,7 @@ const Events = () => {
             {(upcoming.length > 0 || !past.length) && list(upcoming, EMPTY[view])}
             {past.length > 0 && (
               <section>
-                <h2 className="border-b-2 border-crimson py-2 text-base font-semibold">Past</h2>
+                <h2 className="section-title py-2">Past</h2>
                 {list(past, "")}
               </section>
             )}

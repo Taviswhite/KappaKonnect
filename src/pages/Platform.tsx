@@ -94,7 +94,7 @@ function CreateChapterDialog({ onClose, onOpenExisting }: { onClose: () => void;
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto" aria-describedby={undefined}>
+      <DialogContent className="sm:max-w-md" aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>Create chapter</DialogTitle>
         </DialogHeader>
@@ -169,7 +169,7 @@ function ManageChapterDialog({ chapter, onClose }: { chapter: Chapter; onClose: 
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto" aria-describedby={undefined}>
+      <DialogContent aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>{chapter.name}</DialogTitle>
         </DialogHeader>
@@ -321,7 +321,7 @@ const Platform = () => {
               <ArrowLeft className="w-5 h-5" />
             </Link>
           </Button>
-          <h1 className="text-2xl font-display font-bold flex-1">Chapters</h1>
+          <h1 className="page-title flex-1">Chapters</h1>
           <Button className="h-11" onClick={() => setCreating(true)}>
             <Plus className="w-4 h-4 mr-2" />
             Create chapter

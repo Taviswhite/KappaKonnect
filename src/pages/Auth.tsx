@@ -143,7 +143,7 @@ const Auth = () => {
             loading="lazy"
             decoding="async"
           />
-          <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground">KappaKonnect</h1>
+          <h1 className="page-title">KappaKonnect</h1>
           <p className="text-sm sm:text-base text-muted-foreground mt-1">Fraternity Management Portal</p>
         </div>
 
@@ -238,7 +238,7 @@ const Auth = () => {
                     <div className="text-right">
                       <button
                         type="button"
-                        className="text-xs text-primary hover:underline"
+                        className="text-xs text-gold hover:underline"
                         onClick={() => switchMode("forgot")}
                       >
                         Forgot password?
@@ -301,7 +301,7 @@ const Auth = () => {
                 <button
                   type="button"
                   onClick={() => switchMode(mode === "login" ? "signup" : "login")}
-                  className="ml-1 text-primary hover:underline font-medium"
+                  className="ml-1 text-gold hover:underline font-medium"
                 >
                   {mode === "login" ? "Sign up" : "Sign in"}
                 </button>

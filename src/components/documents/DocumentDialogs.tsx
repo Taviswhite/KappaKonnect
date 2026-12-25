@@ -13,7 +13,7 @@ import { useCommittees } from "@/lib/committees";
 import { DOCUMENT_ACCEPT, FOLDER_ACCESS, documentProblem, type Folder } from "@/lib/documents";
 import { useCan } from "@/lib/permissions";
 
-const selectClass = "h-11 w-full rounded-md border border-input bg-background px-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm";
+const selectClass = "field";
 const primary = "h-11 w-full bg-crimson text-crimson-foreground hover:bg-crimson/90";
 const ROLES = { e_board: "E-Board", committee_chairman: "Committee chairs", member: "Members", alumni: "Alumni" };
 
@@ -21,7 +21,7 @@ function Shell({ children, title, open, setOpen, body }: { children?: ReactNode;
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       {children && <DialogTrigger asChild>{children}</DialogTrigger>}
-      <DialogContent className="max-h-[100dvh] overflow-y-auto sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader><DialogTitle>{title}</DialogTitle><DialogDescription className="sr-only">Details</DialogDescription></DialogHeader>
         {body}
       </DialogContent>
@@ -47,7 +47,7 @@ function FolderForm({ folder, onDone }: { folder?: Folder; onDone: () => void })
   });
   return (
     <form onSubmit={save} className="space-y-4">
-      <div className="space-y-1.5"><Label htmlFor="folder-name">Name</Label><Input id="folder-name" className="h-11" maxLength={100} required {...register("name")} /></div>
+      <div className="space-y-1.5"><Label htmlFor="folder-name">Name</Label><Input id="folder-name" maxLength={100} required {...register("name")} /></div>
       <div className="space-y-1.5"><Label htmlFor="folder-access">Who can open it</Label><select id="folder-access" className={selectClass} {...register("access")}>{options.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
       {access === "committee" && <div className="space-y-1.5"><Label htmlFor="folder-committee">Committee</Label><select id="folder-committee" required className={selectClass} {...register("committee_id")}><option value="">Choose a committee</option>{chaired.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>}
       <Button type="submit" disabled={isSubmitting || !watch("name").trim()} className={primary}>{isSubmitting ? "Saving…" : folder ? "Save" : "Add folder"}</Button>
@@ -102,7 +102,7 @@ function UploadForm({ folders, folderId, onDone }: { folders: Folder[]; folderId
           setFile(f);
           if (f && !name) setName(f.name.replace(/\.[^.]+$/, ""));
         }} /></div>
-      <div className="space-y-1.5"><Label htmlFor="doc-name">Name</Label><Input id="doc-name" className="h-11" maxLength={200} value={name} onChange={(e) => setName(e.target.value)} /></div>
+      <div className="space-y-1.5"><Label htmlFor="doc-name">Name</Label><Input id="doc-name" maxLength={200} value={name} onChange={(e) => setName(e.target.value)} /></div>
       <div className="space-y-1.5"><Label htmlFor="doc-folder">Folder</Label><select id="doc-folder" className={selectClass} value={folder} onChange={(e) => { setFolder(e.target.value); setVisibility(""); }}><option value="">No folder</option>{folders.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</select></div>
       <div className="space-y-1.5"><Label htmlFor="doc-visibility">Who can see it</Label>
         <select id="doc-visibility" className={selectClass} value={chosen} onChange={(e) => setVisibility(e.target.value)}>{canPublish && <option value="public">{inside ? `Everyone who can open ${inside.name}` : "Everyone in the chapter"}</option>}<option value="shared">Certain roles</option><option value="private">Only me and chapter leaders</option></select></div>

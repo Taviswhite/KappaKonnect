@@ -42,7 +42,7 @@ function AnnouncementForm({ announcement, onDone }: { announcement?: Announcemen
     <form onSubmit={save} noValidate className="space-y-4">
       <div className="space-y-1.5">
         <Label htmlFor="announcement-title">Title</Label>
-        <Input {...aria("title")} className="h-11" maxLength={200} {...register("title", { validate: (v) => !!v.trim() || "Enter a title" })} />
+        <Input {...aria("title")} maxLength={200} {...register("title", { validate: (v) => !!v.trim() || "Enter a title" })} />
         {problem("title")}
       </div>
       <div className="space-y-1.5">
@@ -52,13 +52,13 @@ function AnnouncementForm({ announcement, onDone }: { announcement?: Announcemen
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="announcement-link">Link (optional)</Label>
-        <Input {...aria("link")} className="h-11" inputMode="url" placeholder="https://"
+        <Input {...aria("link")} inputMode="url" placeholder="https://"
           {...register("link", { validate: (v) => !v.trim() || /^https:\/\/\S+$/i.test(v.trim()) || /^\/[^/]/.test(v.trim()) || "Use a full https:// link" })} />
         {problem("link")}
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="announcement-show">Show on Home</Label>
-        <select id="announcement-show" className="h-11 w-full rounded-md border border-input bg-background px-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm" {...register("show")}>
+        <select id="announcement-show" className="field" {...register("show")}>
           {announcement?.show_until && <option value="keep">Until {formatIn(announcement.show_until, activeChapter!.timezone, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</option>}
           <option value="read">Until each member opens it</option>
           {DAYS.map(([days, label]) => <option key={days} value={days}>{label}</option>)}
@@ -82,7 +82,7 @@ export function AnnouncementDialog({ children, announcement, onClose }: { childr
   return (
     <Dialog open={children ? open : true} onOpenChange={change}>
       {children && <DialogTrigger asChild>{children}</DialogTrigger>}
-      <DialogContent className="max-h-[100dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>{announcement ? "Edit announcement" : "New announcement"}</DialogTitle>
           <DialogDescription className="sr-only">Announcement details</DialogDescription>

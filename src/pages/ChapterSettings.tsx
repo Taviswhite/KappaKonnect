@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Plus, Trash2 } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { ChapterAccessCard } from "@/components/admin/ChapterAccessCard";
+import { AdminTitle } from "@/components/layout/AdminTitle";
 import { AppLayout } from "@/components/layout/AppLayout";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -19,7 +19,7 @@ import { personById, useDirectory } from "@/lib/directory";
 import { useCan } from "@/lib/permissions";
 import { timeZones } from "@/lib/time";
 
-const selectClass = "h-11 w-full rounded-md border border-input bg-background px-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm";
+const selectClass = "field";
 
 function EventRules() {
   const { refreshChapters } = useAuth();
@@ -58,9 +58,9 @@ function EventRules() {
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5"><Label htmlFor="threshold">Low attendance below (%)</Label>
-          <Input id="threshold" name="threshold" type="number" inputMode="numeric" className="h-11" min={0} max={100} required defaultValue={data.attendance_threshold} /></div>
+          <Input id="threshold" name="threshold" type="number" inputMode="numeric" min={0} max={100} required defaultValue={data.attendance_threshold} /></div>
         <div className="space-y-1.5"><Label htmlFor="retention">Delete guest details after (days)</Label>
-          <Input id="retention" name="retention" type="number" inputMode="numeric" className="h-11" min={1} max={1095} required defaultValue={data.guest_retention_days} /></div>
+          <Input id="retention" name="retention" type="number" inputMode="numeric" min={1} max={1095} required defaultValue={data.guest_retention_days} /></div>
       </div>
       <Button type="submit" disabled={saving} className="h-11 bg-crimson text-crimson-foreground hover:bg-crimson/90">{saving ? "Saving…" : "Save"}</Button>
     </form>
@@ -86,11 +86,11 @@ function Committees() {
   return (
     <div className="space-y-4">
       <form className="flex gap-2" onSubmit={async (e) => { e.preventDefault(); if (await run(supabase.from("committees").insert({ chapter_id: activeChapterId(), name: name.trim() }))) setName(""); }}>
-        <Input aria-label="New committee name" placeholder="New committee" className="h-11" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
+        <Input aria-label="New committee name" placeholder="New committee" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
         <Button type="submit" variant="outline" className="h-11" disabled={!name.trim()}><Plus className="mr-1 h-4 w-4" />Add</Button>
       </form>
       {committees?.map((c) => (
-        <section key={c.id} aria-label={c.name} className="rounded-lg border border-border">
+        <section key={c.id} aria-label={c.name} className="panel">
           <div className="flex items-center justify-between border-b border-border pl-4">
             <h3 className="text-base font-semibold">{c.name}</h3>
             <Button variant="ghost" size="icon" className="h-11 w-11" aria-label={`Delete ${c.name}`} onClick={() => setRemoving(c)}><Trash2 className="h-4 w-4" /></Button>
@@ -135,13 +135,10 @@ const ChapterSettings = () => {
   return (
     <AppLayout>
       <div className="mx-auto max-w-2xl space-y-8">
-        <div>
-          <Button variant="ghost" className="-ml-3 h-11" asChild><Link to="/admin"><ArrowLeft className="mr-2 h-5 w-5" />Administration</Link></Button>
-          <h1 className="text-2xl font-bold">Chapter settings</h1>
-        </div>
-        {isAdmin && <section className="space-y-4"><h2 className="border-b-2 border-crimson py-2 text-base font-semibold">Joining</h2><ChapterAccessCard /></section>}
-        {isAdmin && <section className="space-y-4"><h2 className="border-b-2 border-crimson py-2 text-base font-semibold">Events and attendance</h2><EventRules /></section>}
-        {canManageMembers && <section className="space-y-4"><h2 className="border-b-2 border-crimson py-2 text-base font-semibold">Committees</h2><Committees /></section>}
+        <AdminTitle>Chapter settings</AdminTitle>
+        {isAdmin && <section className="space-y-2"><h2 className="section-title">Joining</h2><ChapterAccessCard /></section>}
+        {isAdmin && <section className="space-y-2"><h2 className="section-title">Events and attendance</h2><div className="panel p-4"><EventRules /></div></section>}
+        {canManageMembers && <section className="space-y-2"><h2 className="section-title">Committees</h2><Committees /></section>}
       </div>
     </AppLayout>
   );

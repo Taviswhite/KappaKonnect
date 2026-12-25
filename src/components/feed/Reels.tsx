@@ -133,8 +133,8 @@ export function Reels({ posts, start = 0, startMedia = 0, canAdd, onClose }: { p
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent hideClose onOpenAutoFocus={(e) => { e.preventDefault(); scroller.current?.focus(); }}
-        className="block h-[100dvh] max-w-none overflow-hidden rounded-none border-0 bg-black p-0 text-white sm:rounded-none">
+      <DialogContent hideClose fullScreen onOpenAutoFocus={(e) => { e.preventDefault(); scroller.current?.focus(); }}
+        className="block overflow-hidden bg-black text-white">
         <DialogTitle className="sr-only">Chapter posts</DialogTitle>
         <DialogDescription className="sr-only">Tap the right side for the next one and the left side for the one before</DialogDescription>
         <div tabIndex={0} aria-label="Posts" role="region"
