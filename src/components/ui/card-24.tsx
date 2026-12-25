@@ -20,8 +20,9 @@ export interface EventCardProps {
   image?: string;
   /** Shown in place of `image`, for example a video. */
   media?: ReactNode;
-  month: string;
-  day: string;
+  /** The date badge, left out when there is no date to show. */
+  month?: string;
+  day?: string;
   time?: string;
   location?: string | null;
   attendees?: { name: string; avatar?: string | null }[];
@@ -51,9 +52,9 @@ export function EventCard({
   // Stretches over the card, so there is one large target and one link to read out.
   const cover = "text-left after:absolute after:inset-0 after:rounded-[inherit] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring";
 
-  const badge = (at: string) => (
+  const badge = month && day && (
     <motion.div initial={still ? false : { opacity: 0, scale: 0.6 }} animate={shown ? { opacity: 1, scale: 1 } : {}} transition={{ type: "spring", stiffness: 260, damping: 18, delay: 0.1 }}
-      className={cn("absolute left-3 flex w-[3.25rem] flex-col items-center overflow-hidden rounded-lg bg-card", at)}>
+      className="absolute left-3 top-3 flex w-[3.25rem] flex-col items-center overflow-hidden rounded-lg bg-card">
       <span className="w-full bg-accent py-0.5 text-center text-[11px] font-semibold uppercase tracking-wide text-accent-foreground">{month}</span>
       <span className="py-1 text-lg font-bold leading-none tabular-nums text-foreground">{day}</span>
     </motion.div>
@@ -66,7 +67,6 @@ export function EventCard({
         className={cn("group relative h-[50svh] min-h-[18rem] w-full overflow-hidden bg-crimson", className)}>
         {media ?? (image && <img src={image} alt="" className="h-full w-full object-cover" />)}
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-black/60 to-transparent" />
-        {badge("top-[calc(4.75rem+env(safe-area-inset-top))]")}
         {/* Covers the whole picture; the text below lets taps through to it. */}
         {to ? <Link to={to} aria-label={title} className={face} /> : <button type="button" onClick={onOpen} aria-label={title} className={face} />}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-4 pb-1 pt-14 text-white lg:px-6">
@@ -88,7 +88,7 @@ export function EventCard({
       <Card className="group relative flex h-full flex-col gap-0 overflow-hidden rounded-2xl border-border p-0 shadow-none">
         <div className={cn("relative w-full shrink-0 overflow-hidden bg-crimson", hasImage ? "h-44" : "h-20", muted && "opacity-60")}>
           {media ?? (image && <img src={image} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-300 ease-out motion-safe:group-hover:scale-105" />)}
-          {badge("top-3")}
+          {badge}
         </div>
         <CardContent className="flex flex-1 flex-col p-5">
           <motion.div variants={content} initial={still ? false : "hidden"} animate={shown ? "visible" : "hidden"} className="flex flex-1 flex-col gap-4">

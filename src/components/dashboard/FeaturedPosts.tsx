@@ -3,19 +3,16 @@ import { Pause, Play } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Reels } from "@/components/feed/Reels";
 import { EventCard } from "@/components/ui/card-24";
-import { useAuth } from "@/contexts/AuthContext";
 import { personById, useDirectory } from "@/lib/directory";
 import { useFeedUrls, usePosts } from "@/lib/feed";
-import { formatIn } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
 const ROTATE_MS = 6000;
 // Cancels the page padding, to reach every edge of the screen.
 const BLEED = "-mx-3 -mt-3 mb-3 sm:-mx-4 sm:-mt-4 md:-mx-6 md:-mt-6";
 
-/** The chapter's photos, on the top half of the screen behind the search bar. Opens into every post, full screen. */
+/** The chapter's photos, on the top half of the screen. Opens into every post, full screen. */
 export function FeaturedPosts() {
-  const { activeChapter } = useAuth();
   const { data: posts, isLoading } = usePosts("featured");
   const { data: all = [] } = usePosts("feed");
   const { data: people = [] } = useDirectory();
@@ -33,13 +30,11 @@ export function FeaturedPosts() {
   }, [playing, open, count, index]);
 
   if (isLoading) return <div className={`${BLEED} h-[50svh] min-h-[18rem] animate-pulse bg-muted/50`} role="status" aria-label="Loading" />;
-  // Room for the search bar, which sits over the photo when there is one.
-  if (!count) return <div className="h-[calc(4rem+env(safe-area-inset-top))]" />;
+  if (!count) return <div className="h-[env(safe-area-inset-top)]" />;
   const post = posts![index % count];
   const cover = post.post_media[0];
   const src = cover && url(cover.path);
   const author = personById(people, post.author_id);
-  const zone = activeChapter!.timezone;
   const move = (by: number) => { setPlaying(false); setIndex((i) => (i + by + count) % count); };
 
   return (
@@ -54,8 +49,6 @@ export function FeaturedPosts() {
           onOpen={() => setOpen(true)}
           image={cover?.kind === "image" ? src : undefined}
           media={cover?.kind === "video" && src ? <video src={src} muted playsInline preload="metadata" className="h-full w-full object-cover" /> : undefined}
-          month={formatIn(post.created_at, zone, { month: "short" })}
-          day={formatIn(post.created_at, zone, { day: "numeric" })}
           attendeeLabel={author?.full_name}
           footer={
             <div className="flex min-h-11 items-center justify-between">

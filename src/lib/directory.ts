@@ -56,7 +56,7 @@ export const OFFICES = [
   "Polemarch", "Vice Polemarch", "Keeper of Records", "Keeper of Exchequer", "Historian", "Strategist", "Lt. Strategist",
 ];
 
-export const MEMBER_VIEWS = { active: "Active", eboard: "E-Board", officers: "Officers", advisors: "Advisors", alumni: "Alumni" } as const;
+export const MEMBER_VIEWS = { active: "All members", eboard: "E-Board", officers: "Officers", advisors: "Advisors", alumni: "Alumni" } as const;
 export type MemberView = keyof typeof MEMBER_VIEWS;
 
 const onEBoard = (p: Person) => p.role === "admin" || p.role === "e_board";
@@ -87,7 +87,7 @@ const byOffice = (a: Person, b: Person) => office(a) - office(b) || a.full_name.
 
 export interface Group { heading: string | null; people: Person[] }
 
-/** People for one tab, already in the sections they are shown in. Searching looks at everyone. */
+/** People for one filter, already in the sections they are shown in. Searching looks at everyone. */
 export function groupPeople(people: Person[], view: MemberView, search = "", committee = ""): Group[] {
   const term = search.trim().toLowerCase();
   const found = people.filter((p) =>
@@ -109,4 +109,15 @@ export function groupPeople(people: Person[], view: MemberView, search = "", com
     { heading: "Officers", people: pick((p) => !onEBoard(p) && isOfficer(p)) },
     { heading: "General members", people: pick((p) => p.role !== "alumni" && !onEBoard(p) && !isOfficer(p)) },
   ];
+}
+
+export interface Leaders { advisors: Person[]; polemarch: Person | undefined; eboard: Person[] }
+
+/** Who heads the members page. Nobody is listed twice, and `rest` is everyone not shown above. */
+export function leadersOf(people: Person[]): Leaders & { rest: Person[] } {
+  const polemarch = people.find((p) => p.role !== "alumni" && p.title?.trim().toLowerCase() === "polemarch");
+  const advisors = people.filter((p) => p.is_advisor && p !== polemarch).sort(byOffice);
+  const eboard = people.filter((p) => onEBoard(p) && p !== polemarch && !p.is_advisor).sort(byOffice);
+  const shown = new Set([polemarch, ...advisors, ...eboard]);
+  return { advisors, polemarch, eboard, rest: people.filter((p) => !shown.has(p)) };
 }

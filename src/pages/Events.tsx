@@ -1,14 +1,14 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, List, Plus, SlidersHorizontal } from "lucide-react";
+import { CalendarDays, List, Plus } from "lucide-react";
 import { EventCalendar } from "@/components/events/EventCalendar";
 import { EventCards } from "@/components/events/EventCards";
 import { EventDialog } from "@/components/events/EventDialog";
 import { HomeList } from "@/components/dashboard/HomeSection";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { FilterMenu } from "@/components/ui/filter-menu";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { activeChapterId } from "@/lib/active-chapter";
@@ -18,8 +18,6 @@ import { cn } from "@/lib/utils";
 const EMPTY: Record<EventView, string> = {
   upcoming: "No upcoming events", meetings: "No meetings", chapter: "No chapter events", past: "No past events", mine: "No RSVPs",
 };
-// Short enough that every tab fits on a phone; the full name is read aloud.
-const TAB: Record<EventView, string> = { upcoming: "Upcoming", meetings: "Meetings", chapter: "Chapter", past: "Past", mine: "RSVPs" };
 
 const Events = () => {
   const { activeChapter } = useAuth();
@@ -59,27 +57,11 @@ const Events = () => {
           </EventDialog>
         </div>
 
-        <nav aria-label="Events shown" className="flex justify-between border-b border-border sm:justify-start sm:gap-6">
-          {(Object.keys(EVENT_VIEWS) as EventView[]).map((key) => (
-            <button key={key} type="button" aria-pressed={view === key} aria-label={EVENT_VIEWS[key]} onClick={() => set("view", key === "upcoming" ? null : key)}
-              className={cn("min-h-11 min-w-11 border-b-2 text-sm font-medium transition-colors",
-                view === key ? "border-crimson text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>
-              {TAB[key]}
-            </button>
-          ))}
-        </nav>
-
         <div className="flex items-center justify-between gap-2">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" className={cn("h-11 min-w-0", type && "border-gold")}><SlidersHorizontal className="mr-2 h-4 w-4 shrink-0" /><span className="truncate">{type || "All types"}</span></Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="min-w-[200px]">
-              <DropdownMenuRadioGroup value={type} onValueChange={(v) => set("type", v || null)}>
-                {["", ...types].map((t) => <DropdownMenuRadioItem key={t} value={t} className="min-h-11">{t || "All types"}</DropdownMenuRadioItem>)}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <FilterMenu sections={[
+            { label: "Show", value: view, onChange: (v) => set("view", v === "upcoming" ? null : v), options: Object.entries(EVENT_VIEWS) },
+            { label: "Type", value: type, onChange: (v) => set("type", v || null), options: [["", "All types"], ...types.map((t): [string, string] => [t, t])] },
+          ]} />
           <div role="group" aria-label="Layout" className="flex shrink-0 overflow-hidden rounded-md border border-input">
             {([["List", List, null], ["Calendar", CalendarDays, "calendar"]] as const).map(([label, Icon, value]) => {
               const active = asCalendar === (value === "calendar");

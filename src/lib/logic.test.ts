@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 import { combinedRate } from "./attendance";
 import { codeFromScan } from "./checkin";
 import { toCsv } from "./csv";
-import { groupPeople, personById, type Person } from "./directory";
+import { groupPeople, leadersOf, personById, type Person } from "./directory";
 import { amountLabel, statusLabel } from "./requirements";
-import { progressOf, tasksInView, type Task } from "./tasks";
+import { progressOf, tasksByDue, tasksInView, type Task } from "./tasks";
 import { eventsInView } from "./events";
 import { detectThreats } from "./threat-detection";
 import { formatRange, toZonedInput, zonedInputToIso } from "./time";
@@ -93,7 +93,13 @@ describe("member groups", () => {
     expect(names("advisors")).toEqual([[null, ["Old"]]]);
     expect(names("alumni")).toEqual([["Fall 2020", ["New"]], ["Spring 1999", ["Old"]]]);
   });
-  it("searches everyone whatever the tab, and filters by committee", () => {
+  it("heads the page with the advisor, Polemarch and E-Board, each person once", () => {
+    const both = [...people, p("Both", "e_board", { is_advisor: true })];
+    const { advisors, polemarch, eboard, rest } = leadersOf(both);
+    expect([advisors, [polemarch!], eboard, rest].map((g) => g.map((x) => x.full_name))).toEqual([["Both", "Old"], ["Pole"], ["Vice"], ["Gen", "Chair", "Titled", "New"]]);
+    expect(leadersOf([p("Gen", "member")]).polemarch).toBeUndefined();
+  });
+  it("searches everyone whatever the filter, and filters by committee", () => {
     expect(names("eboard", "law")).toEqual([[null, ["Old"]]]);
     expect(names("officers", "", "Service")).toEqual([[null, ["Chair"]]]);
   });
@@ -118,8 +124,13 @@ describe("tasks", () => {
     expect(progressOf(tasks, "late")).toEqual({ done: 0, total: 0 });
   });
   it("sorts tasks into views", () => {
-    expect([ids("mine"), ids("overdue"), ids("upcoming"), ids("committee"), ids("created"), ids("done")]).toEqual([["b"], ["late"], ["soon"], ["late"], ["parent"], ["done"]]);
+    expect([ids("mine"), ids("committee"), ids("created"), ids("done")]).toEqual([["b"], ["late"], ["parent"], ["done"]]);
     expect(ids("all")).toEqual(["parent", "late", "soon"]);
+  });
+  it("puts open tasks under how soon they are due, and shows a late subtask", () => {
+    const more = [...tasks, t("far", { due_date: "2027-03-01T12:00:00Z" }), t("lateStep", { parent_id: "parent", due_date: "2026-12-20T12:00:00Z" })];
+    expect(tasksByDue(tasksInView(more, "all", "me", [], now), now).map((g) => [g.heading, g.tasks.map((x) => x.id)]))
+      .toEqual([["Overdue", ["late", "lateStep"]], ["Next 7 days", ["soon"]], ["Later", ["far"]], ["No due date", ["parent"]]]);
   });
 });
 

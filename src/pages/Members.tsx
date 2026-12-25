@@ -5,20 +5,22 @@ import { ChevronRight, Linkedin, Mail, Phone, Plus, Search, Star } from "lucide-
 import { toast } from "sonner";
 import { AlumniAvatar } from "@/components/AlumniAvatar";
 import { CreateAlumniDialog } from "@/components/dialogs/CreateAlumniDialog";
+import { Leadership } from "@/components/members/Leadership";
 import { PersonRole } from "@/components/members/PersonRole";
 import { PersonPermissions } from "@/components/members/PersonPermissions";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { FilterMenu } from "@/components/ui/filter-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { activeChapterId } from "@/lib/active-chapter";
-import { MEMBER_VIEWS, OFFICES, groupPeople, lineName, positionLabel, useDirectory, type MemberView, type Person } from "@/lib/directory";
+import { MEMBER_VIEWS, OFFICES, groupPeople, leadersOf, lineName, positionLabel, useDirectory, type MemberView, type Person } from "@/lib/directory";
 import { useCan } from "@/lib/permissions";
-import { cn, formatCrossingDisplay } from "@/lib/utils";
+import { formatCrossingDisplay } from "@/lib/utils";
 
 const EMPTY: Record<MemberView, string> = {
   active: "No members", eboard: "No E-Board members", officers: "No officers", advisors: "No chapter advisors", alumni: "No alumni",
@@ -140,7 +142,9 @@ const Members = () => {
   const [open, setOpen] = useState<Person | null>(null);
   const { data: people, isLoading, isError, refetch } = useDirectory();
   const committees = [...new Set((people ?? []).flatMap((p) => p.committees))].sort();
-  const groups = groupPeople(people ?? [], view, search, view === "alumni" ? "" : committee).filter((g) => g.people.length > 0);
+  // The pictures head the whole chapter; a search or filter is a plain list.
+  const leaders = people && view === "active" && !committee && !search.trim() ? leadersOf(people) : null;
+  const groups = groupPeople(leaders?.rest ?? people ?? [], view, search, view === "alumni" ? "" : committee).filter((g) => g.people.length > 0);
 
   return (
     <AppLayout>
@@ -151,40 +155,31 @@ const Members = () => {
             <CreateAlumniDialog><Button className="h-11 bg-crimson text-crimson-foreground hover:bg-crimson/90"><Plus className="mr-1 h-5 w-5" />Alumni</Button></CreateAlumniDialog>
           )}
         </div>
-        <nav aria-label="Member groups" className="flex justify-between border-b border-border sm:justify-start sm:gap-6">
-          {Object.entries(MEMBER_VIEWS).map(([key, label]) => (
-            <button key={key} type="button" aria-pressed={view === key}
-              onClick={() => { setSearch(""); setParams(key === "active" ? {} : { view: key }, { replace: true }); }}
-              className={cn("min-h-11 min-w-11 border-b-2 text-sm font-medium transition-colors",
-                view === key ? "border-crimson text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>
-              {label}
-            </button>
-          ))}
-        </nav>
         <div className="flex gap-2">
           <div className="relative min-w-0 flex-1">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <Input type="search" aria-label="Search members" placeholder="Search members" className="h-11 pl-10" value={search} onChange={(e) => setSearch(e.target.value)} />
           </div>
-          {committees.length > 0 && view !== "alumni" && (
-            <select aria-label="Committee" value={committee} onChange={(e) => setCommittee(e.target.value)}
-              className="h-11 max-w-[45%] rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <option value="">All committees</option>
-              {committees.map((c) => <option key={c}>{c}</option>)}
-            </select>
-          )}
+          <FilterMenu className="max-w-[50%]" sections={[
+            { label: "Show", value: view, onChange: (v) => { setSearch(""); setParams(v === "active" ? {} : { view: v }, { replace: true }); }, options: Object.entries(MEMBER_VIEWS) },
+            ...(committees.length > 0 && view !== "alumni"
+              ? [{ label: "Committee", value: committee, onChange: setCommittee, options: [["", "All committees"], ...committees.map((c) => [c, c])] as [string, string][] }] : []),
+          ]} />
         </div>
         {isLoading ? <div className="h-64 animate-pulse rounded-lg bg-muted/50" role="status" aria-label="Loading" />
           : isError ? <div role="alert" className="flex items-center justify-between py-4"><p className="font-medium">Could not load members</p><Button variant="outline" className="h-11" onClick={() => refetch()}>Retry</Button></div>
-          : !groups.length ? <p className="py-8 text-muted-foreground">{search.trim() || committee ? "No matches" : EMPTY[view]}</p>
-          : groups.map((g) => (
+          : !groups.length && !leaders ? <p className="py-8 text-muted-foreground">{search.trim() || committee ? "No matches" : EMPTY[view]}</p>
+          : <>
+            {leaders && <Leadership leaders={leaders} onOpen={setOpen} />}
+            {groups.map((g) => (
             <section key={g.heading ?? "all"}>
               {g.heading && <h2 className="border-b-2 border-crimson py-2 text-base font-semibold">{g.heading}</h2>}
               <ul className="divide-y divide-border">
                 {g.people.map((p) => <li key={p.key}><PersonRow person={p} onOpen={() => setOpen(p)} /></li>)}
               </ul>
             </section>
-          ))}
+            ))}
+          </>}
       </div>
       <PersonDialog person={open} onClose={() => setOpen(null)} />
     </AppLayout>

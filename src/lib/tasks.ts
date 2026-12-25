@@ -9,7 +9,7 @@ export type Task = Tables<"tasks">;
 export const TASK_STATUS = { todo: "To do", in_progress: "In progress", completed: "Done" } as const;
 export type TaskStatus = keyof typeof TASK_STATUS;
 export const PRIORITY = { high: "High", medium: "Medium", low: "Low" } as const;
-export const TASK_VIEWS = { mine: "Mine", overdue: "Overdue", upcoming: "Due soon", committee: "My committees", created: "Created by me", all: "All open", done: "Done" } as const;
+export const TASK_VIEWS = { mine: "My tasks", committee: "My committees", created: "Created by me", all: "All open", done: "Done" } as const;
 export type TaskView = keyof typeof TASK_VIEWS;
 
 export const isDone = (t: Pick<Task, "status">) => t.status === "completed";
@@ -40,19 +40,26 @@ export function progressOf(tasks: Task[], id: string): { done: number; total: nu
 }
 
 export function tasksInView(tasks: Task[], view: TaskView, me: string, myCommittees: string[], now = Date.now()): Task[] {
-  const week = now + 7 * 86_400_000;
   const test: Record<TaskView, (t: Task) => boolean> = {
     mine: (t) => !isDone(t) && t.assigned_to === me,
-    overdue: (t) => isOverdue(t, now),
-    upcoming: (t) => !isDone(t) && !!t.due_date && Date.parse(t.due_date) >= now && Date.parse(t.due_date) <= week,
     committee: (t) => !isDone(t) && !!t.committee_id && myCommittees.includes(t.committee_id),
     created: (t) => !isDone(t) && t.created_by === me,
-    // Subtasks are reached through the task above them.
-    all: (t) => !isDone(t) && !t.parent_id,
+    // Subtasks are reached through the task above them, unless they are late.
+    all: (t) => !isDone(t) && (!t.parent_id || isOverdue(t, now)),
     done: (t) => isDone(t) && !t.parent_id,
   };
   const found = tasks.filter(test[view]);
   return view === "done" ? found.sort((a, b) => (b.completed_at ?? "").localeCompare(a.completed_at ?? "")) : found;
+}
+
+/** Open tasks under the headings that say how soon they are due. */
+export function tasksByDue(tasks: Task[], now = Date.now()): { heading: string; tasks: Task[] }[] {
+  const week = now + 7 * 86_400_000;
+  const at = (t: Task) => (t.due_date ? Date.parse(t.due_date) : null);
+  const groups: [string, (due: number | null) => boolean][] = [
+    ["Overdue", (d) => d !== null && d < now], ["Next 7 days", (d) => d !== null && d >= now && d <= week], ["Later", (d) => d !== null && d > week], ["No due date", (d) => d === null],
+  ];
+  return groups.map(([heading, test]) => ({ heading, tasks: tasks.filter((t) => test(at(t))) })).filter((g) => g.tasks.length > 0);
 }
 
 /** The database explains a refusal in plain words for these codes. */
