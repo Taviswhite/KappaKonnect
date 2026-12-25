@@ -35,6 +35,7 @@ export interface Person {
   location: string | null;
   /** Offered to mentor members. */
   mentoring: boolean;
+  mentoring_note: string | null;
 }
 
 export function useDirectory(enabled = true) {

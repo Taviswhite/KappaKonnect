@@ -1,6 +1,5 @@
-import { Camera, FolderOpen, QrCode } from "lucide-react";
+import { Briefcase, FolderOpen, QrCode } from "lucide-react";
 import { Link } from "react-router-dom";
-import { NewPostDialog } from "@/components/feed/NewPostDialog";
 import { useUnsignedCount } from "@/lib/navigation";
 
 const TILE = "flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl border border-border bg-card text-sm font-medium transition-colors duration-200 hover:border-foreground/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -10,7 +9,7 @@ export function QuickActions() {
   const unsigned = useUnsignedCount();
   return (
     <nav aria-label="Shortcuts" className="grid grid-cols-3 gap-3">
-      <NewPostDialog><button type="button" className={TILE}><Camera className={ICON} aria-hidden="true" />Add photo</button></NewPostDialog>
+      <Link to="/careers" className={TILE}><Briefcase className={ICON} aria-hidden="true" />Careers</Link>
       <Link to="/documents" className={TILE}>
         <span className="relative">
           <FolderOpen className={ICON} aria-hidden="true" />

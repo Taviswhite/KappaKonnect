@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+import { Camera } from "lucide-react";
 import { AutoVideo } from "@/components/feed/AutoVideo";
+import { NewPostDialog } from "@/components/feed/NewPostDialog";
 import { Reels } from "@/components/feed/Reels";
 import { EventCard } from "@/components/ui/card-24";
 import { personById, useDirectory } from "@/lib/directory";
@@ -33,7 +35,14 @@ export function FeaturedPosts() {
   }, [still, open, count, index, showsVideo]);
 
   if (isLoading) return <div className={`${BLEED} h-[50svh] min-h-[18rem] animate-pulse bg-muted/50`} role="status" aria-label="Loading" />;
-  if (!count) return <div className="h-[env(safe-area-inset-top)]" />;
+  // The viewer has the add button, so an empty chapter needs one here.
+  if (!count) {
+    return (
+      <div className="pb-3 pt-[env(safe-area-inset-top)]">
+        <NewPostDialog><button type="button" className="flex h-40 w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border font-medium transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Camera className="h-7 w-7 text-brand" aria-hidden="true" />Add the first photo</button></NewPostDialog>
+      </div>
+    );
+  }
   const post = posts![index % count];
   const cover = post.post_media[0];
   const src = cover && url(cover.path);

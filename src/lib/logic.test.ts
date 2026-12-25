@@ -4,6 +4,7 @@ import { codeFromScan } from "./checkin";
 import { toCsv } from "./csv";
 import { groupPeople, leadersOf, personById, type Person } from "./directory";
 import { amountLabel, statusLabel, myProgress, type Requirement, type Standing } from "./requirements";
+import { dayLabel, today } from "./careers";
 import { onHome } from "./announcements";
 import { describe as detail, words } from "./audit";
 import { groupTasks, progressOf, tasksByDue, tasksInView, type Task } from "./tasks";
@@ -217,4 +218,9 @@ it("writes the activity log in the app's own words", () => {
   expect(["post_approve", "requirement_insert", "requirement_record_delete", "committee_member_insert", "title_changed", "violations_checked"].map(words))
     .toEqual(["Post approved", "Objective added", "Objective progress removed", "Committee member added", "Title changed", "Violations checked"]);
   expect(detail({ kind: "credit", note: "Food bank", amount: 4, requirement_id: "11111111-1111-1111-1111-111111111111" }, "UTC")).toBe("Credit given · Food bank · Amount: 4");
+});
+
+it("keeps a job's last day on its own calendar day", () => {
+  expect([today(0, new Date(2026, 11, 25, 23, 30)), today(30, new Date(2026, 11, 25))]).toEqual(["2026-12-25", "2027-01-24"]);
+  expect(dayLabel("2027-01-24")).toBe("Jan 24, 2027");
 });

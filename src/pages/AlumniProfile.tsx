@@ -17,7 +17,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { lineName, useDirectory, type Person } from "@/lib/directory";
 import { formatCrossingDisplay } from "@/lib/utils";
 
-const TEXT = { current_position: "Position", current_company: "Company", industry: "Career field", degree: "Degree", location: "Location", phone: "Phone", linkedin_url: "LinkedIn", bio: "About" } as const;
+const TEXT = { current_position: "Position", current_company: "Company", industry: "Career field", degree: "Degree", location: "Location", phone: "Phone", linkedin_url: "LinkedIn", bio: "About", mentoring_note: "What they can help with" } as const;
 type Values = Record<keyof typeof TEXT, string> & { phone_public: boolean; email_public: boolean; mentoring: boolean; is_featured: boolean };
 
 function EditForm({ person, shares, canFeature, onDone }: { person: Person; shares: boolean; canFeature: boolean; onDone: () => void }) {
@@ -37,7 +37,7 @@ function EditForm({ person, shares, canFeature, onDone }: { person: Person; shar
     toast.success("Profile saved");
     onDone();
   });
-  const field = (k: Exclude<keyof typeof TEXT, "bio" | "linkedin_url">, type = "text") => (
+  const field = (k: Exclude<keyof typeof TEXT, "bio" | "linkedin_url" | "mentoring_note">, type = "text") => (
     <div className="space-y-2"><Label htmlFor={`al-${k}`}>{TEXT[k]}</Label><Input id={`al-${k}`} type={type} maxLength={150} {...register(k)} /></div>
   );
   return (
@@ -51,6 +51,7 @@ function EditForm({ person, shares, canFeature, onDone }: { person: Person; shar
       <div className="flex min-h-11 items-center justify-between gap-4"><Label htmlFor="al-public">Show my phone to members</Label><Switch id="al-public" checked={watch("phone_public")} onCheckedChange={(on) => setValue("phone_public", on)} /></div>
       <div className="flex min-h-11 items-center justify-between gap-4"><Label htmlFor="al-email">Show my email to members</Label><Switch id="al-email" checked={watch("email_public")} onCheckedChange={(on) => setValue("email_public", on)} /></div>
       <div className="flex min-h-11 items-center justify-between gap-4"><Label htmlFor="al-mentoring">Open to mentoring</Label><Switch id="al-mentoring" checked={watch("mentoring")} onCheckedChange={(on) => setValue("mentoring", on)} /></div>
+      {watch("mentoring") && <div className="space-y-2"><Label htmlFor="al-note">{TEXT.mentoring_note}</Label><Textarea id="al-note" rows={2} maxLength={300} {...register("mentoring_note")} /></div>}
       {canFeature && <div className="flex min-h-11 items-center justify-between gap-4"><Label htmlFor="al-featured">Featured</Label><Switch id="al-featured" checked={watch("is_featured")} onCheckedChange={(on) => setValue("is_featured", on)} /></div>}
       <div className="sheet-footer"><Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>{isSubmitting ? "Saving…" : "Save"}</Button></div>
     </form>
@@ -131,6 +132,7 @@ const AlumniProfile = () => {
           </div>
         </div>
         {person.bio && <p className="whitespace-pre-line break-words">{person.bio}</p>}
+        {person.mentoring && person.mentoring_note && <p className="panel whitespace-pre-line break-words p-4"><span className="mb-1 block font-semibold">Can help with</span>{person.mentoring_note}</p>}
         {facts.length > 0 && (
           <dl className="panel divide-y divide-border px-4">
             {facts.map(([name, value]) => <div key={name} className="flex justify-between gap-4 py-3"><dt className="shrink-0 text-muted-foreground">{name}</dt><dd className="min-w-0 break-words text-right">{value}</dd></div>)}

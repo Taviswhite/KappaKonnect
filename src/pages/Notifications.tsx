@@ -47,7 +47,7 @@ const Notifications = () => {
                   <span className="font-semibold">{!n.read && <span className="mr-2 inline-block h-2 w-2 rounded-full bg-accent align-middle" role="img" aria-label="Unread" />}{n.title}</span>
                   <span className="shrink-0 text-xs text-muted-foreground">{formatDistanceToNow(new Date(n.created_at), { addSuffix: true })}</span>
                 </span>
-                <span className="block break-words text-sm text-muted-foreground">{n.message}</span>
+                <span className="block whitespace-pre-line break-words text-sm text-muted-foreground">{n.message}</span>
               </>
             );
             const open = () => { if (!n.read) void read(n.id); };

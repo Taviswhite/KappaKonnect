@@ -1,5 +1,6 @@
 import { HandHelping, Linkedin, Mail, MessageCircle, Pencil, Phone, Star, X, type LucideIcon } from "lucide-react";
 import { Link } from "react-router-dom";
+import { AskMentor } from "@/components/careers/MentorDialogs";
 import { Achievements } from "@/components/members/Achievements";
 import { Picture } from "@/components/members/Leadership";
 import { Button } from "@/components/ui/button";
@@ -47,7 +48,13 @@ export function PersonProfile({ person, onClose }: { person: Person; onClose: ()
               </div>
             )}
             {mine && <Button variant="secondary" asChild><Link to="/profile"><Pencil />Edit my profile</Link></Button>}
-            {person.mentoring && <p className="flex items-center gap-2 text-sm font-medium"><HandHelping className="h-5 w-5 text-brand" aria-hidden="true" />Open to mentoring</p>}
+            {person.mentoring && (
+              <section className="space-y-3 rounded-2xl bg-muted/50 p-4">
+                <h3 className="flex items-center gap-2 font-semibold"><HandHelping className="h-5 w-5 text-brand" aria-hidden="true" />Open to mentoring</h3>
+                {person.mentoring_note && <p className="whitespace-pre-line break-words text-sm">{person.mentoring_note}</p>}
+                {person.user_id && !mine && <AskMentor person={person}><Button className="w-full">Ask for mentorship</Button></AskMentor>}
+              </section>
+            )}
             {person.bio && <p className="whitespace-pre-line break-words">{person.bio}</p>}
             {facts.length > 0 && (
               <dl className="divide-y divide-border">

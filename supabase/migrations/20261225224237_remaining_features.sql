@@ -46,8 +46,10 @@ SELECT pg_temp.revise('requirement_standing', 'WHEN ''attendance'' THEN (SELECT 
 -- ---------------------------------------------------------------------------
 -- What people choose to share
 -- ---------------------------------------------------------------------------
-ALTER TABLE public.profiles ADD COLUMN email_public boolean NOT NULL DEFAULT false, ADD COLUMN mentoring boolean NOT NULL DEFAULT false;
-ALTER TABLE public.alumni ADD COLUMN email_public boolean NOT NULL DEFAULT false, ADD COLUMN mentoring boolean NOT NULL DEFAULT false;
+ALTER TABLE public.profiles ADD COLUMN email_public boolean NOT NULL DEFAULT false, ADD COLUMN mentoring boolean NOT NULL DEFAULT false,
+  ADD COLUMN mentoring_note text CHECK (char_length(mentoring_note) <= 300);
+ALTER TABLE public.alumni ADD COLUMN email_public boolean NOT NULL DEFAULT false, ADD COLUMN mentoring boolean NOT NULL DEFAULT false,
+  ADD COLUMN mentoring_note text CHECK (char_length(mentoring_note) <= 300);
 ALTER TABLE public.chapters
   ADD CONSTRAINT chapter_description_length CHECK (char_length(description) <= 1000),
   ADD CONSTRAINT chapter_founded_year CHECK (founded_year BETWEEN 1900 AND 2100);
@@ -57,12 +59,12 @@ DECLARE _def text; _edit text[];
 BEGIN
   SELECT pg_get_functiondef('public.get_directory(uuid)'::regprocedure) INTO _def;
   FOREACH _edit SLICE 1 IN ARRAY ARRAY[
-    ['industry text, location text)', 'industry text, location text, mentoring boolean)'],
-    ['p.industry, p.location,', 'p.industry, p.location, p.email_public, p.mentoring,'],
+    ['industry text, location text)', 'industry text, location text, mentoring boolean, mentoring_note text)'],
+    ['p.industry, p.location,', 'p.industry, p.location, p.email_public, p.mentoring, p.mentoring_note,'],
     ['m.user_id = _me OR _officer THEN m.email', 'm.user_id = _me OR _officer OR m.email_public THEN m.email'],
     ['a.user_id = _me OR _officer THEN a.email', 'a.user_id = _me OR _officer OR a.email_public THEN a.email'],
-    ['coalesce(m.location, l.location)', 'coalesce(m.location, l.location), m.mentoring OR coalesce(l.mentoring, false)'],
-    ['a.industry, a.location', 'a.industry, a.location, a.mentoring']] LOOP
+    ['coalesce(m.location, l.location)', 'coalesce(m.location, l.location), m.mentoring OR coalesce(l.mentoring, false), CASE WHEN m.mentoring THEN m.mentoring_note WHEN l.mentoring THEN l.mentoring_note END'],
+    ['a.industry, a.location', 'a.industry, a.location, a.mentoring, CASE WHEN a.mentoring THEN a.mentoring_note END']] LOOP
     IF position(_edit[1] IN _def) = 0 THEN RAISE EXCEPTION 'Nothing to change in get_directory: %', _edit[1]; END IF;
     _def := replace(_def, _edit[1], _edit[2]);
   END LOOP;

@@ -13,7 +13,7 @@ export function Picture({ person, className }: { person?: Person; className: str
   );
 }
 
-function LeaderCard({ office, person, onOpen }: { office: string | null; person?: Person; onOpen: (p: Person) => void }) {
+export function LeaderCard({ office, person, onOpen }: { office: string | null; person?: Person; onOpen: (p: Person) => void }) {
   const face = "relative block aspect-[4/5] w-full overflow-hidden rounded-2xl border border-border text-left";
   const body = (
     <>

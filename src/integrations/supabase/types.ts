@@ -16,8 +16,6 @@ export type Database = {
     Tables: {
       alumni: {
         Row: {
-          email_public: boolean
-          mentoring: boolean
           avatar_url: string | null
           bio: string | null
           chapter: string | null
@@ -28,6 +26,7 @@ export type Database = {
           current_position: string | null
           degree: string | null
           email: string | null
+          email_public: boolean
           full_name: string
           graduation_year: number
           id: string
@@ -39,6 +38,8 @@ export type Database = {
           line_order: number | null
           linkedin_url: string | null
           location: string | null
+          mentoring: boolean
+          mentoring_note: string | null
           phone: string | null
           phone_public: boolean | null
           updated_at: string
@@ -46,8 +47,6 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          email_public?: boolean
-          mentoring?: boolean
           avatar_url?: string | null
           bio?: string | null
           chapter?: string | null
@@ -58,6 +57,7 @@ export type Database = {
           current_position?: string | null
           degree?: string | null
           email?: string | null
+          email_public?: boolean
           full_name: string
           graduation_year: number
           id?: string
@@ -69,14 +69,14 @@ export type Database = {
           line_order?: number | null
           linkedin_url?: string | null
           location?: string | null
+          mentoring?: boolean
+          mentoring_note?: string | null
           phone?: string | null
           phone_public?: boolean | null
           updated_at?: string
           user_id?: string | null
         }
         Update: {
-          email_public?: boolean
-          mentoring?: boolean
           avatar_url?: string | null
           bio?: string | null
           chapter?: string | null
@@ -87,6 +87,7 @@ export type Database = {
           current_position?: string | null
           degree?: string | null
           email?: string | null
+          email_public?: boolean
           full_name?: string
           graduation_year?: number
           id?: string
@@ -98,6 +99,8 @@ export type Database = {
           line_order?: number | null
           linkedin_url?: string | null
           location?: string | null
+          mentoring?: boolean
+          mentoring_note?: string | null
           phone?: string | null
           phone_public?: boolean | null
           updated_at?: string
@@ -906,10 +909,28 @@ export type Database = {
         ]
       }
       event_organizers: {
-        Row: { event_id: string; user_id: string }
-        Insert: { event_id: string; user_id: string }
-        Update: { event_id?: string; user_id?: string }
-        Relationships: []
+        Row: {
+          event_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          event_id: string
+          user_id: string
+        }
+        Update: {
+          event_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_organizers_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       events: {
         Row: {
@@ -1029,6 +1050,57 @@ export type Database = {
           },
         ]
       }
+      job_posts: {
+        Row: {
+          chapter_id: string
+          closes_on: string
+          company: string
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          kind: string
+          link: string | null
+          location: string | null
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          chapter_id: string
+          closes_on?: string
+          company: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          kind?: string
+          link?: string | null
+          location?: string | null
+          title: string
+        }
+        Update: {
+          chapter_id?: string
+          closes_on?: string
+          company?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          kind?: string
+          link?: string | null
+          location?: string | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_posts_chapter_id_fkey"
+            columns: ["chapter_id"]
+            isOneToOne: false
+            referencedRelation: "chapters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       login_attempt_audit: {
         Row: {
           created_at: string
@@ -1083,6 +1155,39 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "member_permissions_chapter_id_fkey"
+            columns: ["chapter_id"]
+            isOneToOne: false
+            referencedRelation: "chapters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mentor_requests: {
+        Row: {
+          asked_by: string
+          chapter_id: string
+          created_at: string
+          id: string
+          mentor: string
+        }
+        ComputedFields: never
+        Insert: {
+          asked_by: string
+          chapter_id: string
+          created_at?: string
+          id?: string
+          mentor: string
+        }
+        Update: {
+          asked_by?: string
+          chapter_id?: string
+          created_at?: string
+          id?: string
+          mentor?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mentor_requests_chapter_id_fkey"
             columns: ["chapter_id"]
             isOneToOne: false
             referencedRelation: "chapters"
@@ -1361,8 +1466,6 @@ export type Database = {
       }
       profiles: {
         Row: {
-          email_public: boolean
-          mentoring: boolean
           avatar_url: string | null
           bio: string | null
           chapter: string | null
@@ -1372,6 +1475,7 @@ export type Database = {
           current_company: string | null
           current_position: string | null
           email: string
+          email_public: boolean
           full_name: string
           graduation_year: number | null
           id: string
@@ -1380,6 +1484,8 @@ export type Database = {
           line_order: number | null
           linkedin_url: string | null
           location: string | null
+          mentoring: boolean
+          mentoring_note: string | null
           phone: string | null
           phone_public: boolean
           updated_at: string
@@ -1387,8 +1493,6 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          email_public?: boolean
-          mentoring?: boolean
           avatar_url?: string | null
           bio?: string | null
           chapter?: string | null
@@ -1398,6 +1502,7 @@ export type Database = {
           current_company?: string | null
           current_position?: string | null
           email: string
+          email_public?: boolean
           full_name: string
           graduation_year?: number | null
           id?: string
@@ -1406,14 +1511,14 @@ export type Database = {
           line_order?: number | null
           linkedin_url?: string | null
           location?: string | null
+          mentoring?: boolean
+          mentoring_note?: string | null
           phone?: string | null
           phone_public?: boolean
           updated_at?: string
           user_id: string
         }
         Update: {
-          email_public?: boolean
-          mentoring?: boolean
           avatar_url?: string | null
           bio?: string | null
           chapter?: string | null
@@ -1423,6 +1528,7 @@ export type Database = {
           current_company?: string | null
           current_position?: string | null
           email?: string
+          email_public?: boolean
           full_name?: string
           graduation_year?: number | null
           id?: string
@@ -1431,6 +1537,8 @@ export type Database = {
           line_order?: number | null
           linkedin_url?: string | null
           location?: string | null
+          mentoring?: boolean
+          mentoring_note?: string | null
           phone?: string | null
           phone_public?: boolean
           updated_at?: string
@@ -2018,6 +2126,10 @@ export type Database = {
         }
         Returns: string
       }
+      ask_mentor: {
+        Args: { _chapter_id: string; _mentor: string; _message: string }
+        Returns: undefined
+      }
       assign_chapter_admin: {
         Args: { _chapter_id: string; _email: string }
         Returns: undefined
@@ -2239,6 +2351,8 @@ export type Database = {
           line_order: number
           linkedin_url: string
           location: string
+          mentoring: boolean
+          mentoring_note: string
           phone: string
           phone_public: boolean
           role: Database["public"]["Enums"]["app_role"]

@@ -10,7 +10,7 @@
 - [x] Chapter settings: about, join code, time zone, attendance threshold, guest retention, committees
 
 ## Home and navigation
-- [x] Home: chapter photos and videos, shortcuts (add photo, documents, scan), announcements, objectives and tasks
+- [x] Home: chapter photos and videos, shortcuts (careers, documents, scan), announcements, objectives and tasks
 - [x] Bottom bar: Home, Events, Members, Tasks, and Admin for people with a permission; everything else is behind the profile button
 - [x] Red, black and white theme, one font, forms that rise from the bottom on phones
 
@@ -42,8 +42,9 @@
 - [x] Scheduled reminders
 - [ ] Notifications in the native iPhone/Android app (needs Apple and Google push credentials)
 
-## Not built
-- [ ] A place for alumni to share job opportunities (owner to decide where it belongs)
+## Careers
+- [x] Mentors with what they can help with, and requests that reach them without showing their contact details
+- [x] Jobs shared by alumni and members, removed after their last day
 
 ## Documentation
 - [x] `ARCHITECTURE.md`: architecture, schema, isolation, auth, roles, onboarding, QR, galleries, tasks, deployment and backups

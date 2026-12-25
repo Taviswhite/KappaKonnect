@@ -102,3 +102,4 @@ Do not run `supabase db push`; see `MIGRATION_RECONCILIATION.md`. Backups: see `
 - An announcement with `show_until` stays on Home until then. Without it, `announcement_reads` hides it from each member once they open it.
 - `membership_notice` and `event_notice` tell people about join requests, role changes, restored access, corrected attendance and being made an organizer.
 - Suspending sets `chapter_memberships.status` to `suspended`; every access rule requires `active`.
+- `job_posts` are readable inside the chapter and hidden after `closes_on`. `ask_mentor()` sends a mentor the message with the asker's email, once a week per mentor and five a day.

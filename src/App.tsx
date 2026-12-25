@@ -25,6 +25,7 @@ import AdminPosts from "./pages/AdminPosts";
 import CheckIn from "./pages/CheckIn";
 import Scan from "./pages/Scan";
 import AlumniProfile from "./pages/AlumniProfile";
+import Careers from "./pages/Careers";
 import Documents from "./pages/Documents";
 import Notifications from "./pages/Notifications";
 import Settings from "./pages/Settings";
@@ -86,6 +87,7 @@ const App = () => (
                 <Route path="/attendance" element={<Navigate to="/scan" replace />} />
                 <Route path="/alumni" element={<Navigate to="/members?view=alumni" replace />} />
                 <Route path="/alumni/:id" element={<ProtectedRoute><AlumniProfile /></ProtectedRoute>} />
+                <Route path="/careers" element={<ProtectedRoute><Careers /></ProtectedRoute>} />
                 <Route path="/documents" element={<ProtectedRoute><Documents /></ProtectedRoute>} />
                 <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
                 <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
