@@ -32,7 +32,7 @@ export function AppLayout({ children }: AppLayoutProps) {
         setCollapsed={setCollapsed}
       />
       <div className={cn("transition-all duration-300", collapsed ? "lg:pl-20" : "lg:pl-64")}>
-        <main className={cn("p-3 sm:p-4 md:p-6 pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-6 min-h-screen", !home && "pt-[calc(0.75rem+env(safe-area-inset-top))]")}>
+        <main className={cn("p-3 sm:p-4 md:p-6 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-6 min-h-screen", !home && "pt-[calc(0.75rem+env(safe-area-inset-top))]")}>
           {children}
         </main>
       </div>

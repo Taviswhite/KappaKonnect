@@ -23,7 +23,7 @@ export function Achievements({ userId }: { userId: string }) {
   return (
     <section className="space-y-2">
       <h3 className="section-title">Achievements</h3>
-      <ul className="-mx-6 flex gap-3 overflow-x-auto px-6 [scrollbar-width:none]">
+      <ul className="-mx-6 flex gap-3 overflow-x-auto overscroll-x-contain px-6 [scrollbar-width:none]">
         {posts.map((p, i) => {
           const cover = p.post_media[0];
           const src = cover && url(cover.path);

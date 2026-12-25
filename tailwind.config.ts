@@ -14,6 +14,9 @@ export default {
       },
     },
     extend: {
+      // Phones hide and show their toolbars. These stay within what is really visible, so a short page never scrolls.
+      minHeight: { screen: '100svh' },
+      height: { screen: '100dvh' },
       fontFamily: {
         display: ['Inter', 'sans-serif'],
         body: ['Inter', 'sans-serif'],

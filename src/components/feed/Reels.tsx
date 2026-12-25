@@ -74,7 +74,7 @@ function Reel({ post, url, start, active, near, muted, first, last, onStep }: {
       <div ref={attach}
         onScroll={(e) => setIndex(Math.round(e.currentTarget.scrollLeft / Math.max(1, e.currentTarget.clientWidth)))}
         onClickCapture={tap}
-        className="flex h-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden [scrollbar-width:none]">
+        className="flex h-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain overflow-y-hidden [scrollbar-width:none]">
         {media.map((m, i) => {
           // Off-screen posts load nothing until they are next.
           const src = near ? url(m.path) : undefined;

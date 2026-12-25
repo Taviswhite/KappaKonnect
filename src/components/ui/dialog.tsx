@@ -30,13 +30,20 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { hideClose?: boolean; /** Covers the screen, for photos and codes. */ fullScreen?: boolean }
->(({ className, children, hideClose, fullScreen, ...props }, ref) => (
+>(({ className, children, hideClose, fullScreen, onOpenAutoFocus, ...props }, ref) => (
   <DialogPortal>
     <DialogOverlay />
     <DialogPrimitive.Content
       ref={ref}
+      onOpenAutoFocus={(e) => {
+        onOpenAutoFocus?.(e);
+        // On a touch screen, starting in a text box would raise the keyboard and move everything.
+        if (e.defaultPrevented || !window.matchMedia?.("(pointer: coarse)").matches) return;
+        e.preventDefault();
+        (e.currentTarget as HTMLElement).focus({ preventScroll: true });
+      }}
       className={cn(
-        "fixed z-50 grid content-start duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out",
+        "fixed z-50 grid content-start outline-none duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out",
         fullScreen ? "inset-0 h-[100dvh] w-full data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0"
           // Rises from the bottom of a phone; a centred panel on anything wider.
           : "inset-x-0 bottom-0 max-h-[92dvh] w-full gap-5 overflow-y-auto overscroll-contain rounded-t-3xl border-t border-border bg-card p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom sm:inset-0 sm:m-auto sm:h-fit sm:max-h-[88dvh] sm:max-w-lg sm:rounded-3xl sm:border sm:data-[state=closed]:fade-out-0 sm:data-[state=open]:fade-in-0 sm:data-[state=closed]:slide-out-to-bottom-4 sm:data-[state=open]:slide-in-from-bottom-4",

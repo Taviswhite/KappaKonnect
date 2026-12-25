@@ -16,7 +16,7 @@ export function PostMedia({ post, url, posts = [post] }: { post: Post; url: (pat
   return (
     <div className="relative">
       <div ref={track} onScroll={(e) => setIndex(Math.round(e.currentTarget.scrollLeft / Math.max(1, e.currentTarget.clientWidth)))}
-        className="flex aspect-[4/5] snap-x snap-mandatory overflow-x-auto rounded-lg bg-black [scrollbar-width:none] sm:aspect-[4/3]">
+        className="flex aspect-[4/5] snap-x snap-mandatory overflow-x-auto overscroll-x-contain rounded-lg bg-black [scrollbar-width:none] sm:aspect-[4/3]">
         {media.map((m, i) => {
           const src = url(m.path);
           return (

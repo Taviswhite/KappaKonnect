@@ -59,7 +59,7 @@ export function FeaturedPosts() {
 
   return (
     <section aria-label="Chapter photos" className={BLEED}>
-      <div
+      <div className="touch-pan-y"
         onTouchStart={(e) => setTouch(e.touches[0].clientX)}
         onTouchEnd={(e) => { const by = touch === null ? 0 : e.changedTouches[0].clientX - touch; setTouch(null); if (count > 1 && Math.abs(by) > 50) move(by < 0 ? 1 : -1); }}>
         <EventCard

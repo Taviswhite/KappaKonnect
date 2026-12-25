@@ -80,7 +80,7 @@ const Documents = () => {
           </div>
         </div>
         {folders.length > 0 && (
-          <nav aria-label="Folders" className="-mx-3 flex gap-2 overflow-x-auto px-3 [scrollbar-width:none]">
+          <nav aria-label="Folders" className="-mx-3 flex gap-2 overflow-x-auto overscroll-x-contain px-3 [scrollbar-width:none]">
             {[null, ...folders].map((f) => (
               <button key={f?.id ?? "all"} type="button" aria-pressed={folderId === (f?.id ?? null)} onClick={() => { setFolderId(f?.id ?? null); setSearch(""); }}
                 className={cn("flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition-colors", folderId === (f?.id ?? null) ? "border-crimson bg-crimson text-crimson-foreground" : "border-border text-muted-foreground hover:text-foreground")}>

@@ -107,7 +107,16 @@
     border-color: hsl(var(--border));
   }
 
+  html,
   body {
+    /* The page moves up and down only, and stops at its ends. */
+    overflow-x: clip;
+    overscroll-behavior: none;
+  }
+
+  body {
+    /* No zoom from a quick double tap; pinching still works. */
+    touch-action: manipulation;
     @apply bg-background text-foreground;
     font-family: var(--font-body);
   }

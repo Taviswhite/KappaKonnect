@@ -34,7 +34,7 @@ const Careers = () => {
           </div>
           {isLoading ? <div className="h-44 animate-pulse rounded-2xl bg-muted/50" role="status" aria-label="Loading" />
             : !mentors.length ? <p className="py-2 text-muted-foreground">No mentors yet</p> : (
-              <ul className="-mx-3 flex gap-3 overflow-x-auto px-3 [scrollbar-width:none] sm:mx-0 sm:px-0">
+              <ul className="-mx-3 flex gap-3 overflow-x-auto overscroll-x-contain px-3 [scrollbar-width:none] sm:mx-0 sm:px-0">
                 {mentors.map((p) => <li key={p.key} className="w-36 shrink-0 sm:w-40"><LeaderCard office={p.mentoring_note || workOf(p)} person={p} onOpen={(x) => setPerson(x.key)} /></li>)}
               </ul>
             )}
