@@ -85,8 +85,9 @@ describe("member groups", () => {
   const names = (...args: [Parameters<typeof groupPeople>[1], string?, string?]) =>
     groupPeople(people, ...args).map((g) => [g.heading, g.people.map((x) => x.full_name)]);
 
-  it("puts each current member in exactly one section, by office", () => {
-    expect(names("active")).toEqual([["E-Board", ["Pole", "Vice"]], ["Officers", ["Titled", "Chair"]], ["General members", ["Gen"]]]);
+  it("shows everyone in one list, by office, with alumni last", () => {
+    expect(names("all")).toEqual([[null, ["Pole", "Vice", "Titled", "Chair", "Gen", "New", "Old"]]]);
+    expect(names("active")).toEqual([[null, ["Pole", "Vice", "Titled", "Chair", "Gen"]]]);
   });
   it("lists officers, advisors and alumni by line", () => {
     expect(names("officers")).toEqual([[null, ["Pole", "Vice", "Titled", "Chair"]]]);
@@ -95,12 +96,12 @@ describe("member groups", () => {
   });
   it("heads the page with the advisor, Polemarch and E-Board, each person once", () => {
     const both = [...people, p("Both", "e_board", { is_advisor: true })];
-    const shown = (lead?: string) => { const { advisor, advisors, polemarch, eboard, rest } = leadersOf(both, lead); return [[advisor!], advisors, [polemarch!], eboard, rest].map((g) => g.map((x) => x.full_name)); };
-    const others = [["Pole"], ["Vice"], ["Gen", "Chair", "Titled", "New"]];
-    expect(shown()).toEqual([["Both"], ["Old"], ...others]);
-    expect(shown("old-id")).toEqual([["Old"], ["Both"], ...others]);
+    const shown = (lead?: string) => { const { advisor, polemarch, eboard, rest } = leadersOf(both, lead); return [[advisor!], [polemarch!], eboard, rest].map((g) => g.map((x) => x.full_name)); };
+    const usual = [["Both"], ["Pole"], ["Vice"], ["Gen", "Chair", "Titled", "Old", "New"]];
+    expect(shown()).toEqual(usual);
+    expect(shown("old-id")).toEqual([["Old"], ["Pole"], ["Vice", "Both"], ["Gen", "Chair", "Titled", "New"]]);
     // Someone who is no longer an advisor does not stay at the top.
-    expect(shown("new-id")).toEqual([["Both"], ["Old"], ...others]);
+    expect(shown("new-id")).toEqual(usual);
     expect(leadersOf([p("Gen", "member")]).polemarch).toBeUndefined();
   });
   it("searches everyone whatever the filter, and filters by committee", () => {

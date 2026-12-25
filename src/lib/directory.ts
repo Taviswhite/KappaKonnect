@@ -56,7 +56,7 @@ export const OFFICES = [
   "Polemarch", "Vice Polemarch", "Keeper of Records", "Keeper of Exchequer", "Historian", "Strategist", "Lt. Strategist",
 ];
 
-export const MEMBER_VIEWS = { active: "All members", eboard: "E-Board", officers: "Officers", advisors: "Advisors", alumni: "Alumni" } as const;
+export const MEMBER_VIEWS = { all: "Everyone", active: "Current members", eboard: "E-Board", officers: "Officers", advisors: "Advisors", alumni: "Alumni" } as const;
 export type MemberView = keyof typeof MEMBER_VIEWS;
 
 const onEBoard = (p: Person) => p.role === "admin" || p.role === "e_board";
@@ -104,11 +104,9 @@ export function groupPeople(people: Person[], view: MemberView, search = "", com
   if (view === "eboard") return [{ heading: null, people: pick(onEBoard) }];
   if (view === "officers") return [{ heading: null, people: pick(isOfficer) }];
   if (view === "advisors") return [{ heading: null, people: pick((p) => p.is_advisor) }];
-  return [
-    { heading: "E-Board", people: pick(onEBoard) },
-    { heading: "Officers", people: pick((p) => !onEBoard(p) && isOfficer(p)) },
-    { heading: "General members", people: pick((p) => p.role !== "alumni" && !onEBoard(p) && !isOfficer(p)) },
-  ];
+  if (view === "active") return [{ heading: null, people: pick((p) => p.role !== "alumni") }];
+  // Everyone in one list, with alumni after the current members.
+  return [{ heading: null, people: [...pick((p) => p.role !== "alumni"), ...pick((p) => p.role === "alumni")] }];
 }
 
 /** True when `id` is this person's account or alumni record. */
@@ -128,15 +126,14 @@ export function useLeadAdvisor() {
   });
 }
 
-export interface Leaders { advisor: Person | undefined; advisors: Person[]; polemarch: Person | undefined; eboard: Person[] }
+export interface Leaders { advisor: Person | undefined; polemarch: Person | undefined; eboard: Person[] }
 
 /** Who heads the members page: `lead` is the advisor chosen for the top, or else the first. Nobody is listed twice, and `rest` is everyone not shown above. */
 export function leadersOf(people: Person[], lead?: string | null): Leaders & { rest: Person[] } {
   const polemarch = people.find((p) => p.role !== "alumni" && p.title?.trim().toLowerCase() === "polemarch");
   const all = people.filter((p) => p.is_advisor && p !== polemarch).sort(byOffice);
   const advisor = all.find((p) => isPerson(p, lead)) ?? all[0];
-  const advisors = all.filter((p) => p !== advisor);
-  const eboard = people.filter((p) => onEBoard(p) && p !== polemarch && !p.is_advisor).sort(byOffice);
-  const shown = new Set([polemarch, ...all, ...eboard]);
-  return { advisor, advisors, polemarch, eboard, rest: people.filter((p) => !shown.has(p)) };
+  const eboard = people.filter((p) => onEBoard(p) && p !== polemarch && p !== advisor).sort(byOffice);
+  const shown = new Set([polemarch, advisor, ...eboard]);
+  return { advisor, polemarch, eboard, rest: people.filter((p) => !shown.has(p)) };
 }

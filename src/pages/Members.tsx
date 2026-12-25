@@ -23,7 +23,7 @@ import { useCan } from "@/lib/permissions";
 import { formatCrossingDisplay } from "@/lib/utils";
 
 const EMPTY: Record<MemberView, string> = {
-  active: "No members", eboard: "No E-Board members", officers: "No officers", advisors: "No chapter advisors", alumni: "No alumni",
+  all: "No members", active: "No current members", eboard: "No E-Board members", officers: "No officers", advisors: "No chapter advisors", alumni: "No alumni",
 };
 const work = (p: Person) => [p.current_position, p.current_company].filter(Boolean).join(", ") || p.industry;
 
@@ -151,7 +151,7 @@ function PersonDialog({ person, onClose }: { person: Person | null; onClose: () 
 const Members = () => {
   const { hasRole } = useAuth();
   const [params, setParams] = useSearchParams();
-  const view = (params.get("view") ?? "") in MEMBER_VIEWS ? (params.get("view") as MemberView) : "active";
+  const view = (params.get("view") ?? "") in MEMBER_VIEWS ? (params.get("view") as MemberView) : "all";
   const [search, setSearch] = useState(params.get("q") ?? "");
   const [committee, setCommittee] = useState("");
   const [open, setOpen] = useState<Person | null>(null);
@@ -159,8 +159,8 @@ const Members = () => {
   const { data: lead } = useLeadAdvisor();
   const committees = [...new Set((people ?? []).flatMap((p) => p.committees))].sort();
   // The pictures head the whole chapter; a search or filter is a plain list.
-  const leaders = people && view === "active" && !committee && !search.trim() ? leadersOf(people, lead) : null;
-  const groups = [...(leaders ? [{ heading: "Chapter advisors", people: leaders.advisors }] : []), ...groupPeople(leaders?.rest ?? people ?? [], view, search, view === "alumni" ? "" : committee)].filter((g) => g.people.length > 0);
+  const leaders = people && view === "all" && !committee && !search.trim() ? leadersOf(people, lead) : null;
+  const groups = groupPeople(leaders?.rest ?? people ?? [], view, search, view === "alumni" ? "" : committee).filter((g) => g.people.length > 0);
 
   return (
     <AppLayout>
@@ -177,7 +177,7 @@ const Members = () => {
             <Input type="search" aria-label="Search members" placeholder="Search members" className="h-11 pl-10" value={search} onChange={(e) => setSearch(e.target.value)} />
           </div>
           <FilterMenu className="max-w-[50%]" sections={[
-            { label: "Show", value: view, onChange: (v) => { setSearch(""); setParams(v === "active" ? {} : { view: v }, { replace: true }); }, options: Object.entries(MEMBER_VIEWS) },
+            { label: "Show", value: view, onChange: (v) => { setSearch(""); setParams(v === "all" ? {} : { view: v }, { replace: true }); }, options: Object.entries(MEMBER_VIEWS) },
             ...(committees.length > 0 && view !== "alumni"
               ? [{ label: "Committee", value: committee, onChange: setCommittee, options: [["", "All committees"], ...committees.map((c) => [c, c])] as [string, string][] }] : []),
           ]} />
@@ -189,7 +189,7 @@ const Members = () => {
             {leaders && <Leadership leaders={leaders} onOpen={setOpen} />}
             {groups.map((g) => (
             <section key={g.heading ?? "all"}>
-              {g.heading && <h2 className="border-b-2 border-crimson py-2 text-base font-semibold">{g.heading}</h2>}
+              {g.heading && <h2 className="py-2 text-base font-semibold">{g.heading}</h2>}
               <ul className="divide-y divide-border">
                 {g.people.map((p) => <li key={p.key}><PersonRow person={p} onOpen={() => setOpen(p)} /></li>)}
               </ul>
