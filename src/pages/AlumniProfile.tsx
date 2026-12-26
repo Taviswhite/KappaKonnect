@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
-import { ArrowLeft, Linkedin, Mail, Pencil, Phone, Search, Star } from "lucide-react";
-import { Link, useParams } from "react-router-dom";
+import { Linkedin, Mail, Pencil, Phone, Search, Star } from "lucide-react";
+import { useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { AlumniAvatar } from "@/components/AlumniAvatar";
 import { AppLayout } from "@/components/layout/AppLayout";
@@ -75,12 +75,11 @@ const AlumniProfile = () => {
   });
   const person = people?.find((p) => p.alumni_id === id);
   const leads = hasRole("admin") || hasRole("e_board");
-  const back = <Button variant="ghost" className="-ml-3" asChild><Link to="/members?view=alumni"><ArrowLeft />Alumni</Link></Button>;
 
   if (!person) {
     return (
       <AppLayout>
-        <div className="mx-auto max-w-2xl space-y-4">{back}
+        <div className="mx-auto max-w-2xl space-y-4">
           {isLoading ? <div className="h-64 animate-pulse rounded-2xl bg-muted/50" role="status" aria-label="Loading" />
             : isError ? <div role="alert" className="flex items-center justify-between"><p className="font-medium">Could not load this profile</p><Button variant="outline" onClick={() => refetch()}>Retry</Button></div>
             : <p className="py-6 text-lg font-semibold">Alumni not found</p>}
@@ -99,8 +98,7 @@ const AlumniProfile = () => {
   return (
     <AppLayout>
       <div className="mx-auto max-w-2xl space-y-6">
-        <div className="flex items-center justify-between">
-          {back}
+        <div className="flex justify-end empty:hidden">
           {(leads || person.user_id === user?.id) && (
             <Dialog open={editing} onOpenChange={setEditing}>
               <DialogTrigger asChild><Button variant="outline"><Pencil />Edit</Button></DialogTrigger>

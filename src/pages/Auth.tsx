@@ -5,10 +5,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { Eye, EyeOff, Mail, Lock, User } from "lucide-react";
-import logo from "@/assets/app-logo.png";
+import { Eye, EyeOff } from "lucide-react";
+import { AuthFrame } from "@/components/layout/AuthFrame";
 import { z } from "zod";
 import { emailSchema, newPasswordSchema } from "@/lib/password-policy";
+
+const FIELD = "h-[3.25rem] rounded-2xl border-white/10 bg-white/[0.07] px-4 text-base";
 
 type Mode = "login" | "signup" | "forgot";
 
@@ -129,27 +131,11 @@ const Auth = () => {
     }
   };
 
-  const title = mode === "login" ? "Welcome Back" : mode === "signup" ? "Join the Brotherhood" : "Reset your password";
+  const title = mode === "login" ? "Welcome back" : mode === "signup" ? "Create your account" : "Reset your password";
   const submitLabel = mode === "login" ? "Sign In" : mode === "signup" ? "Create Account" : "Send reset link";
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4">
-      <div className="w-full max-w-md">
-        <div className="text-center mb-6 sm:mb-8">
-          <img
-            src={logo}
-            alt="KappaKonnect Logo"
-            className="w-20 h-20 sm:w-24 sm:h-24 mx-auto rounded-[22.4%] mb-4"
-            loading="lazy"
-            decoding="async"
-          />
-          <h1 className="page-title">KappaKonnect</h1>
-          <p className="text-sm sm:text-base text-muted-foreground mt-1">Fraternity Management Portal</p>
-        </div>
-
-        <div className="glass-card rounded-2xl p-6 sm:p-8">
-          <h2 className="text-2xl font-display font-bold text-foreground mb-6 text-center">{title}</h2>
-
+    <AuthFrame title={title} footer={<>By continuing, you agree to the <Link to="/rules" className="underline underline-offset-4 hover:text-foreground">community rules</Link> and <Link to="/privacy" className="underline underline-offset-4 hover:text-foreground">privacy policy</Link>. <Link to="/support" className="underline underline-offset-4 hover:text-foreground">Get help</Link></>}>
           {mode === "forgot" && resetSent ? (
             <div className="space-y-4 text-center" role="status">
               <p className="text-sm text-muted-foreground">
@@ -172,7 +158,6 @@ const Auth = () => {
                 <div className="space-y-2">
                   <Label htmlFor="fullName">Full Name</Label>
                   <div className="relative">
-                    <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
                     <Input
                       id="fullName"
                       type="text"
@@ -180,7 +165,7 @@ const Auth = () => {
                       placeholder="John Doe"
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      className="pl-10"
+                      className={FIELD}
                       aria-invalid={!!errors.fullName}
                       aria-describedby={errors.fullName ? "fullName_error" : undefined}
                     />
@@ -192,7 +177,6 @@ const Auth = () => {
               <div className="space-y-2">
                 <Label htmlFor="email">{mode === "login" ? "Email, Username, or Phone" : "Email"}</Label>
                 <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
                   <Input
                     id="email"
                     type={mode === "login" ? "text" : "email"}
@@ -200,7 +184,7 @@ const Auth = () => {
                     placeholder={mode === "login" ? "email, username, or phone number" : "you@example.com"}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="pl-10"
+                    className={FIELD}
                     aria-invalid={!!errors.email}
                     aria-describedby={errors.email ? "email_error" : undefined}
                   />
@@ -212,7 +196,6 @@ const Auth = () => {
                 <div className="space-y-2">
                   <Label htmlFor="password">Password</Label>
                   <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
                     <Input
                       id="password"
                       type={showPassword ? "text" : "password"}
@@ -220,14 +203,14 @@ const Auth = () => {
                       placeholder="••••••••"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      className="pl-10 pr-10"
+                      className={`${FIELD} pr-12`}
                       aria-invalid={!!errors.password}
                       aria-describedby={errors.password ? "password_error" : undefined}
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                      className="absolute right-0 top-0 flex h-[3.25rem] w-12 items-center justify-center text-muted-foreground hover:text-foreground"
                       aria-label={showPassword ? "Hide password" : "Show password"}
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -238,7 +221,7 @@ const Auth = () => {
                     <div className="text-right">
                       <button
                         type="button"
-                        className="text-xs text-brand hover:underline"
+                        className="min-h-11 text-sm text-muted-foreground hover:text-foreground"
                         onClick={() => switchMode("forgot")}
                       >
                         Forgot password?
@@ -248,7 +231,7 @@ const Auth = () => {
                 </div>
               )}
 
-              <Button type="submit" variant="hero" className="w-full" size="lg" disabled={isLoading}>
+              <Button type="submit" variant="hero" className="h-[3.25rem] w-full rounded-2xl text-base" size="lg" disabled={isLoading}>
                 {isLoading ? "Please wait..." : submitLabel}
               </Button>
 
@@ -308,13 +291,7 @@ const Auth = () => {
               </p>
             </div>
           )}
-        </div>
-
-        <p className="text-center text-sm text-muted-foreground mt-6">
-          By continuing, you agree to the <Link to="/rules" className="underline underline-offset-4 hover:text-foreground">community rules</Link> and <Link to="/privacy" className="underline underline-offset-4 hover:text-foreground">privacy policy</Link>. <Link to="/support" className="underline underline-offset-4 hover:text-foreground">Get help</Link>
-        </p>
-      </div>
-    </div>
+    </AuthFrame>
   );
 };
 

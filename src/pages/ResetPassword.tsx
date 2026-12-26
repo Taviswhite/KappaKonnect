@@ -6,8 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { Lock, Mail } from "lucide-react";
-import logo from "@/assets/app-logo.png";
+import { AuthFrame } from "@/components/layout/AuthFrame";
 import { emailSchema, PASSWORD_MIN_LENGTH, validateNewPassword } from "@/lib/password-policy";
 
 function RequestNewLink({ reason }: { reason: string }) {
@@ -52,14 +51,13 @@ function RequestNewLink({ reason }: { reason: string }) {
       <div className="space-y-2">
         <Label htmlFor="reset_email">Email</Label>
         <div className="relative">
-          <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
           <Input
             id="reset_email"
             type="email"
             autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="pl-10"
+            className="h-[3.25rem] rounded-2xl border-white/10 bg-white/[0.07] px-4 text-base"
             aria-invalid={!!error}
             aria-describedby={error ? "reset_email_error" : undefined}
           />
@@ -146,14 +144,13 @@ const ResetPassword = () => {
         <div className="space-y-2">
           <Label htmlFor="new_password">New Password</Label>
           <div className="relative">
-            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
             <Input
               id="new_password"
               type="password"
               autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="pl-10"
+              className="h-[3.25rem] rounded-2xl border-white/10 bg-white/[0.07] px-4 text-base"
               aria-describedby="new_password_hint"
             />
           </div>
@@ -164,14 +161,13 @@ const ResetPassword = () => {
         <div className="space-y-2">
           <Label htmlFor="confirm_new_password">Confirm New Password</Label>
           <div className="relative">
-            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
             <Input
               id="confirm_new_password"
               type="password"
               autoComplete="new-password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="pl-10"
+              className="h-[3.25rem] rounded-2xl border-white/10 bg-white/[0.07] px-4 text-base"
               aria-invalid={!!formError}
               aria-describedby={formError ? "reset_form_error" : undefined}
             />
@@ -189,21 +185,7 @@ const ResetPassword = () => {
     );
   }
 
-  return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4">
-      <div className="w-full max-w-md">
-        <div className="text-center mb-6 sm:mb-8">
-          <img
-            src={logo}
-            alt="KappaKonnect Logo"
-            className="w-20 h-20 sm:w-24 sm:h-24 mx-auto rounded-[22.4%] mb-4"
-          />
-          <h1 className="page-title">Reset Password</h1>
-        </div>
-        <div className="glass-card rounded-2xl p-8">{body}</div>
-      </div>
-    </div>
-  );
+  return <AuthFrame title="Reset password">{body}</AuthFrame>;
 };
 
 export default ResetPassword;

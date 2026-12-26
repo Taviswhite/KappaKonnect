@@ -112,7 +112,7 @@ export default function Profile() {
 
       if (error) throw error;
       await refreshProfile();
-      await queryClient.invalidateQueries({ queryKey: ["directory"] });
+      await Promise.all([["directory"], ["own-profile"]].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
 
       toast({
         title: "Profile Updated",
@@ -132,13 +132,6 @@ export default function Profile() {
   return (
     <AppLayout>
       <div className="space-y-6 max-w-2xl mx-auto">
-        {/* Header */}
-        <div>
-          <h1 className="page-title">
-            Profile
-          </h1>
-        </div>
-
         <MyAttendance />
 
         {/* Profile Card */}

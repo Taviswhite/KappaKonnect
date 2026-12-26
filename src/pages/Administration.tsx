@@ -58,7 +58,6 @@ const Administration = () => {
   return (
     <AppLayout>
       <div className="mx-auto max-w-2xl space-y-6">
-        <h1 className="sr-only">Administration</h1>
         {groups.map(([name, links]) => [name, links.filter(([, , , show]) => show)] as const).filter(([, links]) => links.length > 0).map(([name, links]) => (
           <section key={name} aria-label={name} className="space-y-2">
             <h2 className="text-sm font-medium text-muted-foreground">{name}</h2>

@@ -33,7 +33,7 @@ export function ProfilePhoto() {
       const old = profile?.avatar_url?.startsWith(PREFIX + folder) ? profile.avatar_url.slice(PREFIX.length) : null;
       if (old) void supabase.storage.from("avatars").remove([old]);
       await refreshProfile();
-      await queryClient.invalidateQueries({ queryKey: ["directory"] });
+      await Promise.all([["directory"], ["own-profile"]].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
       toast.success(file ? "Photo updated" : "Photo removed");
     } catch (e) {
       if (added) void supabase.storage.from("avatars").remove([added]);

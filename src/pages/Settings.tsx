@@ -209,13 +209,6 @@ export default function Settings() {
   return (
     <AppLayout>
       <div className="space-y-6 max-w-2xl mx-auto">
-        {/* Header */}
-        <div>
-          <h1 className="page-title">
-            Settings
-          </h1>
-        </div>
-
         <div className="space-y-6">
 
           {/* Preferences Tab */}

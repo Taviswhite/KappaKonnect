@@ -262,6 +262,12 @@
   }
 }
 
+/* A new page settles into place under the bars, which stay still. */
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(10px); }
+}
+.page-in { animation: page-in 0.24s cubic-bezier(0.2, 0.7, 0.2, 1); }
+
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }

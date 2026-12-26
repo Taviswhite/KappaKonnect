@@ -39,7 +39,7 @@ export function Leadership({ leaders: { advisor, polemarch, eboard }, onOpen }: 
       </div>
       {eboard.length > 0 && (
         <ul aria-label="E-Board" className="-mx-3 flex gap-3 overflow-x-auto overscroll-x-contain px-3 [scrollbar-width:none] sm:mx-0 sm:px-0">
-          {eboard.map((p) => <li key={p.key} className="w-32 shrink-0 sm:w-40"><LeaderCard office={p.title} person={p} onOpen={onOpen} /></li>)}
+          {eboard.map((p) => <li key={p.key} className="w-32 shrink-0 sm:w-40"><LeaderCard office={p.title?.trim() || "Title not set"} person={p} onOpen={onOpen} /></li>)}
         </ul>
       )}
     </>

@@ -4,7 +4,6 @@ import { ChevronRight, Search } from "lucide-react";
 import { toast } from "sonner";
 import { AlumniAvatar } from "@/components/AlumniAvatar";
 import { HomeList } from "@/components/dashboard/HomeSection";
-import { AdminTitle } from "@/components/layout/AdminTitle";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { ManagePerson } from "@/components/members/ManagePerson";
 import { Button } from "@/components/ui/button";
@@ -13,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { activeChapterId } from "@/lib/active-chapter";
-import { MEMBER_VIEWS, ROLES, groupPeople, useDirectory, type MemberView } from "@/lib/directory";
+import { onEBoard, MEMBER_VIEWS, ROLES, groupPeople, useDirectory, type MemberView } from "@/lib/directory";
 
 /** People whose access is paused. Only admins see and change this. */
 function Suspended() {
@@ -57,7 +56,6 @@ const AdminMembers = () => {
   return (
     <AppLayout>
       <div className="mx-auto max-w-2xl space-y-4">
-        <AdminTitle>Members and roles</AdminTitle>
         <div className="flex gap-2">
           <div className="relative min-w-0 flex-1">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
@@ -71,7 +69,7 @@ const AdminMembers = () => {
               <AlumniAvatar alum={p} className="h-10 w-10 shrink-0" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">{p.full_name}</span>
-                <span className="block truncate text-sm text-muted-foreground">{[ROLES[p.role], p.title, p.is_advisor && "Chapter advisor"].filter(Boolean).join(" · ")}</span>
+                <span className="block truncate text-sm text-muted-foreground">{[ROLES[p.role], p.title, p.is_advisor && "Chapter advisor"].filter(Boolean).join(" · ")}{onEBoard(p) && !p.title && <span className="text-brand"> · Needs a title</span>}</span>
               </span>
               <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
             </button>

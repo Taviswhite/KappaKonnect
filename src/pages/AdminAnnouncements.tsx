@@ -5,7 +5,6 @@ import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { AnnouncementDialog } from "@/components/announcements/AnnouncementDialog";
 import { HomeList } from "@/components/dashboard/HomeSection";
-import { AdminTitle } from "@/components/layout/AdminTitle";
 import { AppLayout } from "@/components/layout/AppLayout";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -44,8 +43,7 @@ const AdminAnnouncements = () => {
   return (
     <AppLayout>
       <div className="mx-auto max-w-3xl space-y-4">
-        <div className="flex min-h-11 items-center justify-between gap-2">
-          <AdminTitle>Announcements</AdminTitle>
+        <div className="flex min-h-11 items-center justify-end gap-2">
           <AnnouncementDialog><Button className="h-11 bg-crimson text-crimson-foreground hover:bg-crimson/90"><Plus className="mr-1 h-5 w-5" />New</Button></AnnouncementDialog>
         </div>
         <FilterMenu sections={[{ label: "Show", value: archived ? "archived" : "", onChange: (v) => setArchived(v === "archived"), options: [["", "Current"], ["archived", "Archived"]] }]} />

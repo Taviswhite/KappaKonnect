@@ -61,7 +61,6 @@ const Tasks = () => {
 
   return (
     <AppLayout>
-      <h1 className="sr-only">Tasks</h1>
       <div className="mx-auto max-w-3xl space-y-4">
         <div className="flex gap-2">
           <div className="relative min-w-0 flex-1">

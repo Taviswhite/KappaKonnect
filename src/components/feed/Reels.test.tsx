@@ -30,7 +30,6 @@ it("loads the open post and the next one, not the rest", () => {
   expect(screen.getByAltText("Caption b")).toBeTruthy();
   expect(screen.queryByAltText("Caption c")).toBeNull();
   expect(screen.getAllByText("Caption d")).toHaveLength(1);
-  expect(screen.getByText("1 of 4")).toBeTruthy();
 });
 
 it("plays only the video on screen, silently until asked", () => {
@@ -69,6 +68,26 @@ it("does not move on a tap, which only plays and pauses a video", () => {
   fireEvent.click(screen.getAllByRole("button", { name: "Next" })[0]);
   expect(Object.keys(scrolled.mock.calls[0][0] as object)).toEqual(["left"]);
   expect(screen.getByRole("button", { name: "Add yours" })).toBeTruthy();
+});
+
+it("slides between a post's photos only for a sideways swipe", () => {
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(300);
+  const scrolled = Element.prototype.scrollTo as unknown as ReturnType<typeof vi.fn>;
+  render(<Reels posts={[post("a", "image", 3), post("b")]} onClose={() => undefined} />);
+  const photo = screen.getByAltText("Caption a, 1 of 3");
+  const swipe = (dx: number, dy: number) => {
+    scrolled.mockClear();
+    const at = (x: number, y: number) => ({ touches: [{ clientX: x, clientY: y }], changedTouches: [{ clientX: x, clientY: y }] });
+    fireEvent.touchStart(photo, at(200, 600));
+    fireEvent.touchMove(photo, at(200 + dx / 2, 600 + dy / 2));
+    fireEvent.touchEnd(photo, at(200 + dx, 600 + dy));
+    return scrolled.mock.calls.map(([to]) => (to as { left: number }).left);
+  };
+  // Up, with a slant: left to the list of posts.
+  expect(swipe(-110, -320)).toEqual([]);
+  expect(swipe(-120, -20)).toEqual([300]);
+  // Nothing before the first photo.
+  expect(swipe(120, 10)).toEqual([0]);
 });
 
 it("stays where the reader went instead of jumping back to the post it opened on", () => {

@@ -1,5 +1,6 @@
 import { Link, Navigate, useLocation } from "react-router-dom";
 import { ShieldAlert } from "lucide-react";
+import logo from "@/assets/app-mark.png";
 import { useAuth, type AppRole } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { usePermissions, type Permission } from "@/lib/permissions";
@@ -16,13 +17,9 @@ interface ProtectedRouteProps {
 
 function FullPageLoading() {
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center" role="status" aria-live="polite">
-      <div className="flex flex-col items-center gap-4">
-        <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary to-red-700 flex items-center justify-center animate-pulse">
-          <span className="text-xl font-display font-bold text-primary-foreground">K</span>
-        </div>
-        <p className="text-muted-foreground">Loading...</p>
-      </div>
+    <div className="flex min-h-screen items-center justify-center bg-background" role="status" aria-live="polite">
+      <img src={logo} alt="" className="h-16 animate-pulse object-contain" />
+      <span className="sr-only">Loading</span>
     </div>
   );
 }

@@ -21,7 +21,6 @@ const Index = () => {
 
   return (
     <AppLayout>
-      <h1 className="sr-only">Home</h1>
       <FeaturedPosts />
       <div className="mx-auto max-w-3xl space-y-4">
         <QuickActions />

@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Download } from "lucide-react";
 import { Link } from "react-router-dom";
-import { AdminTitle } from "@/components/layout/AdminTitle";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import { FilterMenu } from "@/components/ui/filter-menu";
@@ -27,7 +26,7 @@ const Meter = ({ value, label }: { value: number | null; label: string }) => (
 );
 
 const Analytics = () => {
-  const { activeChapter, hasRole } = useAuth();
+  const { activeChapter } = useAuth();
   const allowed = useCan("view_analytics");
   const [days, setDays] = useState("90");
   const { data: people = [] } = useDirectory();
@@ -54,8 +53,7 @@ const Analytics = () => {
   return (
     <AppLayout>
       <div className="mx-auto max-w-3xl space-y-6">
-        <div className="flex min-h-11 items-center justify-between gap-2">
-          {hasRole("admin") || hasRole("e_board") ? <AdminTitle>Analytics</AdminTitle> : <h1 className="page-title">Analytics</h1>}
+        <div className="flex min-h-11 items-center justify-end gap-2">
           {allowed && <FilterMenu sections={[{ label: "Period", value: days, onChange: setDays, options: Object.entries(PERIODS) }]} />}
         </div>
         {!allowed ? <p className="text-muted-foreground">You don't have access to analytics.</p>

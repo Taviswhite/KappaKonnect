@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { FileText, FolderPlus, Lock, MoreVertical, Search, Upload } from "lucide-react";
 import { toast } from "sonner";
@@ -30,7 +31,8 @@ const Documents = () => {
   const { data: people = [] } = useDirectory();
   const { data: committees = [] } = useCommittees();
   const [folderId, setFolderId] = useState<string | null>(null);
-  const [search, setSearch] = useState("");
+  const [params] = useSearchParams();
+  const [search, setSearch] = useState(params.get("q") ?? "");
   const [editing, setEditing] = useState<Folder | null>(null);
   const [removing, setRemoving] = useState<{ kind: "folder" | "document"; id: string; name: string; path?: string | null } | null>(null);
   const [signers, setSigners] = useState<ChapterDocument | null>(null);
@@ -72,8 +74,7 @@ const Documents = () => {
   return (
     <AppLayout>
       <div className="mx-auto max-w-3xl space-y-4">
-        <div className="flex min-h-11 items-center justify-between gap-2">
-          <h1 className="page-title">Documents</h1>
+        <div className="flex min-h-11 items-center justify-end gap-2">
           <div className="flex gap-2">
             <FolderDialog><Button variant="outline" size="icon" className="h-11 w-11" aria-label="New folder"><FolderPlus className="h-5 w-5" /></Button></FolderDialog>
             <UploadDialog folders={folders} folderId={folderId}><Button className="h-11 bg-crimson text-crimson-foreground hover:bg-crimson/90"><Upload className="mr-2 h-4 w-4" />Upload</Button></UploadDialog>

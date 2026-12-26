@@ -41,7 +41,7 @@ export function HomeTabs({ shown }: { shown: DashboardSectionKey[] }) {
       {shown.map((key) => {
         const { Content } = TABS[key];
         return (
-          <TabsContent key={key} value={key}>
+          <TabsContent key={key} value={key} className="data-[state=active]:animate-in data-[state=active]:fade-in-0 data-[state=active]:slide-in-from-bottom-1 data-[state=active]:duration-200">
             {key === "announcements" && canPost && <AnnouncementDialog><Button variant="secondary" className="mb-1 w-full"><Plus />New announcement</Button></AnnouncementDialog>}
             <Content />
             <div className="flex items-center justify-between">

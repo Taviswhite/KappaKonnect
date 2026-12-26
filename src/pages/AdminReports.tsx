@@ -3,7 +3,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { HomeList } from "@/components/dashboard/HomeSection";
-import { AdminTitle } from "@/components/layout/AdminTitle";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import { FilterMenu } from "@/components/ui/filter-menu";
@@ -30,7 +29,6 @@ const AdminReports = () => {
   return (
     <AppLayout>
       <div className="mx-auto max-w-2xl space-y-4">
-        <AdminTitle>Reports</AdminTitle>
         <FilterMenu sections={[{ label: "Show", value: resolved ? "resolved" : "", onChange: (v) => setResolved(v === "resolved"), options: [["", "Open"], ["resolved", "Resolved"]] }]} />
         <HomeList boxed items={data} isLoading={isLoading} isError={isError} onRetry={refetch} empty={resolved ? "None resolved" : "No open reports"}>
           {(r) => {

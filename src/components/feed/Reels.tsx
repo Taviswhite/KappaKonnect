@@ -26,6 +26,41 @@ function useStartAt(ref: React.MutableRefObject<HTMLDivElement | null>, place: (
   }, [ref]);
 }
 
+/**
+ * Moves between one post's photos only for a swipe that is mostly sideways.
+ * Left to the browser, a slightly slanted swipe up slides the photos instead
+ * of going to the next post, so on touch screens the strip cannot scroll itself.
+ */
+function useSidewaysSwipe(track: React.MutableRefObject<HTMLDivElement | null>, count: number) {
+  const touch = useRef<{ x: number; y: number; left: number; axis: "x" | "y" | null } | null>(null);
+  if (count < 2) return {};
+  return {
+    onTouchStart: (e: React.TouchEvent) => {
+      const el = track.current;
+      touch.current = el && e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, left: el.scrollLeft, axis: null } : null;
+    },
+    onTouchMove: (e: React.TouchEvent) => {
+      const [t, el] = [touch.current, track.current];
+      if (!t || !el) return;
+      const dx = e.touches[0].clientX - t.x, dy = e.touches[0].clientY - t.y;
+      if (!t.axis && Math.hypot(dx, dy) > 8) t.axis = Math.abs(dx) > Math.abs(dy) * 1.2 ? "x" : "y";
+      if (t.axis !== "x") return;
+      // Follows the finger; snapping would pull against it.
+      el.style.scrollSnapType = "none";
+      el.scrollLeft = t.left - dx;
+    },
+    onTouchEnd: (e: React.TouchEvent) => {
+      const [t, el] = [touch.current, track.current];
+      touch.current = null;
+      if (!t || !el || t.axis !== "x") return;
+      const dx = e.changedTouches[0].clientX - t.x;
+      const to = Math.round(t.left / el.clientWidth) + (Math.abs(dx) > 40 ? (dx < 0 ? 1 : -1) : 0);
+      el.scrollTo({ left: Math.max(0, Math.min(count - 1, to)) * el.clientWidth, behavior: "smooth" });
+      window.setTimeout(() => { el.style.scrollSnapType = ""; }, 400);
+    },
+  };
+}
+
 /** Plays only while it is the one on screen. Tap to pause. */
 function ReelVideo({ src, label, active, muted }: { src: string; label: string; active: boolean; muted: boolean }) {
   const video = useRef<HTMLVideoElement>(null);
@@ -41,8 +76,8 @@ function ReelVideo({ src, label, active, muted }: { src: string; label: string; 
   );
 }
 
-function Reel({ post, count, url, start, active, near, muted, first, last, onStep }: {
-  post: Post; count: string | null; url: (path: string) => string | undefined; start: number; active: boolean; near: boolean; muted: boolean;
+function Reel({ post, url, start, active, near, muted, first, last, onStep }: {
+  post: Post; url: (path: string) => string | undefined; start: number; active: boolean; near: boolean; muted: boolean;
   first: boolean; last: boolean; onStep: (by: number) => void;
 }) {
   const { activeChapter } = useAuth();
@@ -56,6 +91,7 @@ function Reel({ post, count, url, start, active, near, muted, first, last, onSte
   const label = (i: number) => `${post.caption?.slice(0, 80) || "Chapter photo"}${media.length > 1 ? `, ${i + 1} of ${media.length}` : ""}`;
   const go = (to: number) => track.current?.scrollTo({ left: to * track.current.clientWidth });
   const can = (by: number) => (by < 0 ? index > 0 || !first : index < media.length - 1 || !last);
+  const sideways = useSidewaysSwipe(track, media.length);
   // Through this post's own photos, then on to the next post.
   const step = (by: number) => (index + by >= 0 && index + by < media.length ? go(index + by) : onStep(by));
 
@@ -63,7 +99,8 @@ function Reel({ post, count, url, start, active, near, muted, first, last, onSte
     <article aria-label={author ? `Post by ${author.full_name}` : "Post"} className="relative h-full w-full shrink-0 snap-start snap-always overflow-hidden">
       <div ref={attach}
         onScroll={(e) => setIndex(Math.round(e.currentTarget.scrollLeft / Math.max(1, e.currentTarget.clientWidth)))}
-        className="flex h-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain overflow-y-hidden [scrollbar-width:none]">
+        {...sideways}
+        className={cn("flex h-full touch-pan-y snap-x snap-mandatory overflow-y-hidden [scrollbar-width:none]", "overflow-x-hidden", media.length > 1 && "[@media(hover:hover)_and_(pointer:fine)]:overflow-x-auto")}>
         {media.map((m, i) => {
           // Off-screen posts load nothing until they are next.
           const src = near ? url(m.path) : undefined;
@@ -88,7 +125,6 @@ function Reel({ post, count, url, start, active, near, muted, first, last, onSte
             <p className="truncate font-semibold">{author?.full_name ?? "Former member"}</p>
             <p className="text-sm text-white/80">{formatIn(post.created_at, activeChapter!.timezone, { month: "short", day: "numeric" })}{post.achievement && " · Achievement"}{post.status === "pending" && " · Waiting for approval"}</p>
           </div>
-          {count && <p className="ml-auto shrink-0 self-start text-sm font-medium tabular-nums text-white/90">{count}</p>}
         </div>
         {post.caption && (
           <button type="button" aria-expanded={expanded} onClick={() => setExpanded((x) => !x)}
@@ -133,7 +169,7 @@ export function Reels({ posts, start = 0, startMedia = 0, canAdd, onClose }: { p
             go(current + (e.key === "ArrowDown" ? 1 : -1));
           }}
           className="flex h-full snap-y snap-mandatory flex-col overflow-y-auto overscroll-contain outline-none [scrollbar-width:none]">
-          {posts.map((p, i) => <Reel key={p.id} post={p} count={posts.length > 1 ? `${i + 1} of ${posts.length}` : null} url={url} start={i === start ? startMedia : 0} active={i === current} near={Math.abs(i - current) <= 1} muted={muted} first={i === 0} last={i === posts.length - 1} onStep={(by) => go(i + by)} />)}
+          {posts.map((p, i) => <Reel key={p.id} post={p} url={url} start={i === start ? startMedia : 0} active={i === current} near={Math.abs(i - current) <= 1} muted={muted} first={i === 0} last={i === posts.length - 1} onStep={(by) => go(i + by)} />)}
         </div>
         <div className="absolute inset-x-3 top-[calc(0.75rem+env(safe-area-inset-top))] flex justify-between">
           <DialogClose asChild>

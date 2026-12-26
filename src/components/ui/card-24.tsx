@@ -63,7 +63,8 @@ export function EventCard({
     return (
       <motion.div ref={ref} initial={still ? false : { opacity: 0 }} animate={shown ? { opacity: 1 } : {}} transition={{ duration: 0.25 }}
         className={cn("group relative h-[50svh] min-h-[18rem] w-full overflow-hidden", className)}>
-        {media ?? (image && <img src={image} alt="" className="h-full w-full object-cover" />)}
+        {/* Ends just inside the fade: a video drawn on its own layer can otherwise show a line below it. */}
+        <div className="absolute inset-x-0 bottom-0.5 top-0">{media ?? (image && <img src={image} alt="" className="h-full w-full object-cover" />)}</div>
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-black/60 to-transparent" />
         {to ? <Link to={to} aria-label={title} className={face} /> : <button type="button" onClick={onOpen} aria-label={title} className={face} />}
         {/* Fades into the page, in its own color, so the picture has no edge. */}

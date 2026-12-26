@@ -2,8 +2,6 @@ import { useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { ChevronLeft, ChevronRight, QrCode, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { AccountAvatar, AccountMenu } from "@/components/layout/AccountMenu";
-import { useAuth } from "@/contexts/AuthContext";
 import logo from "@/assets/app-logo.png";
 import { isCurrent, useNavigation } from "@/lib/navigation";
 
@@ -16,7 +14,7 @@ interface SidebarProps {
 
 export function Sidebar({ mobileOpen, setMobileOpen, collapsed, setCollapsed }: SidebarProps) {
   const location = useLocation();
-  const { profile } = useAuth();
+  
   const navItems = useNavigation();
 
   // Close mobile menu on route change
@@ -121,12 +119,6 @@ export function Sidebar({ mobileOpen, setMobileOpen, collapsed, setCollapsed }: 
 
         {/* Bottom Items */}
         <div className="p-3 space-y-1 border-t border-sidebar-border">
-          <AccountMenu>
-            <button type="button" aria-label="Profile and account" className={cn("flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors hover:bg-sidebar-accent", collapsed && !mobileOpen && "justify-center")}>
-              <AccountAvatar className="h-8 w-8" />
-              {!(collapsed && !mobileOpen) && <span className="min-w-0 truncate font-medium">{profile?.full_name || "Account"}</span>}
-            </button>
-          </AccountMenu>
           {/* Collapse Button - Desktop only */}
           <button
             onClick={() => setCollapsed(!collapsed)}

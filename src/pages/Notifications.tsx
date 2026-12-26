@@ -34,8 +34,7 @@ const Notifications = () => {
   return (
     <AppLayout>
       <div className="mx-auto max-w-3xl space-y-6">
-        <div className="flex min-h-11 items-center justify-between gap-2">
-          <h1 className="page-title">Notifications</h1>
+        <div className="flex justify-end empty:hidden">
           {data?.some((n) => !n.read) && <Button variant="outline" className="h-11" onClick={() => run(supabase.from("notifications").update({ read: true }).eq("user_id", user!.id).eq("read", false))}>Mark all read</Button>}
         </div>
         <NotificationSettings />

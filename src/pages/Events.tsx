@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, List, Plus } from "lucide-react";
+import { CalendarDays, List, Plus, Search } from "lucide-react";
 import { EventCalendar } from "@/components/events/EventCalendar";
 import { EventCards } from "@/components/events/EventCards";
 import { EventSheet } from "@/components/events/EventSheet";
@@ -10,10 +9,10 @@ import { HomeList } from "@/components/dashboard/HomeSection";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import { FilterMenu } from "@/components/ui/filter-menu";
+import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
-import { activeChapterId } from "@/lib/active-chapter";
-import { EVENT_VIEWS, eventsInView, kindLabel, useMyRsvps, type ChapterEvent, type EventView } from "@/lib/events";
+import { EVENT_VIEWS, eventsInView, kindLabel, useEvents, useMyRsvps, type ChapterEvent, type EventView } from "@/lib/events";
+import { matches } from "@/lib/search";
 import { cn } from "@/lib/utils";
 
 const EMPTY: Record<EventView, string> = {
@@ -31,15 +30,10 @@ const Events = () => {
   const asCalendar = params.get("layout") === "calendar";
   const [day, setDay] = useState<string | null>(null);
   const { data: rsvps = new Map<string, string>() } = useMyRsvps();
-  const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ["all-events"],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("events").select("*").eq("chapter_id", activeChapterId()).order("start_time", { ascending: false }).limit(500);
-      if (error) throw error;
-      return data;
-    },
-  });
-  const { upcoming, past } = eventsInView(data ?? [], view, rsvps, type);
+  const { data, isLoading, isError, refetch } = useEvents();
+  const [search, setSearch] = useState("");
+  const wanted = search.trim() ? data?.filter((e) => matches(search, [e.title, e.location, e.description, kindLabel(e)])) : data;
+  const { upcoming, past } = eventsInView(wanted ?? [], view, rsvps, type);
   const shown = [...upcoming, ...past];
   const types = [...new Set([...(data ?? []).map(kindLabel), ...(type ? [type] : [])])].sort();
 
@@ -47,13 +41,19 @@ const Events = () => {
     setParams((p) => { if (value) p.set(key, value); else p.delete(key); return p; }, { replace: true });
   const list = (items: ChapterEvent[], empty: string) =>
     data && items.length ? <EventCards events={items} zone={zone} /> : (
-      <HomeList items={data && []} isLoading={isLoading} isError={isError} onRetry={refetch} empty={type ? "No matches" : empty}>{() => null}</HomeList>
+      <HomeList items={data && []} isLoading={isLoading} isError={isError} onRetry={refetch} empty={type || search.trim() ? "No matches" : empty}>{() => null}</HomeList>
     );
 
   return (
     <AppLayout>
-      <h1 className="sr-only">Events</h1>
       <div className="mx-auto max-w-3xl space-y-4">
+        <div className="flex gap-2">
+          <div className="relative min-w-0 flex-1">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <Input type="search" aria-label="Search events" placeholder="Search events" className="h-11 min-h-11 pl-10" value={search} onChange={(e) => setSearch(e.target.value)} />
+          </div>
+          <EventDialog defaultStart={asCalendar && day ? new Date(`${day}T18:00`) : undefined}><Button size="icon" className="shrink-0" aria-label="New event"><Plus className="!size-5" /></Button></EventDialog>
+        </div>
         <div className="flex items-center gap-2">
           <FilterMenu sections={[
             { label: "Show", value: view, onChange: (v) => set("view", v === "all" ? null : v), options: Object.entries(EVENT_VIEWS) },
@@ -71,7 +71,6 @@ const Events = () => {
               );
             })}
           </div>
-          <EventDialog defaultStart={asCalendar && day ? new Date(`${day}T18:00`) : undefined}><Button size="icon" className="shrink-0" aria-label="New event"><Plus className="!size-5" /></Button></EventDialog>
         </div>
 
         {asCalendar ? (

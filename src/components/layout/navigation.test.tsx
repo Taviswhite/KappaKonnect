@@ -34,13 +34,12 @@ describe("mobile navigation", () => {
     expect(screen.getByRole("link", { current: "page" }).getAttribute("href")).toBe("/events");
   });
 
-  it("puts the profile button beside the menu and marks a section from inside it", () => {
+  it("shows icons, with the names kept for screen readers, and marks a section from inside it", () => {
     show("/events/abc");
-    expect(screen.getByRole("navigation").contains(screen.getByRole("button", { name: "Profile and account" }))).toBe(false);
     expect(screen.queryByRole("link", { name: /Scan/ })).toBeNull();
-    expect(screen.getByRole("link", { current: "page" }).textContent).toBe("Events");
-    expect(screen.getByText("Members")).toBeTruthy();
-    expect(screen.queryByText("People")).toBeNull();
+    const current = screen.getByRole("link", { current: "page" });
+    expect(current.textContent).toBe("Events");
+    expect(screen.getByText("Events").className).toBe("sr-only");
   });
 
   it("shows Admin only to leaders and people given a permission", async () => {

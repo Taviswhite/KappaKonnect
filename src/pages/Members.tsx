@@ -53,7 +53,6 @@ const Members = () => {
 
   return (
     <AppLayout>
-      <h1 className="sr-only">Members</h1>
       <div className="mx-auto max-w-3xl space-y-4">
         <AboutChapter />
         <div className="flex gap-2">

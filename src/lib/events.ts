@@ -54,6 +54,18 @@ export function eventsInView<T extends Kind & Pick<ChapterEvent, "id" | "start_t
   };
 }
 
+/** Every event of the chapter the reader may see. */
+export function useEvents() {
+  return useQuery({
+    queryKey: ["all-events"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("events").select("*").eq("chapter_id", activeChapterId()).order("start_time", { ascending: false }).limit(500);
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
 /** Shows or hides the entry point; the database applies the same rule to every insert. */
 export function useCanCreateEvents(): boolean {
   const { user, activeChapter } = useAuth();

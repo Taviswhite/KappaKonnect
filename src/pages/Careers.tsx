@@ -26,7 +26,6 @@ const Careers = () => {
   return (
     <AppLayout>
       <div className="mx-auto max-w-3xl space-y-8">
-        <h1 className="page-title">Careers</h1>
         <section className="space-y-3">
           <div className="flex min-h-11 items-center justify-between gap-2">
             <h2 className="section-title">Mentors</h2>

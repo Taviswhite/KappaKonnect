@@ -5,7 +5,6 @@ import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { DeletePost } from "@/components/feed/DeletePost";
 import { PostMedia } from "@/components/feed/PostMedia";
-import { AdminTitle } from "@/components/layout/AdminTitle";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -46,10 +45,7 @@ const AdminPosts = () => {
   return (
     <AppLayout>
       <div className="mx-auto max-w-xl space-y-4">
-        <div className="flex min-h-11 items-center justify-between gap-2">
-          <AdminTitle>Posts</AdminTitle>
-        </div>
-        <FilterMenu sections={[{ label: "Show", value: view, onChange: (v) => setView(v as FeedView), options: Object.entries(FEED_VIEWS) }]} />
+                <FilterMenu sections={[{ label: "Show", value: view, onChange: (v) => setView(v as FeedView), options: Object.entries(FEED_VIEWS) }]} />
         {isLoading ? <div className="aspect-[4/5] animate-pulse rounded-lg bg-muted/50" role="status" aria-label="Loading" />
           : isError ? <div role="alert" className="flex items-center justify-between py-4"><p className="font-medium">Could not load posts</p><Button variant="outline" className="h-11" onClick={() => refetch()}>Retry</Button></div>
           : !posts?.length ? <p className="py-8 text-muted-foreground">{EMPTY[view]}</p>

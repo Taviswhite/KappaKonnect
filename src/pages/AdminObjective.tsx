@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Download, Pencil, Trash2 } from "lucide-react";
+import { Download, Pencil, Trash2 } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { AppLayout } from "@/components/layout/AppLayout";
@@ -116,8 +116,7 @@ const AdminObjective = () => {
   return (
     <AppLayout>
       <div className="mx-auto max-w-3xl space-y-6">
-        <div className="flex min-h-11 items-center justify-between gap-2">
-          <Button variant="ghost" className="-ml-3 h-11" asChild><Link to="/admin/objectives"><ArrowLeft className="mr-2 h-5 w-5" />Objectives</Link></Button>
+        <div className="flex min-h-11 items-center justify-end gap-2">
           <RequirementDialog requirement={r}><Button variant="outline" className="h-11"><Pencil className="mr-2 h-4 w-4" />Edit</Button></RequirementDialog>
         </div>
         <div className="space-y-1"><h1 className="page-title">{r.title}</h1><p className="text-muted-foreground">{[REQUIREMENT_KINDS[r.kind as keyof typeof REQUIREMENT_KINDS], `${date(r.starts_at)} – ${date(r.due_at)}`, r.term, r.archived_at ? "Archived" : null].filter(Boolean).join(" · ")}</p>{r.description && <p className="whitespace-pre-line break-words pt-2">{r.description}</p>}</div>

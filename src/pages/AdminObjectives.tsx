@@ -2,7 +2,6 @@ import { useState } from "react";
 import { ChevronRight, Plus } from "lucide-react";
 import { Link } from "react-router-dom";
 import { HomeList } from "@/components/dashboard/HomeSection";
-import { AdminTitle } from "@/components/layout/AdminTitle";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { RequirementBar } from "@/components/requirements/RequirementBar";
 import { RequirementDialog } from "@/components/requirements/RequirementDialog";
@@ -24,8 +23,7 @@ const AdminObjectives = () => {
   return (
     <AppLayout>
       <div className="mx-auto max-w-3xl space-y-4">
-        <div className="flex min-h-11 items-center justify-between gap-2">
-          <AdminTitle>Objectives</AdminTitle>
+        <div className="flex min-h-11 items-center justify-end gap-2">
           <RequirementDialog><Button className="h-11 bg-crimson text-crimson-foreground hover:bg-crimson/90"><Plus className="mr-1 h-5 w-5" />New</Button></RequirementDialog>
         </div>
         {terms.length > 0 && <FilterMenu sections={[{ label: "Semester", value: term, onChange: setTerm, options: [["", "All semesters"], ...terms.map((t): [string, string] => [t, t])] }]} />}

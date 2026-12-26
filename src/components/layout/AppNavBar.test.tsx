@@ -6,12 +6,12 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {}, SUPABASE_URL: "" }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "u" }, activeChapter: { id: "c" }, loading: false }) }));
 vi.mock("./Sidebar", () => ({ Sidebar: () => null }));
-vi.mock("@/components/layout/AccountMenu", () => ({ AccountAvatar: () => null, AccountMenu: ({ children }: { children: React.ReactNode }) => children }));
+vi.mock("./TopBar", () => ({ TopBar: () => null }));
 vi.mock("@/lib/navigation", () => ({ useNavigation: () => [{ label: "Home", path: "/", icon: () => null }], isCurrent: () => false }));
 import { AppLayout, AppShell } from "./AppLayout";
 
 const scroll = (y: number) => act(() => { window.scrollY = y; window.dispatchEvent(new Event("scroll")); });
-const bar = () => screen.getByRole("navigation", { name: "Main" }).parentElement!;
+const bar = () => screen.getByRole("navigation", { name: "Main" });
 const away = () => bar().className.includes("opacity-0");
 
 beforeEach(() => {

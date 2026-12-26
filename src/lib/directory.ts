@@ -64,7 +64,7 @@ export const OFFICES = [
 export const MEMBER_VIEWS = { all: "Everyone", active: "Current members", eboard: "E-Board", officers: "Officers", advisors: "Advisors", mentors: "Mentors", alumni: "Alumni" } as const;
 export type MemberView = keyof typeof MEMBER_VIEWS;
 
-const onEBoard = (p: Person) => p.role === "admin" || p.role === "e_board";
+export const onEBoard = (p: Person) => p.role === "admin" || p.role === "e_board";
 const isOfficer = (p: Person) => p.role !== "alumni" && (!!p.title || p.role === "committee_chairman" || p.chairs.length > 0);
 
 export function positionLabel(p: Person): string | null {

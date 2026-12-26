@@ -137,7 +137,7 @@ const TaskDetail = () => {
     <AppLayout>
       <div className="mx-auto max-w-3xl space-y-6">
         <div className="flex min-h-11 items-center justify-between gap-2">
-          <Button variant="ghost" className="-ml-3 h-11 min-w-0" asChild><Link to={parent ? `/tasks/${parent.id}` : "/tasks"}><ArrowLeft className="mr-2 h-5 w-5 shrink-0" /><span className="truncate">{parent?.title ?? "Tasks"}</span></Link></Button>
+          {parent ? <Button variant="ghost" className="-ml-3 h-11 min-w-0" asChild><Link to={`/tasks/${parent.id}`}><ArrowLeft className="mr-2 h-5 w-5 shrink-0" /><span className="truncate">{parent.title}</span></Link></Button> : <span />}
           {access.manages && <TaskDialog task={task}><Button variant="outline" className="h-11"><Pencil className="mr-2 h-4 w-4" />Edit</Button></TaskDialog>}
         </div>
         <div className="space-y-2">

@@ -37,7 +37,7 @@ describe("FUNC-3 ProtectedRoute", () => {
   it("shows only a loading state while the session and roles load (no admin UI flash)", () => {
     authState = makeAuthState({ loading: true, user: { id: "u1" } });
     renderAdminRoute();
-    expect(screen.getByText("Loading...")).toBeTruthy();
+    expect(screen.getByText("Loading")).toBeTruthy();
     expect(screen.queryByText("Admin tools")).toBeNull();
     expect(screen.queryByText("Access denied")).toBeNull();
   });
@@ -71,7 +71,7 @@ describe("FUNC-3 ProtectedRoute", () => {
   it("lets in a member who was given the permission, once it is known", () => {
     authState = makeAuthState({ user: { id: "u1" }, roles: ["member"] });
     const guard = { requireAnyPermission: ["moderate_feed"] };
-    for (const [state, text] of [[{ isLoading: true }, "Loading..."], [{ data: ["use_tasks"], isLoading: false }, "Access denied"], [{ data: ["moderate_feed"], isLoading: false }, "Admin tools"]] as const) {
+    for (const [state, text] of [[{ isLoading: true }, "Loading"], [{ data: ["use_tasks"], isLoading: false }, "Access denied"], [{ data: ["moderate_feed"], isLoading: false }, "Admin tools"]] as const) {
       permissions = state as typeof permissions;
       renderAdminRoute(guard);
       expect(screen.getByText(text)).toBeTruthy();

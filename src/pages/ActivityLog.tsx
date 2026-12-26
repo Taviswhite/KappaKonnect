@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { HomeList } from "@/components/dashboard/HomeSection";
-import { AdminTitle } from "@/components/layout/AdminTitle";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
@@ -26,7 +25,6 @@ const ActivityLog = () => {
   return (
     <AppLayout>
       <div className="mx-auto max-w-2xl space-y-4">
-        <AdminTitle>Activity log</AdminTitle>
         <HomeList boxed items={data} isLoading={isLoading} isError={isError} onRetry={refetch} empty="Nothing recorded">
           {(e) => {
             const about = e.target_type === "member" ? personById(people, e.target_id)?.full_name : undefined;
