@@ -15,10 +15,8 @@ A dump of the live structure (below) is the only complete source.
 
 ## Copy made on 2026-12-25
 
-The schema `backup_20261225`, inside the live database, holds the rows as they
-were before the December changes. It helps undo a mistake in the data. It does
-not help if the whole project is lost, and it cannot bring back deleted
-logins. No app user can read it. Remove it once it is no longer wanted.
+The schema `backup_20261225` was deleted the same day, at the owner's request,
+because it kept personal details that deleting an account did not reach.
 
 ## Current state: no managed backups exist
 

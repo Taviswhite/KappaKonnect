@@ -7,8 +7,19 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // Override point for customization after application launch.
+        offerOnlyUploads()
         return true
+    }
+
+    /// Files are chosen, not recorded. The web view asks this method whether to add
+    /// "Take Photo or Video" to its upload menu. The code scanner does not use it.
+    private func offerOnlyUploads() {
+        let selector = #selector(UIImagePickerController.isSourceTypeAvailable(_:))
+        guard let method = class_getClassMethod(UIImagePickerController.self, selector) else { return }
+        let answer: @convention(block) (AnyObject, Int) -> Bool = { _, type in
+            type != UIImagePickerController.SourceType.camera.rawValue
+        }
+        method_setImplementation(method, imp_implementationWithBlock(answer))
     }
 
     func applicationWillResignActive(_ application: UIApplication) {

@@ -25,9 +25,7 @@ function InfoPage({ title, updated, children }: { title: string; updated?: boole
 }
 const Section = ({ title, children }: { title: string; children: ReactNode }) => <section className="space-y-2"><h2 className="section-title">{title}</h2>{children}</section>;
 const List = ({ items }: { items: ReactNode[] }) => <ul className="list-disc space-y-1.5 pl-5">{items.map((x, i) => <li key={i}>{x}</li>)}</ul>;
-const Contact = ({ about }: { about: string }) => (SUPPORT_EMAIL
-  ? <p>Email <a className={LINK} href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a> {about}.</p>
-  : <p>Contact your chapter's leaders {about}.</p>);
+const Contact = ({ about }: { about: string }) => <p>Email <a className={`${LINK} break-words`} href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a> {about}.</p>;
 
 export const Privacy = () => (
   <InfoPage title="Privacy policy" updated>
@@ -43,10 +41,10 @@ export const Privacy = () => (
         <><strong>Activity log:</strong> changes to chapter records and sign-in attempts, kept for security.</>,
       ]} />
     </Section>
-    <Section title="Camera, microphone, photos and location">
+    <Section title="Camera, photos and location">
       <List items={[
-        "The camera reads check-in codes, and takes photos or videos when you choose to. Pictures used for scanning are not saved.",
-        "The microphone is used only while you record a video.",
+        "The camera is used only to scan check-in codes. Nothing it sees is saved.",
+        "Photos and videos are ones you choose to upload. KappaKonnect does not record, and does not use the microphone.",
         "Location is asked for only when an event requires you to be there. It is compared with the event's location and not kept. An organizer who turns this on saves the event's location.",
         "Location is removed from photos you upload. A video can still include where it was filmed.",
       ]} />
@@ -76,7 +74,7 @@ export const Privacy = () => (
         "Change your profile and what you share at any time in Profile and Settings.",
         "Delete anything you posted.",
         "Delete your account in Settings, or on the join page if you are not in a chapter.",
-        "Turn off notifications, camera, microphone or location in your device's settings.",
+        "Turn off notifications, camera or location in your device's settings.",
       ]} />
     </Section>
     <Section title="Age"><p>KappaKonnect is for college students and alumni. It is not for children under 13.</p></Section>
