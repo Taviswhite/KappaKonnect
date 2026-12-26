@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { activeChapterId } from "@/lib/active-chapter";
-import { useImageUrls } from "@/lib/media";
+import { loadLogo } from "@/lib/media";
 
 /** What the chapter says about itself, and its logo when it has one. */
 export function useChapterProfile() {
@@ -16,6 +16,9 @@ export function useChapterProfile() {
       return data;
     },
   });
-  const url = useImageUrls([query.data?.logo_url ?? null]);
-  return { ...query, logo: url(query.data?.logo_url ?? null) };
+  const path = query.data?.logo_url;
+  const picture = useQuery({ queryKey: ["chapter-logo", path], enabled: !!path, staleTime: Infinity, gcTime: Infinity, queryFn: () => loadLogo(path!) });
+  /** null when there is none to show, undefined until that is known. */
+  const logo = path ? picture.data ?? (picture.isError ? null : undefined) : query.isSuccess || query.isError ? null : undefined;
+  return { ...query, logo };
 }

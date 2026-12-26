@@ -11,7 +11,7 @@ export function AboutChapter({ onClose }: { onClose: () => void }) {
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-md">
         <div className="flex flex-col items-center gap-4 pt-4 text-center">
-          <img src={logo ?? defaultLogo} alt="" className="h-28 w-28 rounded-2xl object-contain" />
+          <div className="h-28 w-28">{logo !== undefined && <img src={logo ?? defaultLogo} alt="" className="h-full w-full object-contain" />}</div>
           <DialogTitle className="text-2xl font-bold">{data.name}</DialogTitle>
           <DialogDescription className="sr-only">About the chapter</DialogDescription>
         </div>

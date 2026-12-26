@@ -42,7 +42,7 @@ export function FeaturedPosts() {
     return (
       <NewPostDialog>
         <button type="button" aria-label="Add the first photo" className={`${BLEED} flex h-[50svh] min-h-[18rem] w-[calc(100%+1.5rem)] items-center justify-center pt-[env(safe-area-inset-top)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:w-[calc(100%+2rem)] md:w-[calc(100%+3rem)]`}>
-          <img src={logo ?? defaultLogo} alt="" className="h-1/2 max-w-[60%] object-contain" />
+          {logo !== undefined && <img src={logo ?? defaultLogo} alt="" className="h-1/2 max-w-[60%] object-contain" />}
         </button>
       </NewPostDialog>
     );
