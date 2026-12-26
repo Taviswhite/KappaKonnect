@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Lock, Mail } from "lucide-react";
-import logo from "@/assets/logo.jpeg";
+import logo from "@/assets/app-logo.png";
 import { emailSchema, PASSWORD_MIN_LENGTH, validateNewPassword } from "@/lib/password-policy";
 
 function RequestNewLink({ reason }: { reason: string }) {
@@ -196,7 +196,7 @@ const ResetPassword = () => {
           <img
             src={logo}
             alt="KappaKonnect Logo"
-            className="w-20 h-20 sm:w-24 sm:h-24 mx-auto rounded-xl object-cover shadow-lg mb-4"
+            className="w-20 h-20 sm:w-24 sm:h-24 mx-auto rounded-[22.4%] mb-4"
           />
           <h1 className="page-title">Reset Password</h1>
         </div>

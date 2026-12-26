@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Eye, EyeOff, Mail, Lock, User } from "lucide-react";
-import logo from "@/assets/logo.jpeg";
+import logo from "@/assets/app-logo.png";
 import { z } from "zod";
 import { emailSchema, newPasswordSchema } from "@/lib/password-policy";
 
@@ -139,7 +139,7 @@ const Auth = () => {
           <img
             src={logo}
             alt="KappaKonnect Logo"
-            className="w-20 h-20 sm:w-24 sm:h-24 mx-auto rounded-xl object-cover shadow-lg mb-4"
+            className="w-20 h-20 sm:w-24 sm:h-24 mx-auto rounded-[22.4%] mb-4"
             loading="lazy"
             decoding="async"
           />

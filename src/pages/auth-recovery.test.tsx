@@ -11,7 +11,7 @@ const signOut = vi.fn(async () => ({ error: null }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => toAuthContext(authState) }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { auth: { updateUser, signOut } } }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }));
-vi.mock("@/assets/logo.jpeg", () => ({ default: "logo.jpeg" }));
+vi.mock("@/assets/app-logo.png", () => ({ default: "app-logo.png" }));
 
 const { default: Auth } = await import("./Auth");
 const { default: ResetPassword } = await import("./ResetPassword");
