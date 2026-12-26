@@ -3,8 +3,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
 import { Pin } from "lucide-react";
 import { Link } from "react-router-dom";
+import { toast } from "sonner";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
 import { markAnnouncementRead, useHomeAnnouncements, type Announcement } from "@/lib/announcements";
 import { formatIn } from "@/lib/time";
 import { HomeList } from "./HomeSection";
@@ -12,7 +18,7 @@ import { HomeList } from "./HomeSection";
 const LINK = "inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4";
 
 export function HomeAnnouncements() {
-  const { activeChapter } = useAuth();
+  const { activeChapter, user } = useAuth();
   const queryClient = useQueryClient();
   const { data, isLoading, isError, refetch } = useHomeAnnouncements();
   const [open, setOpen] = useState<Announcement | null>(null);
@@ -21,6 +27,11 @@ export function HomeAnnouncements() {
   const show = (a: Announcement) => { setOpen(a); marked.current = a.show_until ? undefined : markAnnouncementRead(a.id); };
   // Leaves the list once closed, not while it is being read.
   const close = async () => { setOpen(null); await marked.current; await queryClient.invalidateQueries({ queryKey: ["announcements"] }); };
+  const remove = async (a: Announcement) => {
+    const { data: gone, error } = await supabase.from("announcements").delete().eq("id", a.id).select("id");
+    if (error || !gone.length) return void toast.error("Could not delete it");
+    await close();
+  };
   return (
     <>
       <HomeList items={data} isLoading={isLoading} isError={isError} onRetry={refetch} empty="No announcements">
@@ -45,6 +56,15 @@ export function HomeAnnouncements() {
             {open.link && (/^https:\/\//i.test(open.link)
               ? <a href={open.link} target="_blank" rel="noopener noreferrer" className={LINK}>Open link</a>
               : <Link to={open.link} onClick={() => void close()} className={LINK}>Open</Link>)}
+            {open.created_by === user?.id && (
+              <AlertDialog>
+                <AlertDialogTrigger asChild><Button variant="outline" className="text-destructive">Delete</Button></AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader><AlertDialogTitle>Delete this announcement?</AlertDialogTitle><AlertDialogDescription>It is removed for everyone. This cannot be undone.</AlertDialogDescription></AlertDialogHeader>
+                  <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={() => remove(open)}>Delete</AlertDialogAction></AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            )}
           </DialogContent>
         </Dialog>
       )}

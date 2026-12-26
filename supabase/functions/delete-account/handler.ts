@@ -2,18 +2,23 @@
 // dependencies so it can be unit-tested outside Deno.
 //
 // The caller's identity is derived only from their access token; the request
-// body is ignored. Deleting the auth user is a single atomic operation: with
-// migration 20261025100400 applied, foreign keys anonymise rows owned by others
-// (DMs, audit log, events, tasks) instead of the function deleting them. If
-// that migration is missing, deletion fails as a whole and nothing changes.
+// body is ignored. Order: clear personal records the foreign keys would leave,
+// remove files, then delete the sign-in. Every step can be repeated, so if one
+// fails the person still has an account and can try again.
+
+export interface StoredFile { bucket: string; name: string }
 
 export interface DeleteAccountDeps {
   getUserIdFromToken: (token: string) => Promise<string | null>;
+  /** Clears personal records and lists the files to remove. `blocked` means nothing was touched. */
+  eraseData: (userId: string) => Promise<{ error: string | null; blocked?: string; files?: StoredFile[] }>;
+  removeFiles: (files: StoredFile[]) => Promise<{ error: string | null }>;
   deleteAuthUser: (userId: string) => Promise<{ error: string | null }>;
   corsHeaders: Record<string, string>;
   log?: (message: string) => void;
 }
 
+const OWNER = "You run this platform. Make someone else a platform owner and remove yourself first.";
 const GENERIC_FAILURE = "Failed to delete account. Please contact an admin.";
 
 function json(body: unknown, status: number, cors: Record<string, string>) {
@@ -42,9 +47,13 @@ export async function handleDeleteAccount(req: Request, deps: DeleteAccountDeps)
   if (!userId) return json({ error: "Not authenticated" }, 401, cors);
 
   try {
-    const { error } = await deps.deleteAuthUser(userId);
+    const erased = await deps.eraseData(userId);
+    if (erased.blocked) return json({ error: OWNER }, 409, cors);
+    const error = erased.error
+      ?? (erased.files?.length ? (await deps.removeFiles(erased.files)).error : null)
+      ?? (await deps.deleteAuthUser(userId)).error;
     if (error) {
-      log(`delete-account: deleteUser failed: ${error}`);
+      log(`delete-account: failed: ${error}`);
       return json({ error: GENERIC_FAILURE }, 500, cors);
     }
   } catch (e) {

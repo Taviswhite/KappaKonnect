@@ -1,9 +1,10 @@
 import { useCallback, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Play, Plus, Trash2, Volume2, VolumeX, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Flag, Play, Plus, Trash2, Volume2, VolumeX, X } from "lucide-react";
 import { AlumniAvatar } from "@/components/AlumniAvatar";
 import { AutoVideo } from "@/components/feed/AutoVideo";
 import { DeletePost } from "@/components/feed/DeletePost";
 import { NewPostDialog } from "@/components/feed/NewPostDialog";
+import { ReportDialog } from "@/components/safety/ReportDialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/contexts/AuthContext";
@@ -156,6 +157,7 @@ export function Reels({ posts, start = 0, startMedia = 0, canAdd, onClose }: { p
               </Button>
             )}
             {post && post.author_id === user?.id && <DeletePost post={post} onDeleted={onClose}><Button size="icon" aria-label="Delete your post" className={ROUND}><Trash2 className="h-5 w-5" /></Button></DeletePost>}
+            {post && post.author_id !== user?.id && <ReportDialog kind="post" target={post.id}><Button size="icon" aria-label="Report post" className={ROUND}><Flag className="h-5 w-5" /></Button></ReportDialog>}
             {canAdd && <NewPostDialog><Button className="h-11 rounded-full bg-black/50 px-4 text-white hover:bg-black/70"><Plus className="mr-1.5 h-5 w-5" />Add yours</Button></NewPostDialog>}
           </div>
         </div>

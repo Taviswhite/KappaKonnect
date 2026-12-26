@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Pencil, Plus } from "lucide-react";
+import { ArrowLeft, Flag, Pencil, Plus, Trash2 } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { AppLayout } from "@/components/layout/AppLayout";
+import { ReportDialog } from "@/components/safety/ReportDialog";
 import { TaskDialog } from "@/components/tasks/TaskDialog";
 import { TaskFiles } from "@/components/tasks/TaskFiles";
 import { TaskItem } from "@/components/tasks/TaskItem";
@@ -34,7 +35,7 @@ function useAccess(task: Task | undefined) {
   return data ?? { manages: false, works: false };
 }
 
-function Activity({ task }: { task: Task }) {
+function Activity({ task, canManage }: { task: Task; canManage: boolean }) {
   const { user, activeChapter } = useAuth();
   const { refresh } = useTaskActions();
   const { data: people = [] } = useDirectory();
@@ -48,6 +49,11 @@ function Activity({ task }: { task: Task }) {
       return data;
     },
   });
+  const remove = async (id: number) => {
+    const { data: gone, error } = await supabase.from("task_activity").delete().eq("id", id).select("id");
+    if (error || !gone.length) return void toast.error("Could not delete the comment");
+    await refresh();
+  };
   const describe = (a: (typeof data)[number]) => ({
     created: "created this", status: `marked it ${TASK_STATUS[a.detail as TaskStatus]?.toLowerCase()}`, assigned: a.detail ? `assigned it to ${name(a.detail)}` : "unassigned it",
     edited: `changed the ${a.detail}`, file: `added ${a.detail}`, comment: "",
@@ -69,7 +75,21 @@ function Activity({ task }: { task: Task }) {
         {data.map((a) => (
           <li key={a.id} className="py-3 text-sm">
             <p className="text-muted-foreground"><span className="font-medium text-foreground">{name(a.actor)}</span> {describe(a)} · {formatIn(a.created_at, activeChapter!.timezone, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</p>
-            {a.kind === "comment" && <p className="mt-1 whitespace-pre-line break-words text-base">{a.detail}</p>}
+            {a.kind === "comment" && (
+              <div className="flex items-start gap-1">
+                <p className="mt-1 min-w-0 flex-1 whitespace-pre-line break-words text-base">{a.detail}</p>
+                {a.actor && a.actor !== user?.id && <ReportDialog kind="comment" target={String(a.id)}><Button variant="ghost" size="icon" className="-my-1 h-11 w-11 text-muted-foreground" aria-label="Report comment"><Flag className="h-4 w-4" /></Button></ReportDialog>}
+                {(canManage || a.actor === user?.id) && (
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild><Button variant="ghost" size="icon" className="-my-1 h-11 w-11 text-muted-foreground" aria-label="Delete comment"><Trash2 className="h-4 w-4" /></Button></AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader><AlertDialogTitle>Delete this comment?</AlertDialogTitle><AlertDialogDescription>This cannot be undone.</AlertDialogDescription></AlertDialogHeader>
+                      <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={() => remove(a.id)}>Delete</AlertDialogAction></AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                )}
+              </div>
+            )}
           </li>
         ))}
       </ul>
@@ -148,7 +168,7 @@ const TaskDetail = () => {
           </section>
         )}
         <TaskFiles task={task} canAdd={access.works} canManage={access.manages} />
-        <Activity task={task} />
+        <Activity task={task} canManage={access.manages} />
         {access.manages && (
           <AlertDialog>
             <AlertDialogTrigger asChild><Button variant="outline" className="h-11 w-full text-destructive">Delete task</Button></AlertDialogTrigger>

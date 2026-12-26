@@ -1,6 +1,9 @@
+import { Link } from "react-router-dom";
 import { NotificationSettings } from "@/components/notifications/NotificationSettings";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { DeleteAccount } from "@/components/account/DeleteAccount";
+import { BlockedPeople } from "@/components/safety/BlockedPeople";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -39,6 +42,8 @@ const DASHBOARD_SECTION_CONFIG: Record<DashboardSectionKey, { icon: typeof Bell;
   taskList: { icon: ListTodo, label: "My tasks" },
 };
 
+const ROW = "flex min-h-14 w-full items-center px-4 py-2 text-left font-medium transition-colors hover:bg-muted/50";
+
 export default function Settings() {
   const { toast } = useToast();
   const { theme, setTheme } = useTheme();
@@ -66,7 +71,6 @@ export default function Settings() {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isChangingPassword, setIsChangingPassword] = useState(false);
-  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
 
   const [dashboardPreferences, setDashboardPreferences] =
     useState<DashboardPreferences>(() => getDashboardPreferences(user?.id));
@@ -149,33 +153,6 @@ export default function Settings() {
       toast({ title: "Password updated", description: "Your password has been changed." });
     } finally {
       setIsChangingPassword(false);
-    }
-  };
-
-  const handleDeleteAccount = async () => {
-    if (
-      !window.confirm(
-        "Permanently delete your account? Your profile and roles are removed. Chapter records stay with the other members, without your name. This cannot be undone.",
-      )
-    ) {
-      return;
-    }
-    setIsDeletingAccount(true);
-    try {
-      const { data, error } = await supabase.functions.invoke("delete-account", { body: {} });
-      if (error || !data?.ok) {
-        toast({
-          title: "Failed to delete account",
-          description: data?.error || error?.message || "Please try again or contact an admin.",
-          variant: "destructive",
-        });
-        return;
-      }
-      toast({ title: "Account deleted", description: "Your account has been permanently deleted." });
-      await supabase.auth.signOut();
-      window.location.href = "/auth";
-    } finally {
-      setIsDeletingAccount(false);
     }
   };
 
@@ -441,27 +418,17 @@ export default function Settings() {
               </CardContent>
             </Card>
 
-            {/* Delete account */}
-            <Card className="border-destructive/30 bg-destructive/5">
-              <CardHeader>
-                <CardTitle className="section-title text-destructive">
-                  Delete account
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 rounded-xl bg-destructive/10">
-                  <div>
-                    <p className="font-medium text-destructive">Delete Account</p>
-                    <p className="text-sm text-muted-foreground">
-                      Permanently delete your account and all data
-                    </p>
-                  </div>
-                  <Button variant="destructive" size="sm" onClick={handleDeleteAccount} disabled={isDeletingAccount}>
-                    {isDeletingAccount ? "Deleting..." : "Delete Account"}
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
+            <BlockedPeople />
+
+            <section className="space-y-2">
+              <h2 className="section-title">About and account</h2>
+              <ul className="panel divide-y divide-border overflow-hidden">
+                {[["/privacy", "Privacy policy"], ["/rules", "Community rules"], ["/support", "Support"]].map(([to, label]) => (
+                  <li key={to}><Link to={to} className={ROW}>{label}</Link></li>
+                ))}
+                <li><DeleteAccount><button type="button" className={`${ROW} text-destructive`}>Delete account</button></DeleteAccount></li>
+              </ul>
+            </section>
           </section>
         </div>
       </div>

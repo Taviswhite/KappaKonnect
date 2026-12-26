@@ -25,7 +25,7 @@ it("offers only the ways to reach someone that they share", () => {
 it("never offers role or permission controls, not even to an admin", () => {
   role = "admin";
   show(person({ alumni_id: "a1" }));
-  expect(screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Close"]);
+  expect(screen.getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual(["Close", "Report"]);
   expect(screen.queryByRole("combobox")).toBeNull();
   cleanup();
   render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><ManagePerson person={person()} onClose={() => undefined} /></MemoryRouter></QueryClientProvider>);

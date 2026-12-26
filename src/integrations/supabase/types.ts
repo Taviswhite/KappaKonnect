@@ -14,6 +14,18 @@ export type Database = {
   }
   public: {
     Tables: {
+      content_reports: {
+        Row: { id: string; chapter_id: string; kind: string; target_id: string; reported_user: string | null; excerpt: string | null; reason: string; details: string | null; reported_by: string | null; created_at: string; resolved_at: string | null; resolved_by: string | null }
+        Insert: { id?: string; chapter_id?: string; kind?: string; target_id?: string; reported_user?: string | null; excerpt?: string | null; reason?: string; details?: string | null; reported_by?: string | null; created_at?: string; resolved_at?: string | null; resolved_by?: string | null }
+        Update: { id?: string; chapter_id?: string; kind?: string; target_id?: string; reported_user?: string | null; excerpt?: string | null; reason?: string; details?: string | null; reported_by?: string | null; created_at?: string; resolved_at?: string | null; resolved_by?: string | null }
+        Relationships: []
+      }
+      member_blocks: {
+        Row: { blocker: string; blocked: string; created_at: string }
+        Insert: { blocker?: string; blocked?: string; created_at?: string }
+        Update: { blocker?: string; blocked?: string; created_at?: string }
+        Relationships: []
+      }
       alumni: {
         Row: {
           avatar_url: string | null
@@ -2112,6 +2124,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      report_content: { Args: { _chapter_id: string; _kind: string; _target: string; _reason: string; _details?: string }; Returns: undefined }
       add_chapter_alias: {
         Args: { _alias: string; _chapter_id: string }
         Returns: undefined

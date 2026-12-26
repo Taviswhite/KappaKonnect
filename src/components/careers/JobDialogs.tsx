@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Flag } from "lucide-react";
 import { toast } from "sonner";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { ReportDialog } from "@/components/safety/ReportDialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -86,6 +87,7 @@ export function JobDetails({ job, onClose }: { job: Job; onClose: () => void }) 
         {job.description && <p className="whitespace-pre-line break-words">{job.description}</p>}
         <dl className="divide-y divide-border">{facts.map(([k, v]) => <div key={k} className="flex justify-between gap-4 py-3"><dt className="text-muted-foreground">{k}</dt><dd className="text-right">{v}</dd></div>)}</dl>
         {job.link && <Button size="lg" asChild><a href={job.link} target="_blank" rel="noopener noreferrer"><ExternalLink />Apply</a></Button>}
+        {!mine && <ReportDialog kind="job" target={job.id}><Button variant="outline"><Flag />Report</Button></ReportDialog>}
         {(mine || leads) && (
           <div className="flex gap-2">
             {mine && <JobDialog job={job}><Button variant="outline" className="flex-1">Edit</Button></JobDialog>}

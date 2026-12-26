@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { BarChart3, Building2, ChevronRight, Download, History, Images, ListChecks, Megaphone, Scale, Users, type LucideIcon } from "lucide-react";
+import { BarChart3, Building2, ChevronRight, Download, History, Images, ListChecks, Megaphone, Scale, Users, type LucideIcon, Flag } from "lucide-react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { AppLayout } from "@/components/layout/AppLayout";
@@ -18,14 +18,15 @@ const Administration = () => {
     queryKey: ["admin-waiting", activeChapter?.id, isAdmin],
     queryFn: async () => {
       const chapter = activeChapterId();
-      const [joining, posts, violations] = await Promise.all([
+      const [joining, posts, violations, reports] = await Promise.all([
         isAdmin ? supabase.from("chapter_memberships").select("id", { count: "exact", head: true }).eq("chapter_id", chapter).eq("status", "pending") : null,
         supabase.from("posts").select("id", { count: "exact", head: true }).eq("chapter_id", chapter).eq("status", "pending"),
         supabase.from("violations").select("id", { count: "exact", head: true }).eq("chapter_id", chapter).is("resolved_at", null),
+        supabase.from("content_reports").select("id", { count: "exact", head: true }).eq("chapter_id", chapter).is("resolved_at", null),
       ]);
-      const error = joining?.error ?? posts.error ?? violations.error;
+      const error = joining?.error ?? posts.error ?? violations.error ?? reports.error;
       if (error) throw error;
-      return { joining: joining?.count ?? 0, posts: posts.count ?? 0, violations: violations.count ?? 0 };
+      return { joining: joining?.count ?? 0, posts: posts.count ?? 0, violations: violations.count ?? 0, reports: reports.count ?? 0 };
     },
   });
   const isOfficer = isAdmin || hasRole("e_board");
@@ -38,6 +39,7 @@ const Administration = () => {
     ]],
     ["Home", [
       ["Posts", "/admin/posts", Images, permissions.includes("moderate_feed"), !!waiting?.posts && `${waiting.posts} to review`],
+      ["Reports", "/admin/reports", Flag, permissions.includes("moderate_feed"), !!waiting?.reports && `${waiting.reports} open`],
       ["Announcements", "/admin/announcements", Megaphone, permissions.includes("manage_announcements")],
       ["Objectives", "/admin/objectives", ListChecks, permissions.includes("manage_requirements")],
     ]],

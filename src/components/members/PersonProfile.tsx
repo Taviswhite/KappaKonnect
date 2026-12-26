@@ -1,8 +1,10 @@
-import { HandHelping, Linkedin, Mail, MessageCircle, Pencil, Phone, Star, X, type LucideIcon } from "lucide-react";
+import { Flag, HandHelping, Linkedin, Mail, MessageCircle, Pencil, Phone, Star, X, type LucideIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 import { AskMentor } from "@/components/careers/MentorDialogs";
 import { Achievements } from "@/components/members/Achievements";
 import { Picture } from "@/components/members/Leadership";
+import { BlockButton } from "@/components/safety/BlockButton";
+import { ReportDialog } from "@/components/safety/ReportDialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/contexts/AuthContext";
@@ -63,6 +65,12 @@ export function PersonProfile({ person, onClose }: { person: Person; onClose: ()
             )}
             {person.user_id && <Achievements userId={person.user_id} />}
             {person.alumni_id && (hasRole("admin") || hasRole("e_board")) && <Button variant="outline" asChild><Link to={`/alumni/${person.alumni_id}`}><Pencil />Edit alumni details</Link></Button>}
+            {!mine && (
+              <div className="flex gap-2">
+                <ReportDialog kind="profile" target={person.key}><Button variant="outline" className="flex-1"><Flag />Report</Button></ReportDialog>
+                {person.user_id && <BlockButton userId={person.user_id} name={person.full_name} className="flex-1" />}
+              </div>
+            )}
       </DialogContent>
     </Dialog>
   );

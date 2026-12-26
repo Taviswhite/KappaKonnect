@@ -1,6 +1,7 @@
 import { FormEvent, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { DeleteAccount } from "@/components/account/DeleteAccount";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -99,6 +100,7 @@ const JoinChapter = () => {
           <Button variant="ghost" className="h-11" onClick={() => void signOut()}>
             Log out
           </Button>
+          <DeleteAccount><Button variant="ghost" className="h-11 text-muted-foreground">Delete account</Button></DeleteAccount>
         </div>
       </div>
     </main>

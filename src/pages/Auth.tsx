@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -311,7 +311,7 @@ const Auth = () => {
         </div>
 
         <p className="text-center text-sm text-muted-foreground mt-6">
-          By continuing, you agree to the chapter's code of conduct.
+          By continuing, you agree to the <Link to="/rules" className="underline underline-offset-4 hover:text-foreground">community rules</Link> and <Link to="/privacy" className="underline underline-offset-4 hover:text-foreground">privacy policy</Link>. <Link to="/support" className="underline underline-offset-4 hover:text-foreground">Get help</Link>
         </p>
       </div>
     </div>

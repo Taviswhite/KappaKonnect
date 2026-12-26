@@ -1,10 +1,6 @@
-import { Capacitor } from "@capacitor/core";
+import { siteUrl } from "@/lib/site";
 
-// Inside the native app the page origin is local, so codes need the public site.
-const base = () => import.meta.env.VITE_PUBLIC_BASE_URL?.trim().replace(/\/+$/, "")
-  || (Capacitor.isNativePlatform() ? "https://kappakonnect.vercel.app" : window.location.origin);
-
-export const checkInUrl = (code: string) => `${base()}/c/${code}`;
+export const checkInUrl = (code: string) => `${siteUrl()}/c/${code}`;
 
 /** Reads the code out of a scanned link. Anything else is not one of ours. */
 export const codeFromScan = (text: string) => text.match(/^https?:\/\/[^/\s]+\/c\/([0-9a-f]{32})$/)?.[1] ?? null;

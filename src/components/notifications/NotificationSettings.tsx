@@ -7,6 +7,7 @@ import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { usePush } from "@/lib/push";
+import { isNative } from "@/lib/site";
 
 const TYPES = [["announcements_enabled", "Announcements"], ["events_enabled", "Events"], ["tasks_enabled", "Tasks"]] as const;
 
@@ -45,7 +46,7 @@ export function NotificationSettings() {
     <section aria-label="Notification settings" className="divide-y divide-border rounded-lg border border-border px-4">
       {push.state === "install" ? <div className="py-4 text-sm"><InstallSteps /></div>
         : push.state === "blocked" ? <p className="py-4 text-sm">Notifications are blocked. Allow them for KappaKonnect in your device's settings.</p>
-        : push.state === "unsupported" ? <p className="py-4 text-sm">This browser cannot receive notifications.</p>
+        : push.state === "unsupported" ? <p className="py-4 text-sm">{isNative() ? "Notifications are not available in this app yet. You will still see them inside KappaKonnect." : "This browser cannot receive notifications."}</p>
         : (
           <div className="flex min-h-14 items-center justify-between gap-4">
             <Label htmlFor="push-on">Notifications on this device</Label>

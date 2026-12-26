@@ -37,6 +37,8 @@ import Analytics from "./pages/Analytics";
 import Violations from "./pages/Violations";
 import JoinChapter from "./pages/JoinChapter";
 import Platform from "./pages/Platform";
+import AdminReports from "./pages/AdminReports";
+import { Privacy, Rules, Support } from "./pages/Info";
 import Blocked from "./pages/Blocked";
 import NotFound from "./pages/NotFound";
 
@@ -57,6 +59,10 @@ const App = () => (
                 <Route path="/reset-password" element={<ResetPassword />} />
                 <Route path="/join" element={<ProtectedRoute allowWithoutChapter><JoinChapter /></ProtectedRoute>} />
                 <Route path="/platform" element={<ProtectedRoute allowWithoutChapter><Platform /></ProtectedRoute>} />
+                <Route path="/privacy" element={<Privacy />} />
+                <Route path="/rules" element={<Rules />} />
+                <Route path="/support" element={<Support />} />
+                <Route path="/admin/reports" element={<ProtectedRoute requireAnyPermission={["moderate_feed"]}><AdminReports /></ProtectedRoute>} />
                 <Route path="/blocked" element={<Blocked />} />
                 <Route
                   path="/admin"

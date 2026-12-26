@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
+import { isNative } from "@/lib/site";
 
 /**
  * install: an iPhone allows notifications only once the site is on the Home Screen.
@@ -25,7 +26,7 @@ async function save(subscription: PushSubscription) {
 }
 
 async function readState(): Promise<PushState> {
-  if (!supported()) return isIos() ? "install" : "unsupported";
+  if (!supported()) return isIos() && !isNative() ? "install" : "unsupported";
   if (Notification.permission === "denied") return "blocked";
   const subscription = Notification.permission === "granted" ? await current() : null;
   if (!subscription) return "off";

@@ -25,6 +25,8 @@ describe("delete-account handler", () => {
   const deps = (overrides: Partial<Parameters<typeof handleDeleteAccount>[1]> = {}) => ({
     corsHeaders: {},
     getUserIdFromToken: vi.fn(async (t: string) => (t === "good-token" ? "user-1" : null)),
+    eraseData: vi.fn(async () => ({ error: null, files: [{ bucket: "avatars", name: "p.png" }] })),
+    removeFiles: vi.fn(async () => ({ error: null })),
     deleteAuthUser: vi.fn(async () => ({ error: null })),
     ...overrides,
   });
@@ -33,7 +35,26 @@ describe("delete-account handler", () => {
     const d = deps();
     const res = await handleDeleteAccount(post({ user_id: "victim" }, { Authorization: "Bearer good-token" }), d);
     expect(res.status).toBe(200);
+    expect(d.eraseData).toHaveBeenCalledExactlyOnceWith("user-1");
+    expect(d.removeFiles).toHaveBeenCalledExactlyOnceWith([{ bucket: "avatars", name: "p.png" }]);
     expect(d.deleteAuthUser).toHaveBeenCalledExactlyOnceWith("user-1");
+  });
+
+  it("keeps the account when records or files could not be removed, so it can be tried again", async () => {
+    for (const failing of [{ eraseData: vi.fn(async () => ({ error: "down" })) }, { removeFiles: vi.fn(async () => ({ error: "down" })) }]) {
+      const d = deps(failing);
+      expect((await handleDeleteAccount(post({}, { Authorization: "Bearer good-token" }), d)).status).toBe(500);
+      expect(d.deleteAuthUser).not.toHaveBeenCalled();
+    }
+  });
+
+  it("tells a platform owner to hand over first", async () => {
+    const d = deps({ eraseData: vi.fn(async () => ({ error: null, blocked: "platform_owner" })) });
+    const res = await handleDeleteAccount(post({}, { Authorization: "Bearer good-token" }), d);
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toMatch(/platform owner/);
+    expect(d.removeFiles).not.toHaveBeenCalled();
+    expect(d.deleteAuthUser).not.toHaveBeenCalled();
   });
 
   it("rejects missing, malformed and invalid tokens without deleting", async () => {
