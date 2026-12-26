@@ -17,7 +17,7 @@ import { EVENT_VIEWS, eventsInView, kindLabel, useMyRsvps, type ChapterEvent, ty
 import { cn } from "@/lib/utils";
 
 const EMPTY: Record<EventView, string> = {
-  upcoming: "No upcoming events", meetings: "No meetings", chapter: "No chapter events", past: "No past events", mine: "No RSVPs",
+  all: "No events", upcoming: "No upcoming events", meetings: "No meetings", chapter: "No chapter events", past: "No past events", mine: "No RSVPs",
 };
 
 const Events = () => {
@@ -26,7 +26,7 @@ const Events = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const view = (params.get("view") ?? "") in EVENT_VIEWS ? (params.get("view") as EventView) : "upcoming";
+  const view = (params.get("view") ?? "") in EVENT_VIEWS ? (params.get("view") as EventView) : "all";
   const type = params.get("type") ?? "";
   const asCalendar = params.get("layout") === "calendar";
   const [day, setDay] = useState<string | null>(null);
@@ -56,7 +56,7 @@ const Events = () => {
       <div className="mx-auto max-w-3xl space-y-4">
         <div className="flex items-center gap-2">
           <FilterMenu sections={[
-            { label: "Show", value: view, onChange: (v) => set("view", v === "upcoming" ? null : v), options: Object.entries(EVENT_VIEWS) },
+            { label: "Show", value: view, onChange: (v) => set("view", v === "all" ? null : v), options: Object.entries(EVENT_VIEWS) },
             { label: "Type", value: type, onChange: (v) => set("type", v || null), options: [["", "All types"], ...types.map((t): [string, string] => [t, t])] },
           ]} />
           <div role="group" aria-label="Layout" className="ml-auto flex shrink-0 overflow-hidden rounded-xl border border-border">
@@ -81,7 +81,7 @@ const Events = () => {
             {(upcoming.length > 0 || !past.length) && list(upcoming, EMPTY[view])}
             {past.length > 0 && (
               <section>
-                <h2 className="section-title py-2">Past</h2>
+                {upcoming.length > 0 && <h2 className="section-title py-2">Past</h2>}
                 {list(past, "")}
               </section>
             )}

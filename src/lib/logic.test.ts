@@ -59,6 +59,7 @@ describe("event views", () => {
   it("keeps a running event upcoming and orders each side", () => {
     expect(ids("upcoming")).toEqual([["running", "service", "untyped"], []]);
     expect(ids("past")).toEqual([[], ["social", "eboard"]]);
+    expect(ids("all")).toEqual([["running", "service", "untyped"], ["social", "eboard"]]);
   });
 
   it("splits meetings from chapter events without losing old records", () => {

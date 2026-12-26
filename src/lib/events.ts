@@ -9,7 +9,7 @@ export type ChapterEvent = Tables<"events">;
 export const MEETING_TYPES = { general: "General meeting", e_board: "E-Board meeting", committee: "Committee meeting", special: "Special meeting" } as const;
 export const CATEGORIES = { service: "Service", social: "Social", program: "Program", fundraiser: "Fundraiser", other: "Other" } as const;
 
-export const EVENT_VIEWS = { upcoming: "Upcoming", meetings: "Meetings", chapter: "Chapter events", past: "Past", mine: "My RSVPs" } as const;
+export const EVENT_VIEWS = { all: "All events", upcoming: "Upcoming", meetings: "Meetings", chapter: "Chapter events", past: "Past", mine: "My RSVPs" } as const;
 export type EventView = keyof typeof EVENT_VIEWS;
 
 type Kind = Pick<ChapterEvent, "event_type" | "meeting_type">;
