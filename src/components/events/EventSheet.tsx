@@ -12,6 +12,7 @@ import { EventTasks } from "@/components/tasks/EventTasks";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { LinkedText } from "@/components/ui/linked-text";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -161,7 +162,7 @@ export function EventSheet({ id, onClose }: { id: string; onClose: () => void })
                 <a href={event.meeting_link} target="_blank" rel="noopener noreferrer" className="font-medium underline underline-offset-4">Join online</a></li>
             )}
           </ul>
-          {event.description && <p className="whitespace-pre-line">{event.description}</p>}
+          {event.description && <p className="whitespace-pre-line [overflow-wrap:anywhere]"><LinkedText>{event.description}</LinkedText></p>}
         </div>
 
         {mine ? (

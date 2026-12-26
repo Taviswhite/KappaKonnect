@@ -99,7 +99,7 @@ export function EventCard({
               <h3 className={cn("font-body text-base font-semibold text-foreground", muted && "text-muted-foreground line-through")}>
                 {to ? <Link to={to} className={cover}>{title}</Link> : onOpen ? <button type="button" onClick={onOpen} className={cover}>{title}</button> : title}
               </h3>
-              {description && <p className="line-clamp-2 text-sm text-muted-foreground">{description}</p>}
+              {description && <p className="line-clamp-2 text-sm text-muted-foreground [overflow-wrap:anywhere]">{description}</p>}
             </motion.div>
             {(time || location) && (
               <motion.div variants={item} className="flex flex-col gap-1.5 text-sm text-muted-foreground">

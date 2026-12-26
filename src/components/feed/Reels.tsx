@@ -91,7 +91,7 @@ function Reel({ post, url, start, active, near, muted, first, last, onStep }: {
         </div>
         {post.caption && (
           <button type="button" aria-expanded={expanded} onClick={() => setExpanded((x) => !x)}
-            className={cn("pointer-events-auto mt-2 block w-full whitespace-pre-line break-words text-left", expanded ? "max-h-[40dvh] overflow-y-auto" : "line-clamp-2")}>
+            className={cn("pointer-events-auto mt-2 block w-full whitespace-pre-line text-left [overflow-wrap:anywhere]", expanded ? "max-h-[40dvh] overflow-y-auto" : "line-clamp-2")}>
             {post.caption}
           </button>
         )}
