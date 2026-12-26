@@ -41,8 +41,8 @@ function ReelVideo({ src, label, active, muted }: { src: string; label: string; 
   );
 }
 
-function Reel({ post, url, start, active, near, muted, first, last, onStep }: {
-  post: Post; url: (path: string) => string | undefined; start: number; active: boolean; near: boolean; muted: boolean;
+function Reel({ post, count, url, start, active, near, muted, first, last, onStep }: {
+  post: Post; count: string | null; url: (path: string) => string | undefined; start: number; active: boolean; near: boolean; muted: boolean;
   first: boolean; last: boolean; onStep: (by: number) => void;
 }) {
   const { activeChapter } = useAuth();
@@ -88,6 +88,7 @@ function Reel({ post, url, start, active, near, muted, first, last, onStep }: {
             <p className="truncate font-semibold">{author?.full_name ?? "Former member"}</p>
             <p className="text-sm text-white/80">{formatIn(post.created_at, activeChapter!.timezone, { month: "short", day: "numeric" })}{post.achievement && " · Achievement"}{post.status === "pending" && " · Waiting for approval"}</p>
           </div>
+          {count && <p className="ml-auto shrink-0 self-start text-sm font-medium tabular-nums text-white/90">{count}</p>}
         </div>
         {post.caption && (
           <button type="button" aria-expanded={expanded} onClick={() => setExpanded((x) => !x)}
@@ -132,7 +133,7 @@ export function Reels({ posts, start = 0, startMedia = 0, canAdd, onClose }: { p
             go(current + (e.key === "ArrowDown" ? 1 : -1));
           }}
           className="flex h-full snap-y snap-mandatory flex-col overflow-y-auto overscroll-contain outline-none [scrollbar-width:none]">
-          {posts.map((p, i) => <Reel key={p.id} post={p} url={url} start={i === start ? startMedia : 0} active={i === current} near={Math.abs(i - current) <= 1} muted={muted} first={i === 0} last={i === posts.length - 1} onStep={(by) => go(i + by)} />)}
+          {posts.map((p, i) => <Reel key={p.id} post={p} count={posts.length > 1 ? `${i + 1} of ${posts.length}` : null} url={url} start={i === start ? startMedia : 0} active={i === current} near={Math.abs(i - current) <= 1} muted={muted} first={i === 0} last={i === posts.length - 1} onStep={(by) => go(i + by)} />)}
         </div>
         <div className="absolute inset-x-3 top-[calc(0.75rem+env(safe-area-inset-top))] flex justify-between">
           <DialogClose asChild>

@@ -30,6 +30,7 @@ it("loads the open post and the next one, not the rest", () => {
   expect(screen.getByAltText("Caption b")).toBeTruthy();
   expect(screen.queryByAltText("Caption c")).toBeNull();
   expect(screen.getAllByText("Caption d")).toHaveLength(1);
+  expect(screen.getByText("1 of 4")).toBeTruthy();
 });
 
 it("plays only the video on screen, silently until asked", () => {

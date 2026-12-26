@@ -5,19 +5,16 @@ import { Reels } from "@/components/feed/Reels";
 import { EventCard } from "@/components/ui/card-24";
 import defaultLogo from "@/assets/app-mark.png";
 import { useChapterProfile } from "@/lib/chapter";
-import { personById, useDirectory } from "@/lib/directory";
 import { useFeedUrls, usePosts, type Post } from "@/lib/feed";
-import { cn } from "@/lib/utils";
 
 const ROTATE_MS = 6000;
 // Cancels the page padding, to reach every edge of the screen.
 const BLEED = "-mx-3 -mt-3 mb-3 sm:-mx-4 sm:-mt-4 md:-mx-6 md:-mt-6";
 
-/** The chapter's photos, on the top half of the screen. Opens into every post, full screen. */
+/** The chapter's photos, on the top half of the screen. Tapping one opens every post, with its caption, who shared it and how many there are. */
 export function FeaturedPosts() {
   const { data: posts, isLoading } = usePosts("featured");
   const { data: all = [] } = usePosts("feed");
-  const { data: people = [] } = useDirectory();
   const url = useFeedUrls(posts);
   const { logo } = useChapterProfile();
   const [index, setIndex] = useState(0);
@@ -50,7 +47,6 @@ export function FeaturedPosts() {
   const post = posts![index % count];
   const cover = post.post_media[0];
   const src = cover && url(cover.path);
-  const author = personById(people, post.author_id);
   const show = () => {
     const at = all.findIndex((p) => p.id === post.id);
     setOpen(at < 0 ? { posts: [post, ...all], start: 0 } : { posts: all, start: at });
@@ -69,18 +65,6 @@ export function FeaturedPosts() {
           onOpen={show}
           image={cover?.kind === "image" ? src : undefined}
           media={cover?.kind === "video" && src ? <AutoVideo src={src} active={!open && !still} loop={count < 2} onEnded={() => move(1)} onError={() => setFailed((f) => [...f, post.id])} className="h-full w-full object-cover" /> : undefined}
-          attendeeLabel={author?.full_name}
-          footer={
-            count > 1 && (
-              <div className="-ml-2 flex">
-                {posts!.map((p, i) => (
-                  <button key={p.id} type="button" aria-label={`Post ${i + 1} of ${count}`} aria-current={i === index % count} onClick={() => { setIndex(i); }} className="flex h-11 w-8 items-center justify-center">
-                    <span className={cn("h-2 rounded-full transition-all duration-200", i === index % count ? "w-5 bg-foreground" : "w-2 bg-foreground/40")} />
-                  </button>
-                ))}
-              </div>
-            )
-          }
         />
       </div>
       {open && <Reels canAdd posts={open.posts} start={open.start} onClose={() => setOpen(null)} />}
