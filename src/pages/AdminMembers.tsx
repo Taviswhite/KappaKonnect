@@ -13,6 +13,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { activeChapterId } from "@/lib/active-chapter";
 import { onEBoard, MEMBER_VIEWS, ROLES, groupPeople, useDirectory, type MemberView } from "@/lib/directory";
+import { useTitles } from "@/lib/titles";
 
 /** People whose access is paused. Only admins see and change this. */
 function Suspended() {
@@ -51,7 +52,8 @@ const AdminMembers = () => {
   const [search, setSearch] = useState("");
   const [view, setView] = useState<MemberView>("active");
   const [open, setOpen] = useState<string | null>(null);
-  const shown = people && groupPeople(people, view, search).flatMap((g) => g.people).map((p) => ({ id: p.key, p }));
+  const titles = (useTitles().data ?? []).map((t) => t.name);
+  const shown = people && groupPeople(people, view, search, "", titles).flatMap((g) => g.people).map((p) => ({ id: p.key, p }));
   const chosen = people?.find((p) => p.key === open);
   return (
     <AppLayout>

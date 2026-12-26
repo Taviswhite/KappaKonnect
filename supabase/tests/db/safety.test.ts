@@ -97,7 +97,7 @@ describe("reports, blocks and account deletion", () => {
     // Pointing at someone else's photo must not get it erased.
     await db.query("UPDATE public.profiles SET avatar_url = '/avatars/someone-else.png' WHERE user_id = $1", [b]);
     await db.query("UPDATE auth.users SET email = 'Member.B@example.test' WHERE id = $1", [b]);
-    for (const [bucket, name] of [["avatars", "member.b@example.test.png"], ["avatars", `${b}/new.png`], ["avatars", "someone-else.png"], ["chapter-feed", `${xi}/${b}/p.jpg`], ["chapter-feed", `${xi}/${a}/q.jpg`], ["documents", `${b}/private.pdf`], ["documents", `${b}/shared.pdf`]]) {
+    for (const [bucket, name] of [["avatars", "member.b@example.test.png"], ["avatars", `${b}/new.png`], ["avatar-originals", `${b}/whole.jpg`], ["avatar-originals", `${a}/whole.jpg`], ["avatars", "someone-else.png"], ["chapter-feed", `${xi}/${b}/p.jpg`], ["chapter-feed", `${xi}/${a}/q.jpg`], ["documents", `${b}/private.pdf`], ["documents", `${b}/shared.pdf`]]) {
       await db.query("INSERT INTO storage.objects (bucket_id, name) VALUES ($1, $2)", [bucket, name]);
     }
     await db.query("INSERT INTO public.documents (chapter_id, name, file_url, created_by, visibility) VALUES ($1, 'P', $3, $2, 'private'), ($1, 'S', $4, $2, 'public')", [xi, b, `${b}/private.pdf`, `${b}/shared.pdf`]);
@@ -107,7 +107,7 @@ describe("reports, blocks and account deletion", () => {
     await expectDenied(db.query("SELECT public.erase_account_data($1)", [a]), /permission denied/);
     await db.asSuperuser();
     const { r } = await one<{ r: { files: { bucket: string; name: string }[] } }>("SELECT public.erase_account_data($1) AS r", [b]);
-    expect(r.files.map((f) => f.name).sort()).toEqual([`${b}/private.pdf`, `${xi}/${b}/p.jpg`, "member.b@example.test.png", `${b}/new.png`].sort());
+    expect(r.files.map((f) => f.name).sort()).toEqual([`${b}/private.pdf`, `${xi}/${b}/p.jpg`, "member.b@example.test.png", `${b}/new.png`, `${b}/whole.jpg`].sort());
     await db.query("DELETE FROM auth.users WHERE id = $1", [b]);
     for (const table of ["profiles WHERE user_id = $1", "posts WHERE author_id = $1", "content_reports WHERE reported_user = $1", "member_blocks WHERE blocked = $1"]) expect(await count(`SELECT 1 FROM public.${table}`, [b])).toBe(0);
     expect(await count("SELECT 1 FROM public.alumni WHERE email = 'b@example.test'")).toBe(0);

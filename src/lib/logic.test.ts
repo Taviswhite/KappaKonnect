@@ -82,12 +82,14 @@ describe("member groups", () => {
   const p = (full_name: string, role: Person["role"], extra: Partial<Person> = {}) =>
     ({ key: full_name, full_name, role, title: null, is_advisor: false, committees: [], chairs: [], line_label: null, line_order: null, ...extra }) as Person;
   const people = [
-    p("Gen", "member"), p("Vice", "e_board", { title: "Vice Polemarch" }), p("Pole", "e_board", { title: "Polemarch" }),
-    p("Chair", "member", { committees: ["Service"], chairs: ["Service"] }), p("Titled", "member", { title: "Historian" }),
+    p("Gen", "member"), p("Vice", "e_board", { title: "Second Chair" }), p("Pole", "e_board", { title: "Captain" }),
+    p("Chair", "member", { committees: ["Service"], chairs: ["Service"] }), p("Titled", "member", { title: "Scribe" }),
     p("Old", "alumni", { line_label: "SPRING 1999", is_advisor: true, industry: "Law", alumni_id: "old-id" }), p("New", "alumni", { user_id: "new-id", line_label: "FALL 2020 - Name" }),
   ];
-  const names = (...args: [Parameters<typeof groupPeople>[1], string?, string?]) =>
-    groupPeople(people, ...args).map((g) => [g.heading, g.people.map((x) => x.full_name)]);
+  // This chapter's own words, in its own order.
+  const titles = ["Captain", "Second Chair", "Scribe"];
+  const names = (view: Parameters<typeof groupPeople>[1], search = "", committee = "") =>
+    groupPeople(people, view, search, committee, titles).map((g) => [g.heading, g.people.map((x) => x.full_name)]);
 
   it("shows everyone in one list, by office, with alumni last", () => {
     expect(names("all")).toEqual([[null, ["Pole", "Vice", "Titled", "Chair", "Gen", "New", "Old"]]]);
@@ -98,15 +100,18 @@ describe("member groups", () => {
     expect(names("advisors")).toEqual([[null, ["Old"]]]);
     expect(names("alumni")).toEqual([["Fall 2020", ["New"]], ["Spring 1999", ["Old"]]]);
   });
-  it("heads the page with the advisor, Polemarch and E-Board, each person once", () => {
+  it("heads the page with the advisor, first title and E-Board, each person once", () => {
     const both = [...people, p("Both", "e_board", { is_advisor: true })];
-    const shown = (lead?: string) => { const { advisor, polemarch, eboard, rest } = leadersOf(both, lead); return [[advisor!], [polemarch!], eboard, rest].map((g) => g.map((x) => x.full_name)); };
+    const shown = (lead?: string) => { const { advisor, head, eboard, rest } = leadersOf(both, lead, titles); return [[advisor!], [head!], eboard, rest].map((g) => g.map((x) => x.full_name)); };
     const usual = [["Both"], ["Pole"], ["Vice"], ["Gen", "Chair", "Titled", "Old", "New"]];
     expect(shown()).toEqual(usual);
     expect(shown("old-id")).toEqual([["Old"], ["Pole"], ["Vice", "Both"], ["Gen", "Chair", "Titled", "New"]]);
     // Someone who is no longer an advisor does not stay at the top.
     expect(shown("new-id")).toEqual(usual);
-    expect(leadersOf([p("Gen", "member")]).polemarch).toBeUndefined();
+    expect(leadersOf([p("Gen", "member")], null, titles)).toMatchObject({ head: undefined, headTitle: "Captain" });
+    // Another order puts someone else at the top, and no list at all puts nobody there.
+    expect(leadersOf(people, null, ["scribe ", "Captain"]).head?.full_name).toBe("Titled");
+    expect(leadersOf(people).head).toBeUndefined();
   });
   it("searches everyone whatever the filter, and filters by committee", () => {
     expect(names("eboard", "law")).toEqual([[null, ["Old"]]]);

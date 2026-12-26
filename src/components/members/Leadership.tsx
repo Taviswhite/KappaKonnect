@@ -7,7 +7,7 @@ export function Picture({ person, className }: { person?: Person; className: str
   const initials = (person?.full_name ?? "").split(/\s+/).filter(Boolean).map((n) => n[0]).join("").slice(0, 2).toUpperCase();
   return (
     <Avatar className={cn("rounded-none", className)}>
-      <AvatarImage src={resolveAvatarUrl(person?.avatar_url)} alt="" className="aspect-auto object-cover" />
+      <AvatarImage src={resolveAvatarUrl(person?.avatar_url)} alt="" className="aspect-auto object-cover object-[50%_20%]" />
       <AvatarFallback className="rounded-none bg-crimson font-semibold text-crimson-foreground">{initials}</AvatarFallback>
     </Avatar>
   );
@@ -29,13 +29,13 @@ export function LeaderCard({ office, person, onOpen }: { office: string | null; 
     : <div className={face}>{body}</div>;
 }
 
-/** The chapter advisor and the Polemarch side by side, with the E-Board in a line under them. */
-export function Leadership({ leaders: { advisor, polemarch, eboard }, onOpen }: { leaders: Leaders; onOpen: (p: Person) => void }) {
+/** The chapter advisor and whoever holds the first title side by side, with the E-Board in a line under them. */
+export function Leadership({ leaders: { advisor, head, headTitle, eboard }, onOpen }: { leaders: Leaders; onOpen: (p: Person) => void }) {
   return (
     <>
       <div className="grid grid-cols-2 gap-3">
         <LeaderCard office="Chapter Advisor" person={advisor} onOpen={onOpen} />
-        <LeaderCard office="Polemarch" person={polemarch} onOpen={onOpen} />
+        {headTitle && <LeaderCard office={headTitle} person={head} onOpen={onOpen} />}
       </div>
       {eboard.length > 0 && (
         <ul aria-label="E-Board" className="-mx-3 flex gap-3 overflow-x-auto overscroll-x-contain px-3 [scrollbar-width:none] sm:mx-0 sm:px-0">

@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Flag, Play, Plus, Trash2, Volume2, VolumeX, X } from "lucide-react";
 import { AlumniAvatar } from "@/components/AlumniAvatar";
 import { AutoVideo } from "@/components/feed/AutoVideo";
@@ -87,6 +87,8 @@ function Reel({ post, url, start, active, near, muted, first, last, onStep }: {
   const [index, setIndex] = useState(start);
   const attach = useStartAt(track, (el) => { el.scrollLeft = start * el.clientWidth; });
   const [expanded, setExpanded] = useState(false);
+  // Closed again for the next time it is reached.
+  useEffect(() => { if (!active) setExpanded(false); }, [active]);
   const media = post.post_media;
   const label = (i: number) => `${post.caption?.slice(0, 80) || "Chapter photo"}${media.length > 1 ? `, ${i + 1} of ${media.length}` : ""}`;
   const go = (to: number) => track.current?.scrollTo({ left: to * track.current.clientWidth });
@@ -118,6 +120,7 @@ function Reel({ post, url, start, active, near, muted, first, last, onStep }: {
       </div>
       {can(-1) && <button type="button" aria-label="Previous" onClick={() => step(-1)} className={cn(ARROW, "left-2")}><ChevronLeft className="h-6 w-6" /></button>}
       {can(1) && <button type="button" aria-label="Next" onClick={() => step(1)} className={cn(ARROW, "right-2")}><ChevronRight className="h-6 w-6" /></button>}
+      {expanded && <button type="button" aria-label="Close caption" onClick={() => setExpanded(false)} className="absolute inset-0 bg-black/60 animate-in fade-in-0 duration-200" />}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/50 to-transparent px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-20">
         <div className="flex items-center gap-3">
           {author && <AlumniAvatar alum={author} className="h-9 w-9 shrink-0" />}
@@ -127,10 +130,13 @@ function Reel({ post, url, start, active, near, muted, first, last, onStep }: {
           </div>
         </div>
         {post.caption && (
-          <button type="button" aria-expanded={expanded} onClick={() => setExpanded((x) => !x)}
-            className={cn("pointer-events-auto mt-2 block w-full whitespace-pre-line text-left [overflow-wrap:anywhere]", expanded ? "max-h-[40dvh] overflow-y-auto" : "line-clamp-2")}>
-            {post.caption}
-          </button>
+          <div className="mt-2 text-[15px] leading-snug">
+            {/* One size either way. Closed, it runs on as one paragraph so both lines are used. */}
+            <p className={cn("[overflow-wrap:anywhere]", expanded ? "pointer-events-auto max-h-[45dvh] overflow-y-auto overscroll-contain whitespace-pre-line" : "line-clamp-2")}>{post.caption}</p>
+            {(post.caption.length > 80 || post.caption.includes("\n")) && (
+              <button type="button" aria-expanded={expanded} onClick={() => setExpanded((x) => !x)} className="pointer-events-auto -ml-2 min-h-11 px-2 font-semibold text-white/90">{expanded ? "Show less" : "Show more"}</button>
+            )}
+          </div>
         )}
         {media.length > 1 && (
           <div aria-hidden="true" className="mt-3 flex justify-center gap-1.5">

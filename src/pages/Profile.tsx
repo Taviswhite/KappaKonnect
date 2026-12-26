@@ -7,27 +7,21 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
-import { Badge } from "@/components/ui/badge";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Save } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { personById, useDirectory } from "@/lib/directory";
 import { formatErrorMessage } from "@/lib/error-handler";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 export default function Profile() {
-  const { profile, roles, user, refreshProfile } = useAuth();
+  const { profile, user, refreshProfile } = useAuth();
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const primaryRole = roles[0]?.role || "member";
+  const { data: people = [] } = useDirectory();
+  const me = personById(people, user?.id);
   const [isSaving, setIsSaving] = useState(false);
   const [filled, setFilled] = useState(false);
 
@@ -35,7 +29,6 @@ export default function Profile() {
     full_name: "",
     email: "",
     phone: "",
-    committee: "",
     graduation_year: "",
     linkedin_url: "",
     bio: "",
@@ -71,7 +64,6 @@ export default function Profile() {
         full_name: profile.full_name || "",
         email: profile.email || "",
         phone: profile.phone || "",
-        committee: profile.committee || "",
         graduation_year: profile.graduation_year?.toString() || "",
         linkedin_url: fullProfile?.linkedin_url || "",
         bio: fullProfile?.bio || "",
@@ -96,7 +88,6 @@ export default function Profile() {
         .update({
           full_name: profileData.full_name,
           phone: profileData.phone,
-          committee: profileData.committee,
           graduation_year: profileData.graduation_year ? parseInt(profileData.graduation_year) : null,
           linkedin_url: profileData.linkedin_url,
           bio: profileData.bio,
@@ -132,36 +123,17 @@ export default function Profile() {
   return (
     <AppLayout>
       <div className="space-y-6 max-w-2xl mx-auto">
+        <ProfilePhoto />
+
+        <section className="space-y-2">
+          <h2 className="section-title">Committees</h2>
+          <p className="text-muted-foreground">{me?.committees.length ? me.committees.map((c) => (me.chairs.includes(c) ? `${c} (chair)` : c)).join(", ") : "You are not on a committee yet. Chapter leaders add people to committees."}</p>
+        </section>
+
         <MyAttendance />
 
-        {/* Profile Card */}
         <Card className="glass-card overflow-hidden">
-          {/* Cover Section */}
-          <div className="h-24 bg-muted/60 sm:h-28" />
-          
-          <CardContent className="relative pt-0">
-            {/* Avatar Section */}
-            <div className="flex flex-col sm:flex-row items-center sm:items-end gap-4 -mt-12 sm:-mt-16 mb-6">
-              <ProfilePhoto />
-              <div className="text-center sm:text-left pb-2">
-                <h2 className="text-xl font-semibold">
-                  {profileData.full_name || "Member"}
-                </h2>
-                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mt-2">
-                  <Badge className="border-border bg-transparent text-foreground">
-                    {primaryRole.replace("_", " ").replace(/\b\w/g, (l) => l.toUpperCase())}
-                  </Badge>
-                  {profileData.chapter && (
-                    <Badge variant="outline" className="border-border text-muted-foreground">
-                      {profileData.chapter}
-                    </Badge>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <Separator className="mb-6" />
-
+          <CardContent className="pt-6">
             {/* Bio Section */}
             <div className="space-y-6">
               <div className="space-y-2">
@@ -285,27 +257,6 @@ export default function Profile() {
                       placeholder="2024"
                       className="bg-secondary/30"
                     />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="committee">Committee</Label>
-                    <Select
-                      value={profileData.committee}
-                      onValueChange={(value) =>
-                        setProfileData((p) => ({ ...p, committee: value }))
-                      }
-                    >
-                      <SelectTrigger className="bg-secondary/30">
-                        <SelectValue placeholder="Select a committee" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="executive">Executive Board</SelectItem>
-                        <SelectItem value="social">Social Committee</SelectItem>
-                        <SelectItem value="philanthropy">Philanthropy</SelectItem>
-                        <SelectItem value="recruitment">Recruitment</SelectItem>
-                        <SelectItem value="finance">Finance</SelectItem>
-                        <SelectItem value="academic">Academic Excellence</SelectItem>
-                      </SelectContent>
-                    </Select>
                   </div>
                 </div>
               </div>

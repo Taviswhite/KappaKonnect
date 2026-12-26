@@ -14,6 +14,12 @@ export type Database = {
   }
   public: {
     Tables: {
+      chapter_titles: {
+        Row: { id: string; chapter_id: string; name: string; position: number; created_at: string }
+        Insert: { id?: string; chapter_id: string; name: string; position?: number; created_at?: string }
+        Update: { id?: string; chapter_id?: string; name?: string; position?: number; created_at?: string }
+        Relationships: []
+      }
       alumni: {
         Row: {
           avatar_url: string | null
@@ -2185,6 +2191,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      order_titles: { Args: { _chapter_id: string; _ids: string[] }; Returns: undefined }
       add_chapter_alias: {
         Args: { _alias: string; _chapter_id: string }
         Returns: undefined

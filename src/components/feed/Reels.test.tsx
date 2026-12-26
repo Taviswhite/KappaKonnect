@@ -99,3 +99,14 @@ it("stays where the reader went instead of jumping back to the post it opened on
   fireEvent.scroll(region);
   expect(region.scrollTop).toBe(1600);
 });
+
+it("opens and closes a long caption, and leaves a short one alone", () => {
+  const long = { ...post("a"), caption: "A long caption. ".repeat(10) } as Post;
+  render(<Reels posts={[long, post("b")]} onClose={() => undefined} />);
+  const more = screen.getByRole("button", { name: "Show more" });
+  fireEvent.click(more);
+  expect(screen.getByRole("button", { name: "Show less" }).getAttribute("aria-expanded")).toBe("true");
+  // Tapping the picture closes it too.
+  fireEvent.click(screen.getByRole("button", { name: "Close caption" }));
+  expect(screen.getAllByRole("button", { name: "Show more" })).toHaveLength(1);
+});

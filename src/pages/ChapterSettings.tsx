@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { RenameDialog } from "@/components/chapters/RenameDialog";
+import { Titles } from "@/components/chapters/Titles";
 import { AboutForm } from "@/components/chapters/AboutForm";
 import { ChapterAccessCard } from "@/components/admin/ChapterAccessCard";
 import { AppLayout } from "@/components/layout/AppLayout";
@@ -70,6 +72,7 @@ function EventRules() {
 function Committees() {
   const queryClient = useQueryClient();
   const [name, setName] = useState("");
+  const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
   const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
   const { data: people = [] } = useDirectory();
   const members = people.filter((p) => p.key.startsWith("m:") && p.role !== "alumni");
@@ -93,6 +96,7 @@ function Committees() {
         <section key={c.id} aria-label={c.name} className="panel">
           <div className="flex items-center justify-between border-b border-border pl-4">
             <h3 className="text-base font-semibold">{c.name}</h3>
+            <span className="ml-auto" /><Button variant="ghost" size="icon" className="h-11 w-11" aria-label={`Rename ${c.name}`} onClick={() => setRenaming(c)}><Pencil className="h-4 w-4" /></Button>
             <Button variant="ghost" size="icon" className="h-11 w-11" aria-label={`Delete ${c.name}`} onClick={() => setRemoving(c)}><Trash2 className="h-4 w-4" /></Button>
           </div>
           <ul className="divide-y divide-border px-4">
@@ -117,6 +121,7 @@ function Committees() {
           </div>
         </section>
       ))}
+      {renaming && <RenameDialog what="committee" name={renaming.name} onClose={() => setRenaming(null)} onSave={(next) => run(supabase.from("committees").update({ name: next }).eq("id", renaming.id))} />}
       <AlertDialog open={!!removing} onOpenChange={(open) => !open && setRemoving(null)}>
         <AlertDialogContent>
           <AlertDialogHeader><AlertDialogTitle>Delete {removing?.name}?</AlertDialogTitle><AlertDialogDescription>Its member list is deleted. Its events and tasks stay. This cannot be undone.</AlertDialogDescription></AlertDialogHeader>
@@ -139,6 +144,7 @@ const ChapterSettings = () => {
         {isAdmin && <section className="space-y-2"><h2 className="section-title">Joining</h2><ChapterAccessCard /></section>}
         {isAdmin && <section className="space-y-2"><h2 className="section-title">Events and attendance</h2><div className="panel p-4"><EventRules /></div></section>}
         {canManageMembers && <section className="space-y-2"><h2 className="section-title">Committees</h2><Committees /></section>}
+        {canManageMembers && <section className="space-y-2"><h2 className="section-title">Titles</h2><Titles /></section>}
       </div>
     </AppLayout>
   );

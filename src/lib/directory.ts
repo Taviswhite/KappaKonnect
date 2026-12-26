@@ -56,11 +56,6 @@ export const personById = (people: Person[], id: string | null | undefined) => (
 
 export const ROLES: Record<AppRole, string> = { member: "Member", committee_chairman: "Committee chair", e_board: "E-Board", admin: "Admin", alumni: "Alumni" };
 
-/** Offices in order of precedence; also the suggestions when setting a title. */
-export const OFFICES = [
-  "Polemarch", "Vice Polemarch", "Keeper of Records", "Keeper of Exchequer", "Historian", "Strategist", "Lt. Strategist",
-];
-
 export const MEMBER_VIEWS = { all: "Everyone", active: "Current members", eboard: "E-Board", officers: "Officers", advisors: "Advisors", mentors: "Mentors", alumni: "Alumni" } as const;
 export type MemberView = keyof typeof MEMBER_VIEWS;
 
@@ -86,16 +81,18 @@ const year = (label: string) => Number(label.match(/\b(19|20)\d{2}\b/)?.[0] ?? 0
 
 export const workOf = (p: Person) => [p.current_position, p.current_company].filter(Boolean).join(", ") || p.industry;
 
-const office = (p: Person) => {
-  const i = OFFICES.findIndex((o) => o.toLowerCase() === p.title?.toLowerCase());
-  return i === -1 ? OFFICES.length : i;
+/** Ranks people by the chapter's own order of titles; a title that is not on the list comes after them. */
+const byTitle = (titles: string[]) => {
+  const rank = new Map(titles.map((t, i) => [t.trim().toLowerCase(), i]));
+  const of = (p: Person) => rank.get(p.title?.trim().toLowerCase() ?? "") ?? titles.length;
+  return (a: Person, b: Person) => of(a) - of(b) || a.full_name.localeCompare(b.full_name);
 };
-const byOffice = (a: Person, b: Person) => office(a) - office(b) || a.full_name.localeCompare(b.full_name);
 
 export interface Group { heading: string | null; people: Person[] }
 
 /** People for one filter, already in the sections they are shown in. Searching looks at everyone. */
-export function groupPeople(people: Person[], view: MemberView, search = "", committee = ""): Group[] {
+export function groupPeople(people: Person[], view: MemberView, search = "", committee = "", titles: string[] = []): Group[] {
+  const byOffice = byTitle(titles);
   const term = search.trim().toLowerCase();
   const found = people.filter((p) =>
     (!committee || p.committees.includes(committee))
@@ -134,14 +131,16 @@ export function useLeadAdvisor() {
   });
 }
 
-export interface Leaders { advisor: Person | undefined; polemarch: Person | undefined; eboard: Person[] }
+export interface Leaders { advisor: Person | undefined; /** Holds the chapter's first title. */ head: Person | undefined; headTitle: string | undefined; eboard: Person[] }
 
-/** Who heads the members page: `lead` is the advisor chosen for the top, or else the first. Nobody is listed twice, and `rest` is everyone not shown above. */
-export function leadersOf(people: Person[], lead?: string | null): Leaders & { rest: Person[] } {
-  const polemarch = people.find((p) => p.role !== "alumni" && p.title?.trim().toLowerCase() === "polemarch");
-  const all = people.filter((p) => p.is_advisor && p !== polemarch).sort(byOffice);
+/** Who heads the members page: whoever holds the chapter's first title, and the advisor chosen for the top (`lead`) or else the first. Nobody is listed twice, and `rest` is everyone not shown above. */
+export function leadersOf(people: Person[], lead?: string | null, titles: string[] = []): Leaders & { rest: Person[] } {
+  const byOffice = byTitle(titles);
+  const headTitle = titles[0];
+  const head = headTitle ? people.find((p) => p.role !== "alumni" && p.title?.trim().toLowerCase() === headTitle.trim().toLowerCase()) : undefined;
+  const all = people.filter((p) => p.is_advisor && p !== head).sort(byOffice);
   const advisor = all.find((p) => isPerson(p, lead)) ?? all[0];
-  const eboard = people.filter((p) => onEBoard(p) && p !== polemarch && p !== advisor).sort(byOffice);
-  const shown = new Set([polemarch, advisor, ...eboard]);
-  return { advisor, polemarch, eboard, rest: people.filter((p) => !shown.has(p)) };
+  const eboard = people.filter((p) => onEBoard(p) && p !== head && p !== advisor).sort(byOffice);
+  const shown = new Set([head, advisor, ...eboard]);
+  return { advisor, head, headTitle, eboard, rest: people.filter((p) => !shown.has(p)) };
 }

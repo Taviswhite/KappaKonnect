@@ -12,6 +12,7 @@ import { FilterMenu } from "@/components/ui/filter-menu";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
 import { MEMBER_VIEWS, groupPeople, leadersOf, positionLabel, useDirectory, useLeadAdvisor, workOf, type MemberView, type Person } from "@/lib/directory";
+import { useTitles } from "@/lib/titles";
 import { formatCrossingDisplay } from "@/lib/utils";
 
 const EMPTY: Record<MemberView, string> = {
@@ -46,10 +47,11 @@ const Members = () => {
   const [open, setOpen] = useState<Person | null>(null);
   const { data: people, isLoading, isError, refetch } = useDirectory();
   const { data: lead } = useLeadAdvisor();
+  const titles = (useTitles().data ?? []).map((t) => t.name);
   const committees = [...new Set((people ?? []).flatMap((p) => p.committees))].sort();
   // The pictures head the whole chapter; a search or filter is a plain list.
-  const leaders = people && view === "all" && !committee && !search.trim() ? leadersOf(people, lead) : null;
-  const groups = groupPeople(leaders?.rest ?? people ?? [], view, search, view === "alumni" ? "" : committee).filter((g) => g.people.length > 0);
+  const leaders = people && view === "all" && !committee && !search.trim() ? leadersOf(people, lead, titles) : null;
+  const groups = groupPeople(leaders?.rest ?? people ?? [], view, search, view === "alumni" ? "" : committee, titles).filter((g) => g.people.length > 0);
 
   return (
     <AppLayout>
