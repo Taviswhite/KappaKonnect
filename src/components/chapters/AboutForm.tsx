@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import defaultLogo from "@/assets/app-logo.png";
+import defaultLogo from "@/assets/app-mark.png";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { activeChapterId } from "@/lib/active-chapter";
@@ -29,7 +29,7 @@ export function AboutForm() {
     setSaving(true);
     let uploaded: string | null = null;
     try {
-      if (file) uploaded = await uploadImage(file.file, user!.id);
+      if (file) uploaded = await uploadImage(file.file, user!.id, true);
       const { data: saved, error } = await supabase.from("chapters").update({
         description: text("description"), location: text("location"), founded_year: text("founded") ? Number(text("founded")) : null, ...(uploaded ? { logo_url: uploaded } : {}),
       }).eq("id", activeChapterId()).select("id");

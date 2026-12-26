@@ -5,29 +5,31 @@ import { activeChapterId } from "@/lib/active-chapter";
 const BUCKET = "chapter-media";
 const MAX_SIDE = 1800;
 
-/** Re-draws the picture, which shrinks it and drops hidden data such as where it was taken. */
-export async function prepareImage(file: File): Promise<Blob> {
+/** Re-draws the picture, which shrinks it and drops hidden data such as where it was taken. A logo keeps its see-through parts. */
+export async function prepareImage(file: File, logo = false): Promise<Blob> {
   if (file.size > 25 * 1024 * 1024) throw new Error("Choose an image under 25 MB");
   const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" }).catch(() => {
     throw new Error("That file is not a picture this device can read");
   });
-  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+  const scale = Math.min(1, (logo ? 800 : MAX_SIDE) / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(bitmap.width * scale);
   canvas.height = Math.round(bitmap.height * scale);
   const context = canvas.getContext("2d")!;
-  context.fillStyle = "#fff";
-  context.fillRect(0, 0, canvas.width, canvas.height);
+  if (!logo) {
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+  }
   context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
   return new Promise((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Could not read that picture"))), "image/jpeg", 0.85),
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Could not read that picture"))), logo ? "image/png" : "image/jpeg", 0.85),
   );
 }
 
-export async function uploadImage(file: File, userId: string): Promise<string> {
-  const path = `${activeChapterId()}/${userId}/${crypto.randomUUID()}.jpg`;
-  const { error } = await supabase.storage.from(BUCKET).upload(path, await prepareImage(file), { contentType: "image/jpeg" });
+export async function uploadImage(file: File, userId: string, logo = false): Promise<string> {
+  const path = `${activeChapterId()}/${userId}/${crypto.randomUUID()}.${logo ? "png" : "jpg"}`;
+  const { error } = await supabase.storage.from(BUCKET).upload(path, await prepareImage(file, logo), { contentType: logo ? "image/png" : "image/jpeg" });
   if (error) throw new Error("Could not upload the picture");
   return path;
 }

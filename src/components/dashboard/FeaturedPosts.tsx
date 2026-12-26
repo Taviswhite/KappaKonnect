@@ -3,7 +3,7 @@ import { AutoVideo } from "@/components/feed/AutoVideo";
 import { NewPostDialog } from "@/components/feed/NewPostDialog";
 import { Reels } from "@/components/feed/Reels";
 import { EventCard } from "@/components/ui/card-24";
-import defaultLogo from "@/assets/app-logo.png";
+import defaultLogo from "@/assets/app-mark.png";
 import { useChapterProfile } from "@/lib/chapter";
 import { personById, useDirectory } from "@/lib/directory";
 import { useFeedUrls, usePosts, type Post } from "@/lib/feed";
@@ -37,12 +37,12 @@ export function FeaturedPosts() {
   }, [still, open, count, index, showsVideo]);
 
   if (isLoading) return <div className={`${BLEED} h-[50svh] min-h-[18rem] animate-pulse bg-muted/50`} role="status" aria-label="Loading" />;
-  // Nothing to show yet: just the chapter's logo. Tapping it adds the first photo.
+  // Nothing to show yet: just the chapter's logo, floating on the page. Tapping it adds the first photo.
   if (!count) {
     return (
       <NewPostDialog>
-        <button type="button" aria-label="Add the first photo" className={`${BLEED} flex h-[50svh] min-h-[18rem] w-[calc(100%+1.5rem)] items-center justify-center bg-black pt-[env(safe-area-inset-top)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white sm:w-[calc(100%+2rem)] md:w-[calc(100%+3rem)]`}>
-          <img src={logo ?? defaultLogo} alt="" className="h-3/5 max-w-[70%] object-contain" />
+        <button type="button" aria-label="Add the first photo" className={`${BLEED} flex h-[50svh] min-h-[18rem] w-[calc(100%+1.5rem)] items-center justify-center pt-[env(safe-area-inset-top)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:w-[calc(100%+2rem)] md:w-[calc(100%+3rem)]`}>
+          <img src={logo ?? defaultLogo} alt="" className="h-1/2 max-w-[60%] object-contain" />
         </button>
       </NewPostDialog>
     );
@@ -75,7 +75,7 @@ export function FeaturedPosts() {
               <div className="-ml-2 flex">
                 {posts!.map((p, i) => (
                   <button key={p.id} type="button" aria-label={`Post ${i + 1} of ${count}`} aria-current={i === index % count} onClick={() => { setIndex(i); }} className="flex h-11 w-8 items-center justify-center">
-                    <span className={cn("h-2 rounded-full transition-all duration-200", i === index % count ? "w-5 bg-white" : "w-2 bg-white/50")} />
+                    <span className={cn("h-2 rounded-full transition-all duration-200", i === index % count ? "w-5 bg-foreground" : "w-2 bg-foreground/40")} />
                   </button>
                 ))}
               </div>

@@ -64,16 +64,18 @@ export function EventCard({
     const face = "absolute inset-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
     return (
       <motion.div ref={ref} initial={still ? false : { opacity: 0 }} animate={shown ? { opacity: 1 } : {}} transition={{ duration: 0.25 }}
-        className={cn("group relative h-[50svh] min-h-[18rem] w-full overflow-hidden bg-crimson", className)}>
+        className={cn("group relative h-[50svh] min-h-[18rem] w-full overflow-hidden", className)}>
         {media ?? (image && <img src={image} alt="" className="h-full w-full object-cover" />)}
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-black/60 to-transparent" />
         {/* Covers the whole picture; the text below lets taps through to it. */}
         {to ? <Link to={to} aria-label={title} className={face} /> : <button type="button" onClick={onOpen} aria-label={title} className={face} />}
-        <div className={cn("pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-4 pt-14 text-white lg:px-6", footer ? "pb-1" : "pb-4")}>
+        {/* Fades into the page, in its own color, so the picture has no edge. */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 -bottom-px h-3/5 bg-[linear-gradient(to_top,hsl(var(--background))_5%,hsl(var(--background)/0.92)_20%,hsl(var(--background)/0.7)_40%,hsl(var(--background)/0.3)_68%,transparent_100%)]" />
+        <div className={cn("pointer-events-none absolute inset-x-0 bottom-0 px-4 text-foreground lg:px-6", footer ? "pb-1" : "pb-4")}>
         <div className="flex items-end justify-between gap-3">
           <div className="min-w-0">
             <h2 className="line-clamp-2 font-body text-lg font-semibold">{title}</h2>
-            {attendeeLabel && <p className="mt-1 truncate text-sm text-white/85">{attendeeLabel}</p>}
+            {attendeeLabel && <p className="mt-1 truncate text-sm text-foreground/80">{attendeeLabel}</p>}
           </div>
           {action && <div className="pointer-events-auto shrink-0">{action}</div>}
         </div>
