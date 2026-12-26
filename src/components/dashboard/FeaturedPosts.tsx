@@ -3,7 +3,7 @@ import { AutoVideo } from "@/components/feed/AutoVideo";
 import { NewPostDialog } from "@/components/feed/NewPostDialog";
 import { Reels } from "@/components/feed/Reels";
 import { EventCard } from "@/components/ui/card-24";
-import defaultLogo from "@/assets/logo.jpeg";
+import defaultLogo from "@/assets/app-logo.png";
 import { useChapterProfile } from "@/lib/chapter";
 import { personById, useDirectory } from "@/lib/directory";
 import { useFeedUrls, usePosts, type Post } from "@/lib/feed";

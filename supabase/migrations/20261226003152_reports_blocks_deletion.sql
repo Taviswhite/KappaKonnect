@@ -128,12 +128,13 @@ CREATE POLICY announcements_delete ON public.announcements FOR DELETE TO authent
 CREATE FUNCTION public.erase_account_data(_user_id uuid)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
 AS $$
-DECLARE _photo text; _files jsonb;
+DECLARE _email text; _files jsonb;
 BEGIN
   IF EXISTS (SELECT 1 FROM public.platform_owners WHERE user_id = _user_id) THEN RETURN jsonb_build_object('blocked', 'platform_owner'); END IF;
-  SELECT split_part(split_part(avatar_url, '/avatars/', 2), '?', 1) INTO _photo FROM public.profiles WHERE user_id = _user_id;
+  -- Older photos are named after the sign-in email. The address on the profile is not used: people can edit it to name someone else's photo.
+  SELECT lower(email) || '.' INTO _email FROM auth.users WHERE id = _user_id AND email <> '';
   SELECT coalesce(jsonb_agg(jsonb_build_object('bucket', o.bucket_id, 'name', o.name)), '[]') INTO _files FROM storage.objects o
-  WHERE (o.bucket_id = 'avatars' AND (o.name LIKE _user_id::text || '/%' OR (coalesce(_photo, '') <> '' AND o.name = _photo)))
+  WHERE (o.bucket_id = 'avatars' AND (o.name LIKE _user_id::text || '/%' OR lower(left(o.name, length(_email))) = _email))
     OR (o.bucket_id = 'chapter-feed' AND split_part(o.name, '/', 2) = _user_id::text)
     -- Documents the chapter can see belong to the chapter; private ones go.
     OR (o.bucket_id = 'documents' AND o.name LIKE _user_id::text || '/%' AND NOT EXISTS (

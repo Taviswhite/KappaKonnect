@@ -1,5 +1,5 @@
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import defaultLogo from "@/assets/logo.jpeg";
+import defaultLogo from "@/assets/app-logo.png";
 import { useChapterProfile } from "@/lib/chapter";
 
 /** The chapter's own page: logo, story and where it is. */

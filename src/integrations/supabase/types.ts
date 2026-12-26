@@ -14,18 +14,6 @@ export type Database = {
   }
   public: {
     Tables: {
-      content_reports: {
-        Row: { id: string; chapter_id: string; kind: string; target_id: string; reported_user: string | null; excerpt: string | null; reason: string; details: string | null; reported_by: string | null; created_at: string; resolved_at: string | null; resolved_by: string | null }
-        Insert: { id?: string; chapter_id?: string; kind?: string; target_id?: string; reported_user?: string | null; excerpt?: string | null; reason?: string; details?: string | null; reported_by?: string | null; created_at?: string; resolved_at?: string | null; resolved_by?: string | null }
-        Update: { id?: string; chapter_id?: string; kind?: string; target_id?: string; reported_user?: string | null; excerpt?: string | null; reason?: string; details?: string | null; reported_by?: string | null; created_at?: string; resolved_at?: string | null; resolved_by?: string | null }
-        Relationships: []
-      }
-      member_blocks: {
-        Row: { blocker: string; blocked: string; created_at: string }
-        Insert: { blocker?: string; blocked?: string; created_at?: string }
-        Update: { blocker?: string; blocked?: string; created_at?: string }
-        Relationships: []
-      }
       alumni: {
         Row: {
           avatar_url: string | null
@@ -688,6 +676,60 @@ export type Database = {
           },
         ]
       }
+      content_reports: {
+        Row: {
+          chapter_id: string
+          created_at: string
+          details: string | null
+          excerpt: string | null
+          id: string
+          kind: string
+          reason: string
+          reported_by: string | null
+          reported_user: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          target_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          chapter_id: string
+          created_at?: string
+          details?: string | null
+          excerpt?: string | null
+          id?: string
+          kind: string
+          reason: string
+          reported_by?: string | null
+          reported_user?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          target_id: string
+        }
+        Update: {
+          chapter_id?: string
+          created_at?: string
+          details?: string | null
+          excerpt?: string | null
+          id?: string
+          kind?: string
+          reason?: string
+          reported_by?: string | null
+          reported_user?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          target_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "content_reports_chapter_id_fkey"
+            columns: ["chapter_id"]
+            isOneToOne: false
+            referencedRelation: "chapters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       direct_messages: {
         Row: {
           content: string
@@ -1135,6 +1177,25 @@ export type Database = {
           identifier_hash?: string
           ip_hash?: string | null
           success?: boolean
+        }
+        Relationships: []
+      }
+      member_blocks: {
+        Row: {
+          blocked: string
+          blocker: string
+          created_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          blocked: string
+          blocker?: string
+          created_at?: string
+        }
+        Update: {
+          blocked?: string
+          blocker?: string
+          created_at?: string
         }
         Relationships: []
       }
@@ -2124,7 +2185,6 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      report_content: { Args: { _chapter_id: string; _kind: string; _target: string; _reason: string; _details?: string }; Returns: undefined }
       add_chapter_alias: {
         Args: { _alias: string; _chapter_id: string }
         Returns: undefined
@@ -2308,6 +2368,7 @@ export type Database = {
       }
       default_chapter_id: { Args: Record<PropertyKey, never>; Returns: string }
       edit_distance: { Args: { _a: string; _b: string }; Returns: number }
+      erase_account_data: { Args: { _user_id: string }; Returns: Json }
       event_roster: {
         Args: { _event_id: string }
         Returns: {
@@ -2419,6 +2480,7 @@ export type Database = {
         }
         Returns: Json
       }
+      has_blocked: { Args: { _who: string }; Returns: boolean }
       has_chapter_role: {
         Args: {
           _chapter_id: string
@@ -2513,6 +2575,16 @@ export type Database = {
       purge_old_guests: { Args: Record<PropertyKey, never>; Returns: undefined }
       remove_chapter_alias: {
         Args: { _alias: string; _chapter_id: string }
+        Returns: undefined
+      }
+      report_content: {
+        Args: {
+          _chapter_id: string
+          _details?: string
+          _kind: string
+          _reason: string
+          _target: string
+        }
         Returns: undefined
       }
       require_platform_owner: {
