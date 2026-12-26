@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ChevronRight, Plus, Search, Star } from "lucide-react";
+import { AboutChapter } from "@/components/chapters/AboutChapter";
 import { AlumniAvatar } from "@/components/AlumniAvatar";
 import { CreateAlumniDialog } from "@/components/dialogs/CreateAlumniDialog";
 import { Leadership } from "@/components/members/Leadership";
@@ -54,6 +55,7 @@ const Members = () => {
     <AppLayout>
       <h1 className="sr-only">Members</h1>
       <div className="mx-auto max-w-3xl space-y-4">
+        <AboutChapter />
         <div className="flex gap-2">
           <div className="relative min-w-0 flex-1">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />

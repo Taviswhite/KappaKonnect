@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { activeChapterId } from "@/lib/active-chapter";
-import { clearBackground } from "@/lib/logo";
+import { clearBackground, visibleBox } from "@/lib/logo";
 
 const BUCKET = "chapter-media";
 const MAX_SIDE = 1800;
@@ -25,7 +25,14 @@ export async function prepareImage(file: File, logo = false): Promise<Blob> {
   bitmap.close();
   if (logo) {
     const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
-    if (clearBackground(pixels.data, canvas.width, canvas.height)) context.putImageData(pixels, 0, 0);
+    clearBackground(pixels.data, canvas.width, canvas.height);
+    // Without the empty space around it, so every logo fills the room it is given.
+    const box = visibleBox(pixels.data, canvas.width, canvas.height);
+    if (box) {
+      canvas.width = box.width;
+      canvas.height = box.height;
+      context.putImageData(pixels, -box.left, -box.top);
+    }
   }
   return new Promise((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Could not read that picture"))), logo ? "image/png" : "image/jpeg", 0.85),
@@ -39,11 +46,19 @@ export async function uploadImage(file: File, userId: string, logo = false): Pro
   return path;
 }
 
+/** A picture as an address the page may show. The site's security rules refuse blob: ones. */
+export const toDataUrl = (blob: Blob) => new Promise<string>((resolve, reject) => {
+  const reader = new FileReader();
+  reader.onload = () => resolve(reader.result as string);
+  reader.onerror = () => reject(new Error("Could not read that picture"));
+  reader.readAsDataURL(blob);
+});
+
 /** The chapter's logo, ready to sit on the page. Those saved before backgrounds were removed are JPEGs. */
 export async function loadLogo(path: string): Promise<string> {
   const { data, error } = await supabase.storage.from(BUCKET).download(path);
   if (error) throw error;
-  return URL.createObjectURL(path.endsWith(".jpg") ? await prepareImage(new File([data], "logo"), true) : data);
+  return toDataUrl(path.endsWith(".jpg") ? await prepareImage(new File([data], "logo"), true) : data);
 }
 
 export const removeImages = (paths: string[]) => supabase.storage.from(BUCKET).remove(paths);

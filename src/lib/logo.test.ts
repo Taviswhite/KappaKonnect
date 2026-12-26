@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { clearBackground } from "./logo";
+import { clearBackground, visibleBox } from "./logo";
 
 const W = [255, 255, 255, 255], R = [180, 20, 30, 255], P = [236, 196, 199, 255];
 const at = (px: Uint8ClampedArray, i: number) => [...px.slice(i * 4, i * 4 + 4)];
@@ -16,6 +16,7 @@ it("clears the background around a logo and keeps the same color inside it", () 
   expect(soft[3]).toBeGreaterThan(0);
   expect(soft[3]).toBeLessThan(255);
   expect(soft[1]).toBeLessThan(P[1]);
+  expect(visibleBox(px, 5, 5)).toEqual({ left: 1, top: 1, width: 3, height: 3 });
   // Running it again changes nothing.
   expect(clearBackground(px, 5, 5)).toBe(false);
 });

@@ -41,3 +41,14 @@ export function clearBackground(px: Uint8ClampedArray, width: number, height: nu
   for (let i = 0; i < clear.length; i++) if (clear[i]) px[i * 4 + 3] = 0;
   return true;
 }
+
+/** The part of a picture that can be seen, or null when all of it is clear. */
+export function visibleBox(px: Uint8ClampedArray, width: number, height: number) {
+  let [left, top, right, bottom] = [width, height, -1, -1];
+  for (let i = 0; i < width * height; i++) {
+    if (px[i * 4 + 3] < 16) continue;
+    const x = i % width, y = (i - x) / width;
+    left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y);
+  }
+  return right < 0 ? null : { left, top, width: right - left + 1, height: bottom - top + 1 };
+}

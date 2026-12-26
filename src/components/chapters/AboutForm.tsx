@@ -11,7 +11,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { activeChapterId } from "@/lib/active-chapter";
 import { useChapterProfile } from "@/lib/chapter";
-import { prepareImage, removeImages, uploadImage } from "@/lib/media";
+import { prepareImage, removeImages, toDataUrl, uploadImage } from "@/lib/media";
 
 /** Name and university belong to the platform owner, so they are not here. */
 export function AboutForm() {
@@ -26,7 +26,7 @@ export function AboutForm() {
   const choose = async (picked: File) => {
     try {
       const ready = await prepareImage(picked, true);
-      setFile({ file: new File([ready], "logo.png", { type: "image/png" }), preview: URL.createObjectURL(ready) });
+      setFile({ file: new File([ready], "logo.png", { type: "image/png" }), preview: await toDataUrl(ready) });
     } catch (err) {
       toast.error((err as Error).message);
     }
