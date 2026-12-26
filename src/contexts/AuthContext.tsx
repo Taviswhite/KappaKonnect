@@ -26,6 +26,9 @@ export interface UserChapter {
   isPrimary: boolean;
 }
 
+const fetchProfile = (userId: string) =>
+  supabase.from("profiles").select("id, user_id, full_name, email, phone, avatar_url, graduation_year, committee").eq("user_id", userId).maybeSingle();
+
 interface AuthContextType {
   user: User | null;
   session: Session | null;
@@ -38,6 +41,8 @@ interface AuthContextType {
   switchChapter: (id: string) => void;
   /** Re-reads memberships, e.g. after joining a chapter. */
   refreshChapters: () => Promise<void>;
+  /** Re-reads the name and photo shown around the app, after changing them. */
+  refreshProfile: () => Promise<void>;
   /** Shows the owner interface; every owner action is re-checked in the database. */
   isPlatformOwner: boolean;
   /** Memberships could not be read, which is not the same as having none. */
@@ -156,11 +161,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
     (async () => {
       const [profileRes, chaptersRes, ownerRes] = await Promise.all([
-        supabase
-          .from("profiles")
-          .select("id, user_id, full_name, email, phone, avatar_url, graduation_year, committee")
-          .eq("user_id", userId)
-          .maybeSingle(),
+        fetchProfile(userId),
         fetchUserChapters(userId).catch((e: Error) => e),
         supabase.rpc("is_platform_owner"),
       ]);
@@ -253,6 +254,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setIsPasswordRecovery(false);
   };
 
+  const refreshProfile = useCallback(async () => {
+    if (!userId) return;
+    const { data } = await fetchProfile(userId);
+    if (data) setProfile(data);
+  }, [userId]);
+
   const completePasswordRecovery = useCallback(() => setIsPasswordRecovery(false), []);
 
   const roles = useMemo<UserRole[]>(() => (activeChapter ? [{ role: activeChapter.role }] : []), [activeChapter]);
@@ -269,6 +276,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         activeChapter,
         switchChapter,
         refreshChapters,
+        refreshProfile,
         isPlatformOwner,
         accountError,
         loading,

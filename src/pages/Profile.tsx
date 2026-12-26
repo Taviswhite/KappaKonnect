@@ -1,4 +1,5 @@
 import { MyAttendance } from "@/components/profile/MyAttendance";
+import { ProfilePhoto } from "@/components/profile/ProfilePhoto";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -6,7 +7,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import {
   Select,
@@ -15,20 +15,21 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Camera, Save } from "lucide-react";
+import { Save } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { resolveAvatarUrl } from "@/lib/utils";
 import { formatErrorMessage } from "@/lib/error-handler";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 export default function Profile() {
-  const { profile, roles, user } = useAuth();
+  const { profile, roles, user, refreshProfile } = useAuth();
+  const queryClient = useQueryClient();
   const { toast } = useToast();
   const primaryRole = roles[0]?.role || "member";
   const [isSaving, setIsSaving] = useState(false);
+  const [filled, setFilled] = useState(false);
 
   const [profileData, setProfileData] = useState({
     full_name: "",
@@ -63,7 +64,9 @@ export default function Profile() {
   });
 
   useEffect(() => {
-    if (profile) {
+    // Once only: a new photo re-reads the profile, which must not undo what is being typed.
+    if (profile && fullProfile !== undefined && !filled) {
+      setFilled(true);
       setProfileData({
         full_name: profile.full_name || "",
         email: profile.email || "",
@@ -81,16 +84,7 @@ export default function Profile() {
         location: fullProfile?.location || "",
       });
     }
-  }, [profile, fullProfile]);
-
-  const getInitials = (name: string) => {
-    return name
-      .split(" ")
-      .map((n) => n[0])
-      .join("")
-      .toUpperCase()
-      .slice(0, 2);
-  };
+  }, [profile, fullProfile, filled]);
 
   const handleSaveProfile = async () => {
     if (!user) return;
@@ -117,6 +111,8 @@ export default function Profile() {
         .eq("user_id", user.id);
 
       if (error) throw error;
+      await refreshProfile();
+      await queryClient.invalidateQueries({ queryKey: ["directory"] });
 
       toast({
         title: "Profile Updated",
@@ -153,20 +149,7 @@ export default function Profile() {
           <CardContent className="relative pt-0">
             {/* Avatar Section */}
             <div className="flex flex-col sm:flex-row items-center sm:items-end gap-4 -mt-12 sm:-mt-16 mb-6">
-              <div className="relative">
-                <Avatar className="w-24 h-24 sm:w-32 sm:h-32 border-4 border-background ">
-                  <AvatarImage src={resolveAvatarUrl(profile?.avatar_url) || undefined} />
-                  <AvatarFallback className="bg-primary text-primary-foreground text-2xl sm:text-3xl">
-                    {profileData.full_name ? getInitials(profileData.full_name) : "?"}
-                  </AvatarFallback>
-                </Avatar>
-                <Button
-                  size="icon"
-                  className="absolute -bottom-1 -right-1 rounded-full w-8 h-8 shadow-lg"
-                >
-                  <Camera className="w-4 h-4" />
-                </Button>
-              </div>
+              <ProfilePhoto />
               <div className="text-center sm:text-left pb-2">
                 <h2 className="text-xl font-semibold">
                   {profileData.full_name || "Member"}

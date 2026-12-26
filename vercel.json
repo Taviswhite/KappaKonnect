@@ -1,4 +1,5 @@
 {
+  "git": { "deploymentEnabled": { "feature/multi-chapter-platform": false } },
   "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }],
   "headers": [
     {

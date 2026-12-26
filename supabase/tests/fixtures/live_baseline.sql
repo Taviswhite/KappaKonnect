@@ -597,3 +597,9 @@ CREATE POLICY "Users can upload documents" ON storage.objects FOR INSERT TO auth
   WITH CHECK ((bucket_id = 'documents'::text) AND (auth.uid() IS NOT NULL) AND ((storage.foldername(name))[1] = (auth.uid())::text));
 CREATE POLICY "Public can view avatars" ON storage.objects FOR SELECT
   USING (bucket_id = 'avatars'::text);
+CREATE POLICY "Users can upload their own avatar" ON storage.objects FOR INSERT
+  WITH CHECK ((bucket_id = 'avatars'::text) AND ((auth.uid())::text = (storage.foldername(name))[1]));
+CREATE POLICY "Users can update their own avatar" ON storage.objects FOR UPDATE
+  USING ((bucket_id = 'avatars'::text) AND ((auth.uid())::text = (storage.foldername(name))[1]));
+CREATE POLICY "Users can delete their own avatar" ON storage.objects FOR DELETE
+  USING ((bucket_id = 'avatars'::text) AND ((auth.uid())::text = (storage.foldername(name))[1]));

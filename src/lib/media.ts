@@ -7,12 +7,12 @@ const BUCKET = "chapter-media";
 const MAX_SIDE = 1800;
 
 /** Re-draws the picture, which shrinks it and drops hidden data such as where it was taken. A logo loses its plain background, to sit on any page. */
-export async function prepareImage(file: File, logo = false): Promise<Blob> {
+export async function prepareImage(file: File, logo = false, side = logo ? 800 : MAX_SIDE): Promise<Blob> {
   if (file.size > 25 * 1024 * 1024) throw new Error("Choose an image under 25 MB");
   const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" }).catch(() => {
     throw new Error("That file is not a picture this device can read");
   });
-  const scale = Math.min(1, (logo ? 800 : MAX_SIDE) / Math.max(bitmap.width, bitmap.height));
+  const scale = Math.min(1, side / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(bitmap.width * scale);
   canvas.height = Math.round(bitmap.height * scale);
