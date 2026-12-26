@@ -14,7 +14,8 @@ import { formatIn } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
 const ROUND = "h-11 w-11 rounded-full bg-black/50 text-white hover:bg-black/70";
-const ARROW = "absolute top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/30 text-white transition-colors hover:bg-black/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white";
+// For a mouse, which cannot swipe. Touch screens do not show them.
+const ARROW = "absolute top-1/2 hidden [@media(hover:hover)_and_(pointer:fine)]:flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/30 text-white transition-colors hover:bg-black/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white";
 
 /** Places a scroller once, when it first appears. Doing it again on a later render would undo the reader's own moves. */
 function useStartAt(ref: React.MutableRefObject<HTMLDivElement | null>, place: (el: HTMLDivElement) => void) {
@@ -25,7 +26,7 @@ function useStartAt(ref: React.MutableRefObject<HTMLDivElement | null>, place: (
   }, [ref]);
 }
 
-/** Plays only while it is the one on screen. Tap the middle to pause. */
+/** Plays only while it is the one on screen. Tap to pause. */
 function ReelVideo({ src, label, active, muted }: { src: string; label: string; active: boolean; muted: boolean }) {
   const video = useRef<HTMLVideoElement>(null);
   const [paused, setPaused] = useState(true);
@@ -57,24 +58,11 @@ function Reel({ post, url, start, active, near, muted, first, last, onStep }: {
   const can = (by: number) => (by < 0 ? index > 0 || !first : index < media.length - 1 || !last);
   // Through this post's own photos, then on to the next post.
   const step = (by: number) => (index + by >= 0 && index + by < media.length ? go(index + by) : onStep(by));
-  const tap = (e: React.MouseEvent<HTMLDivElement>) => {
-    // A key press also arrives as a click, without a position.
-    if (!e.detail) return;
-    const box = e.currentTarget.getBoundingClientRect();
-    const at = (e.clientX - box.left) / Math.max(1, box.width);
-    // The middle of a video is left for play and pause.
-    const edge = media[index]?.kind === "video" ? 1 / 3 : 1 / 2;
-    const by = at < edge ? -1 : at >= 1 - edge ? 1 : 0;
-    if (!by || !can(by)) return;
-    e.stopPropagation();
-    step(by);
-  };
 
   return (
     <article aria-label={author ? `Post by ${author.full_name}` : "Post"} className="relative h-full w-full shrink-0 snap-start snap-always overflow-hidden">
       <div ref={attach}
         onScroll={(e) => setIndex(Math.round(e.currentTarget.scrollLeft / Math.max(1, e.currentTarget.clientWidth)))}
-        onClickCapture={tap}
         className="flex h-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain overflow-y-hidden [scrollbar-width:none]">
         {media.map((m, i) => {
           // Off-screen posts load nothing until they are next.
@@ -117,7 +105,7 @@ function Reel({ post, url, start, active, near, muted, first, last, onStep }: {
   );
 }
 
-/** Full-screen posts. Tap the right side for the next one and the left for the one before, or swipe. */
+/** Full-screen posts. Swipe up for the next one, and sideways through a post's own photos. */
 export function Reels({ posts, start = 0, startMedia = 0, canAdd, onClose }: { posts: Post[]; start?: number; startMedia?: number; canAdd?: boolean; onClose: () => void }) {
   const url = useFeedUrls(posts);
   const scroller = useRef<HTMLDivElement | null>(null);
@@ -134,7 +122,7 @@ export function Reels({ posts, start = 0, startMedia = 0, canAdd, onClose }: { p
       <DialogContent hideClose fullScreen onOpenAutoFocus={(e) => { e.preventDefault(); scroller.current?.focus(); }}
         className="block overflow-hidden bg-black text-white">
         <DialogTitle className="sr-only">Chapter posts</DialogTitle>
-        <DialogDescription className="sr-only">Tap the right side for the next one and the left side for the one before</DialogDescription>
+        <DialogDescription className="sr-only">Swipe up for the next one, and sideways for more photos in the same post</DialogDescription>
         <div tabIndex={0} aria-label="Posts" role="region"
           ref={attach}
           onScroll={(e) => setCurrent(Math.round(e.currentTarget.scrollTop / Math.max(1, e.currentTarget.clientHeight)))}

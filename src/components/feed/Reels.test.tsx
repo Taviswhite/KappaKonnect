@@ -56,19 +56,17 @@ it("says so when a video cannot play", () => {
   expect(screen.getByRole("alert").textContent).toBe("This video cannot play on this device");
 });
 
-it("goes on and back with a tap on either side, through a post's own photos first", () => {
+it("does not move on a tap, which only plays and pauses a video", () => {
   const scrolled = Element.prototype.scrollTo as unknown as ReturnType<typeof vi.fn>;
-  vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ left: 0, width: 300 } as DOMRect);
   render(<Reels canAdd posts={[post("a", "image", 2), post("b", "video")]} onClose={() => undefined} />);
-  const tap = (el: Element, x: number) => { scrolled.mockClear(); fireEvent.click(el, { detail: 1, clientX: x }); return scrolled.mock.calls.map(([to]) => Object.keys(to as object)[0]); };
-  expect(tap(screen.getByAltText("Caption a, 1 of 2"), 250)).toEqual(["left"]);
-  // Nothing comes before the first photo.
-  expect(tap(screen.getByAltText("Caption a, 1 of 2"), 20)).toEqual([]);
-  const video = document.querySelector("video")!;
-  expect(tap(video, 20)).toEqual(["top"]);
+  fireEvent.click(screen.getByAltText("Caption a, 1 of 2"), { detail: 1, clientX: 250 });
   play.mockClear();
-  expect(tap(video, 150)).toEqual([]);
+  fireEvent.click(document.querySelector("video")!, { detail: 1, clientX: 10 });
   expect(play).toHaveBeenCalledOnce();
+  expect(scrolled).not.toHaveBeenCalled();
+  // The arrows are for a mouse, and go through a post's own photos first.
+  fireEvent.click(screen.getAllByRole("button", { name: "Next" })[0]);
+  expect(Object.keys(scrolled.mock.calls[0][0] as object)).toEqual(["left"]);
   expect(screen.getByRole("button", { name: "Add yours" })).toBeTruthy();
 });
 
